@@ -2811,10 +2811,15 @@ function renderCalendar(){
   if (!calCfg()) { sec.hidden = true; return; }
   sec.hidden = false;
   renderStoreButtons(); updateDriveLabel();
+  { const mg = $('#calMonthGen'); if (mg) mg.hidden = !STUDIO.specsFor || !CAL.months.length; }
   const status = $('#calStatus'), grid = $('#calGrid'), detail = $('#calDetail'), sel = $('#calMonth');
   if (CAL.state === 'loading') { status.textContent = 'Reading the calendar…'; grid.innerHTML = ''; detail.innerHTML = ''; return; }
   if (CAL.state === 'offline') { status.textContent = 'Couldn’t reach the calendar. You can still type a headline yourself.'; grid.innerHTML = ''; detail.innerHTML = ''; return; }
-  if (!CAL.months.length) { status.textContent = (STORE.ready && STORE.ai ? 'No calendar for this month yet. Draft one with AI, or ' : 'No month tabs found in the sheet. ') + 'type a headline yourself.' + staleNote(); grid.innerHTML = ''; detail.innerHTML = ''; return; }
+  if (!CAL.months.length) {
+    status.textContent = STORE.signin ? 'Sign in through the team login to see the calendar. If you just signed in, reload the page.'
+      : appMode() && !STORE.ready ? 'Couldn’t reach the calendar. Check your connection and reload the page.'
+      : (STORE.ready && STORE.ai ? 'No calendar for this month yet. Draft one with AI, or ' : appMode() ? 'No calendar for this month yet. ' : 'No month tabs found in the sheet. ') + 'type a headline yourself.' + staleNote();
+    grid.innerHTML = ''; detail.innerHTML = ''; return; }
 
   sel.innerHTML = '';
   for (const m of CAL.months) sel.append(h('option',{value:m.key}, m.label));
@@ -3188,6 +3193,8 @@ async function downloadMonth(){
 // calendar.driveEndpoint). The team passcode is asked for once and remembered in this browser.
 const DRIVE_PASS_KEY = STUDIO.slug + '-drive-pass';
 function driveCfg(){ const c = calCfg(); return c && c.driveEndpoint ? c : null; }
+// the app's own server (/api) rather than the older Google Apps Script
+function appMode(){ const c = calCfg(); return !!(c && /^\//.test(c.driveEndpoint || '')); }
 function drivePass(ask){
   // the app's own server (/api) sits behind the team login, so there's no passcode to ask for
   const cfg = calCfg(); if (cfg && /^\//.test(cfg.driveEndpoint || '')) return 'team';
@@ -3203,14 +3210,14 @@ async function drivePost(body, ask = true){
     body: JSON.stringify(Object.assign({ passcode }, body)) });
   const j = await r.json();
   if (!j.ok && j.error === 'passcode') { try { localStorage.removeItem(DRIVE_PASS_KEY); } catch {} throw new Error('That passcode didn’t work. Try again.'); }
-  if (!j.ok) { const e = new Error(j.error || 'Drive said no'); e.data = j.data; throw e; }
+  if (!j.ok) { const e = new Error(j.error || 'Drive said no'); e.data = j.data; e.status = r.status; throw e; }
   return j;
 }
 // For a month kept in the generator the button says which day the graphic goes to.
 function updateDriveLabel(){
   const b = $('#driveBtn'); if (!b || b.disabled) return;
   const p = selectedPost(), m = p && monthOf(p);
-  b.textContent = p && m && m.source === 'app' ? 'Save to ' + postLabel(p) : STORE.app ? 'Save to a day' : 'Save to Drive';
+  b.textContent = p && m && m.source === 'app' ? 'Save to ' + postLabel(p) : STORE.app || appMode() ? 'Save to a day' : 'Save to Drive';
 }
 function blobToBase64(blob){
   return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
@@ -3297,8 +3304,8 @@ async function storeInit(){
   if (!driveCfg() || !drivePass(false)) return false;
   try {
     const j = await drivePost({ action:'ping', client:STUDIO.name }, false);
-    STORE.ready = true; STORE.ai = !!j.ai; STORE.guide = !!j.guide; STORE.app = !!j.app;
-  } catch { STORE.ready = false; }
+    STORE.ready = true; STORE.ai = !!j.ai; STORE.guide = !!j.guide; STORE.app = !!j.app; STORE.signin = false;
+  } catch (err) { STORE.ready = false; STORE.signin = appMode() && err.status === 401; }
   return STORE.ready;
 }
 
@@ -3593,7 +3600,7 @@ function renderStoreButtons(){
   const cfg = calCfg();
   const draft = $('#calDraftBtn'), connect = $('#calConnect');
   if (!draft || !connect) return;
-  connect.hidden = !(cfg && cfg.driveEndpoint && !STORE.ready);
+  connect.hidden = !(cfg && cfg.driveEndpoint && !STORE.ready && !appMode());
   draft.hidden = !(STORE.ready && STORE.ai);
 }
 window.addEventListener('load', () => {
@@ -3907,7 +3914,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610161651"></script>
+<script src="../clients.js?v=202610191002"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

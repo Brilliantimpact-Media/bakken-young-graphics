@@ -13,8 +13,8 @@ async function storeInit(){
   if (!driveCfg() || !drivePass(false)) return false;
   try {
     const j = await drivePost({ action:'ping', client:STUDIO.name }, false);
-    STORE.ready = true; STORE.ai = !!j.ai; STORE.guide = !!j.guide; STORE.app = !!j.app;
-  } catch { STORE.ready = false; }
+    STORE.ready = true; STORE.ai = !!j.ai; STORE.guide = !!j.guide; STORE.app = !!j.app; STORE.signin = false;
+  } catch (err) { STORE.ready = false; STORE.signin = appMode() && err.status === 401; }
   return STORE.ready;
 }
 
@@ -309,7 +309,7 @@ function renderStoreButtons(){
   const cfg = calCfg();
   const draft = $('#calDraftBtn'), connect = $('#calConnect');
   if (!draft || !connect) return;
-  connect.hidden = !(cfg && cfg.driveEndpoint && !STORE.ready);
+  connect.hidden = !(cfg && cfg.driveEndpoint && !STORE.ready && !appMode());
   draft.hidden = !(STORE.ready && STORE.ai);
 }
 window.addEventListener('load', () => {

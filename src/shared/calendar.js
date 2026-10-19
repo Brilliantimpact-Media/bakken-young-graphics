@@ -298,10 +298,15 @@ function renderCalendar(){
   if (!calCfg()) { sec.hidden = true; return; }
   sec.hidden = false;
   renderStoreButtons(); updateDriveLabel();
+  { const mg = $('#calMonthGen'); if (mg) mg.hidden = !STUDIO.specsFor || !CAL.months.length; }
   const status = $('#calStatus'), grid = $('#calGrid'), detail = $('#calDetail'), sel = $('#calMonth');
   if (CAL.state === 'loading') { status.textContent = 'Reading the calendar…'; grid.innerHTML = ''; detail.innerHTML = ''; return; }
   if (CAL.state === 'offline') { status.textContent = 'Couldn’t reach the calendar. You can still type a headline yourself.'; grid.innerHTML = ''; detail.innerHTML = ''; return; }
-  if (!CAL.months.length) { status.textContent = (STORE.ready && STORE.ai ? 'No calendar for this month yet. Draft one with AI, or ' : 'No month tabs found in the sheet. ') + 'type a headline yourself.' + staleNote(); grid.innerHTML = ''; detail.innerHTML = ''; return; }
+  if (!CAL.months.length) {
+    status.textContent = STORE.signin ? 'Sign in through the team login to see the calendar. If you just signed in, reload the page.'
+      : appMode() && !STORE.ready ? 'Couldn’t reach the calendar. Check your connection and reload the page.'
+      : (STORE.ready && STORE.ai ? 'No calendar for this month yet. Draft one with AI, or ' : appMode() ? 'No calendar for this month yet. ' : 'No month tabs found in the sheet. ') + 'type a headline yourself.' + staleNote();
+    grid.innerHTML = ''; detail.innerHTML = ''; return; }
 
   sel.innerHTML = '';
   for (const m of CAL.months) sel.append(h('option',{value:m.key}, m.label));

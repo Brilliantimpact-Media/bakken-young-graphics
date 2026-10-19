@@ -111,6 +111,8 @@ async function downloadMonth(){
 // calendar.driveEndpoint). The team passcode is asked for once and remembered in this browser.
 const DRIVE_PASS_KEY = STUDIO.slug + '-drive-pass';
 function driveCfg(){ const c = calCfg(); return c && c.driveEndpoint ? c : null; }
+// the app's own server (/api) rather than the older Google Apps Script
+function appMode(){ const c = calCfg(); return !!(c && /^\//.test(c.driveEndpoint || '')); }
 function drivePass(ask){
   // the app's own server (/api) sits behind the team login, so there's no passcode to ask for
   const cfg = calCfg(); if (cfg && /^\//.test(cfg.driveEndpoint || '')) return 'team';
@@ -126,14 +128,14 @@ async function drivePost(body, ask = true){
     body: JSON.stringify(Object.assign({ passcode }, body)) });
   const j = await r.json();
   if (!j.ok && j.error === 'passcode') { try { localStorage.removeItem(DRIVE_PASS_KEY); } catch {} throw new Error('That passcode didn’t work. Try again.'); }
-  if (!j.ok) { const e = new Error(j.error || 'Drive said no'); e.data = j.data; throw e; }
+  if (!j.ok) { const e = new Error(j.error || 'Drive said no'); e.data = j.data; e.status = r.status; throw e; }
   return j;
 }
 // For a month kept in the generator the button says which day the graphic goes to.
 function updateDriveLabel(){
   const b = $('#driveBtn'); if (!b || b.disabled) return;
   const p = selectedPost(), m = p && monthOf(p);
-  b.textContent = p && m && m.source === 'app' ? 'Save to ' + postLabel(p) : STORE.app ? 'Save to a day' : 'Save to Drive';
+  b.textContent = p && m && m.source === 'app' ? 'Save to ' + postLabel(p) : STORE.app || appMode() ? 'Save to a day' : 'Save to Drive';
 }
 function blobToBase64(blob){
   return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
