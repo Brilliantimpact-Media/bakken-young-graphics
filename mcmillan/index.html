@@ -2337,19 +2337,25 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   }
 
   // Render what's on the canvas, upload it, and hand it back for the post (or one of its slides).
+  // A slide's file is named after the slide itself (its id), not its position, so reordering or
+  // removing slides can never make two slides share one file.
+  const slideKey = (post, slide) => { const sl = post.slides && post.slides[slide]; return (sl && sl.id) || ('s' + slide); };
   async function upload(post, slide){
     await fontsReady();
+    // the design is captured at the same moment as the picture, so the two always match
+    // (the canvas may change while the file is uploading)
+    const snap = snapshot(), src = storableSrc(IMG.src);
     const blob = await renderBlob();
     const [y, m] = String(post.iso).split('-').map(Number);
     const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
       action:'save', client: STUDIO.name, month: MONTHS[m - 1] + ' ' + y,
       // one file per post (or slide), replaced by each save, so autosaves don't pile up
-      filename: STUDIO.filePrefix + '_' + post.iso + '_' + post.id + (slide != null ? '_slide' + (slide + 1) : '') + '.png',
+      filename: STUDIO.filePrefix + '_' + post.iso + '_' + post.id + (slide != null ? '_slide-' + slideKey(post, slide) : '') + '.png',
       png: await blobToBase64(blob) }) });
     const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'The graphic couldn’t be saved');
-    return { postId: post.id, slide, graphic: { id: j.id, url: j.url + '?v=' + Date.now().toString(36), savedAt: new Date().toISOString() },
-             design: { state: JSON.parse(snapshot()), src: storableSrc(IMG.src) } };
+    if (!j.ok) throw new Error(j.error || 'The graphic couldn\u2019t be saved');
+    return { postId: post.id, slide, slideId: slide != null ? slideKey(post, slide) : null, snap, graphic: { id: j.id, url: j.url + '?v=' + Date.now().toString(36), savedAt: new Date().toISOString() },
+             design: { state: JSON.parse(snap), src } };
   }
 
   // One post's graphic(s), checked and saved: the best option for a static post, every slide
@@ -2360,7 +2366,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     if (post.format === 'carousel') {
       const { built } = await carouselWithQA(post, plan, ai);
       const out = [];
-      for (let k = 0; k < built.length; k++) { useBuilt(built[k]); out.push(await upload(post, k)); tell(Object.assign({ type:'saved' }, out[k])); }
+      for (let k = 0; k < built.length; k++) { useBuilt(built[k]); const u = await upload(post, k); delete u.snap; out.push(u); tell(Object.assign({ type:'saved' }, u)); }
       return out;
     }
     const fromAI = plan ? (plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean) : [];
@@ -2371,7 +2377,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     if (!first.frame && order.length) first.frame = order[i % order.length];
     const { built } = await staticWithQA(post, [first], all.slice(1), ai, offered);
     useBuilt(built[0]);
-    const saved = await upload(post, null);
+    const saved = await upload(post, null); delete saved.snap;
     tell(Object.assign({ type:'saved' }, saved));
     return [saved];
   }
@@ -2379,18 +2385,32 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   // ---------- autosave ----------
   // The post (or slide) on the canvas saves itself a couple of seconds after the last change,
   // and before anything else replaces it on the canvas (another slide, another post, closing).
-  let CUR = null, cleanSnap = null, seenSnap = null, changedAt = 0, saving = false;
+  // A save in flight is remembered, and anything that replaces the canvas waits for it. The save
+  // belongs to the post and slide it started on, and only marks clean what it actually saved, so
+  // edits made while it uploads are saved next.
+  let CUR = null, cleanSnap = null, seenSnap = null, changedAt = 0, saveP = null;
   const markClean = () => { cleanSnap = seenSnap = snapshot(); };
-  async function autosave(){
-    if (!CUR || saving) return;
-    saving = true;
-    try { const out = await upload(CUR.post, CUR.slide); markClean(); tell(Object.assign({ type:'saved', auto: true }, out)); }
-    catch (err) { tell({ type:'error', request:'autosave', postId: CUR.post.id, error: String(err && err.message || err) }); }
-    finally { saving = false; }
+  function autosave(){
+    if (saveP) return saveP;
+    if (!CUR) return Promise.resolve();
+    const target = CUR;
+    saveP = (async () => {
+      try {
+        const out = await upload(target.post, target.slide);
+        if (CUR === target) { cleanSnap = out.snap; if (seenSnap !== snapshot()) seenSnap = out.snap; }
+        delete out.snap;
+        tell(Object.assign({ type:'saved', auto: true }, out));
+      } catch (err) { tell({ type:'error', request:'autosave', postId: target.post.id, error: String(err && err.message || err) }); }
+      finally { saveP = null; }
+    })();
+    return saveP;
   }
-  async function flush(){ if (CUR && cleanSnap != null && snapshot() !== cleanSnap) await autosave(); }
+  async function flush(){
+    if (saveP) await saveP;
+    if (CUR && cleanSnap != null && snapshot() !== cleanSnap) await autosave();
+  }
   setInterval(() => {
-    if (!CUR || busy || saving || cleanSnap == null) return;
+    if (!CUR || busy || saveP || cleanSnap == null) return;
     const now = snapshot();
     if (now === cleanSnap) return;
     if (now !== seenSnap) { if (seenSnap === cleanSnap) tell({ type:'dirty', postId: CUR.post.id }); seenSnap = now; changedAt = Date.now(); return; }
@@ -2415,14 +2435,15 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         break;
       }
       case 'generate': {
-        if (!STUDIO.specsFor) throw new Error('This studio can’t build graphics on its own yet. Design it here, then save.');
+        if (!STUDIO.specsFor) throw new Error('This studio can\u2019t build graphics on its own yet. Design it here, then save.');
+        await flush(); CUR = null;              // finish saving what's there before replacing it
         hideWelcome();
         let plan = null, aiNote = '';
         if (msg.ai && canAI()) { try { plan = await aiPlan(post, post.format === 'carousel' ? new Set() : (CTX.iso === post.iso ? CTX.offered : new Set())); } catch (err) { aiNote = String(err && err.message || err); } }
         if (post.format === 'carousel') {
           const { built, qa } = await carouselWithQA(post, plan, !!msg.ai);
           const saved = [];
-          for (let k = 0; k < built.length; k++) { useBuilt(built[k]); saved.push(await upload(post, k)); tell(Object.assign({ type:'saved' }, saved[k])); }
+          for (let k = 0; k < built.length; k++) { useBuilt(built[k]); const u = await upload(post, k); delete u.snap; saved.push(u); tell(Object.assign({ type:'saved' }, u)); }
           useBuilt(built[msg.slide || 0] || built[0]);
           CUR = { post, slide: msg.slide || 0 }; markClean();
           tell({ type:'options', postId: post.id, count: built.length, carousel: true, ai: !!(plan && plan.slides && plan.slides.length), aiError: aiNote,
@@ -2446,9 +2467,11 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         break;
       }
       case 'save': {
+        if (saveP) await saveP;
         CUR = { post, slide: msg.slide };
-        tell(Object.assign({ type:'saved', manual: true }, await upload(post, msg.slide)));
-        markClean();
+        const out = await upload(post, msg.slide);
+        cleanSnap = seenSnap = out.snap; delete out.snap;
+        tell(Object.assign({ type:'saved', manual: true }, out));
         break;
       }
       case 'batch': {
@@ -3898,7 +3921,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191519"></script>
+<script src="../clients.js?v=202610191558"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

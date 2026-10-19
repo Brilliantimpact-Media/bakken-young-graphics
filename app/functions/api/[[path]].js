@@ -83,10 +83,10 @@ const ACTIONS = {
     const rev = (cur ? cur.rev : 0) + 1, at = now();
     const data = Object.assign({}, b.data);
     delete data.rev; delete data.month; delete data.updatedAt;
-    // a save from the studio can't wipe out the client's answers that arrived meanwhile
+    // A save from the team can't undo anything the client did that this copy hadn't seen yet:
+    // if the stored post carries a newer client answer or edit, the client's fields are kept.
     if (cur) for (const p of data.posts || []) { const was = (cur.posts || []).find(x => x.id === p.id); if (!was) continue;
-      if (was.client && !p.client) p.client = was.client;
-      if ((was.clientComments || []).length > (p.clientComments || []).length) p.clientComments = was.clientComments; }
+      mergeClient(was, p); }
     if (cur && cur.clientApproved && !data.clientApproved) data.clientApproved = cur.clientApproved;
     const res = await env.DB.prepare(
       `INSERT INTO months (client, month, data, rev, updated_at) VALUES (?, ?, ?, ?, ?)
@@ -102,11 +102,18 @@ const ACTIONS = {
     if (!/^\d{4}-\d{2}$/.test(b.month || '')) return { ok: false, error: 'month' };
     const [y, m] = b.month.split('-').map(Number);
     const label = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    // the month's graphics go, except any file another month still uses (a post moved there)
+    const others = (await env.DB.prepare('SELECT data FROM months WHERE client = ? AND month != ?').bind(b.client, b.month).all()).results;
+    const keep = new Set();
+    others.forEach(o => (JSON.parse(o.data).posts || []).forEach(p => {
+      [p.graphic, p.graphicOriginal].concat((p.slideGraphics || []).map(g => g && g.graphic)).forEach(g => { if (g && g.id) keep.add(g.id); });
+    }));
     let files = 0;
     const prefix = ['graphics', b.client, label].join('/') + '/';
     for (let cursor; ;) {
       const list = await env.FILES.list({ prefix, cursor });
-      if (list.objects.length) { await env.FILES.delete(list.objects.map(o => o.key)); files += list.objects.length; }
+      const gone = list.objects.map(o => o.key).filter(k => !keep.has(k));
+      if (gone.length) { await env.FILES.delete(gone); files += gone.length; }
       if (!list.truncated) break; cursor = list.cursor;
     }
     const tokens = (await env.DB.prepare('SELECT token FROM reviews WHERE client = ? AND month = ?').bind(b.client, b.month).all()).results.map(r => r.token);
@@ -298,7 +305,43 @@ const ACTIONS = {
   },
 };
 
+// ---------- email alerts ----------
+// When a client answers on their review link, the team gets an email. Sent through Resend when
+// the RESEND_API_KEY, ALERT_EMAIL_TO (comma separated) and ALERT_EMAIL_FROM secrets are set;
+// without them nothing is sent and nothing breaks.
+async function alertTeam(env, r, subject, lines) {
+  if (!env.RESEND_API_KEY || !env.ALERT_EMAIL_TO || !env.ALERT_EMAIL_FROM) return;
+  const [y, m] = r.month.split('-').map(Number);
+  const label = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const who = (CLIENT_NAMES[r.client] || r.client) + ', ' + label;
+  const site = env.APP_URL || 'https://greenlit.brilliantimpact.com';
+  const text = lines.filter(Boolean).join('\n') + '\n\nOpen the calendar: ' + site + '/?client=' + (CLIENT_SLUGS[r.client] || '') + '&month=' + r.month;
+  try {
+    await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.ALERT_EMAIL_FROM, to: String(env.ALERT_EMAIL_TO).split(',').map(x => x.trim()).filter(Boolean), subject: subject + ' (' + who + ')', text }) });
+  } catch {}
+}
+
 // ---------- helpers ----------
+const clone = o => JSON.parse(JSON.stringify(o));
+// When a client last answered or edited a post, and how to keep what they did
+function mergeClient(was, p) {
+  // Lays what the client did since this copy was made onto it, and nothing else: a decision
+  // brings its status, a text edit its words, a graphic edit its graphic. The team's other edits stay.
+  const since = clientAt(p);
+  if (!(clientAt(was) > since)) return p;
+  p.client = was.client; p.clientComments = was.clientComments;
+  if (was.client && was.client.at > since && was.client.decision !== 'edited') { p.status = was.status; p.approved = was.approved; }
+  if ((was.previous || []).some(v => v.by && v.by !== 'team' && v.at > since)) ['title', 'hook', 'post', 'slides', 'previous'].forEach(f => { if (f in was) p[f] = was[f]; });
+  if (was.graphic && was.graphic.by === 'client' && (was.graphic.savedAt || '') > since) ['graphic', 'design', 'graphicOriginal', 'hook'].forEach(f => { if (f in was) p[f] = was[f]; });
+  return p;
+}
+function clientAt(p) {
+  const times = [p && p.client && p.client.at].concat((p && p.clientComments || []).map(c => c.at), (p && p.previous || []).filter(v => v.by && v.by !== 'team').map(v => v.at));
+  return times.filter(Boolean).sort().pop() || '';
+}
+// The posts a client sees on their review link: not drafts, and not posts the team turned down
+const forClient = p => p.status !== 'draft' && !(p.status === 'rejected' && !(p.client && p.client.decision === 'declined'));
 async function monthData(env, client, month) {
   const r = await env.DB.prepare('SELECT data, rev, updated_at FROM months WHERE client = ? AND month = ?').bind(client, month).first();
   if (!r) return null;
@@ -544,7 +587,7 @@ async function reviewGet(env, t) {
     .map(x => ({ decision: x.decision, note: x.note, name: x.name, at: x.created_at }));
   const full = (CLIENT_NAMES[r.client] || r.client);
   return { ok: true, client: r.client, clientFull: full, slug: CLIENT_SLUGS[r.client] || null, month: r.month, label, clientApproved: data.clientApproved || null,
-    posts: (data.posts || []).slice().sort((a, b2) => a.iso < b2.iso ? -1 : 1).map(p => ({
+    posts: (data.posts || []).filter(forClient).sort((a, b2) => a.iso < b2.iso ? -1 : 1).map(p => ({
       id: p.id, iso: p.iso, bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post, title: p.title || '', format: p.format || '',
       slides: (p.slides || []).map((sl, i) => ({ title: sl.title, text: sl.text,
         graphic: p.slideGraphics && p.slideGraphics[i] && p.slideGraphics[i].graphic ? '/api/review/file?t=' + encodeURIComponent(t) + '&k=' + encodeURIComponent(p.slideGraphics[i].graphic.id) : null })),
@@ -581,7 +624,11 @@ async function reviewRespond(env, b) {
     const rev = data.rev + 1, store = Object.assign({}, data); delete store.rev; delete store.month; delete store.updatedAt;
     const res = await env.DB.prepare('UPDATE months SET data = ?, rev = ?, updated_at = ? WHERE client = ? AND month = ? AND rev = ?')
       .bind(JSON.stringify(store), rev, at, r.client, r.month, data.rev).run();
-    if (res.meta.changes) return { ok: true, client: post.client || null, entry: { decision: b.decision, note, name, at } };
+    if (res.meta.changes) {
+      const verb = { approved: 'approved', changes: 'asked for changes on', declined: 'declined', comment: 'left feedback on' }[b.decision];
+      await alertTeam(env, r, (name || 'The client') + ' ' + verb + ' a post', [(post.title || post.hook || post.iso) + ' (' + post.iso + ')', note ? '\u201c' + note + '\u201d' : '']);
+      return { ok: true, client: post.client || null, entry: { decision: b.decision, note, name, at } };
+    }
   }
   return { ok: false, error: 'Please try again' };
 }
@@ -600,7 +647,7 @@ async function reviewApproveAll(env, r, t, name, at) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const data = await monthData(env, r.client, r.month);
     if (!data) return { ok: false, error: 'This month isn’t available' };
-    const open = (data.posts || []).filter(p => !p.client || p.client.decision === 'edited');
+    const open = (data.posts || []).filter(p => forClient(p) && (!p.client || p.client.decision === 'edited'));
     open.forEach(p => {
       p.client = { decision: 'approved', note: '', name, at }; setStatusFromClient(p, 'approved');
       p.clientComments = (p.clientComments || []).concat([{ decision: 'approved', note: 'Approved with the whole month', name, at }]).slice(-30);
@@ -612,6 +659,7 @@ async function reviewApproveAll(env, r, t, name, at) {
     if (!res.meta.changes) continue;
     if (open.length) await env.DB.batch(open.map(p => env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(t, p.id, 'approved', 'Approved with the whole month', name, at)));
+    await alertTeam(env, r, (name || 'The client') + ' approved the month', [open.length + ' post' + (open.length === 1 ? '' : 's') + ' approved at once.']);
     return { ok: true, approved: open.map(p => p.id), kept: (data.posts || []).length - open.length, at };
   }
   return { ok: false, error: 'Please try again' };
@@ -629,7 +677,7 @@ async function reviewText(env, b) {
     const data = await monthData(env, r.client, r.month);
     const post = data && (data.posts || []).find(p => p.id === b.postId);
     if (!post) return { ok: false, error: 'That post isn’t on this month any more' };
-    post.previous = (post.previous || []).concat([{ title: post.title || '', hook: post.hook || '', post: post.post || '', at, by: name || 'Client' }]).slice(-5);
+    post.previous = (post.previous || []).concat([{ title: post.title || '', hook: post.hook || '', post: post.post || '', slides: clone(post.slides || []), at, by: name || 'Client' }]).slice(-8);
     if (b.title != null) post.title = clip(b.title, 200);
     if (b.hook != null && !post.noHead) post.hook = clip(b.hook, 200);
     if (b.post != null) post.post = clip(b.post, 6000);
@@ -641,6 +689,7 @@ async function reviewText(env, b) {
     if (res.meta.changes) {
       await env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(b.t, b.postId, 'comment', 'Edited the text', name, at).run();
+      await alertTeam(env, r, (name || 'The client') + ' edited a post\u2019s text', [(post.title || post.hook || post.iso) + ' (' + post.iso + ')']);
       return { ok: true, post: { title: post.title, hook: post.noHead ? '' : post.hook, post: post.post, slides: (post.slides || []).map(sl => ({ title: sl.title, text: sl.text })) }, entry: { decision: 'comment', note: 'Edited the text', name, at } };
     }
   }
@@ -665,14 +714,18 @@ async function reviewGraphic(env, b) {
   const [y, m] = r.month.split('-').map(Number);
   const label = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
   const at = now(), name = String(b.name || '').slice(0, 120);
+  // a new file each time (written once, before any retry); the team's original stays in storage
+  // and is remembered on the post
+  const first = await monthData(env, r.client, r.month);
+  const post0 = first && (first.posts || []).find(p => p.id === b.postId);
+  if (!post0) return { ok: false, error: 'That post isn\u2019t on this month any more' };
+  const base = (post0.graphic && post0.graphic.id ? post0.graphic.id.split('/').pop() : post0.iso + '_' + post0.id + '.png').replace(/(-client-\d+)?\.png$/, '');
+  const key = ['graphics', r.client, label, base + '-client-' + Date.now() + '.png'].join('/');
+  await env.FILES.put(key, b64ToBytes(b.png), { httpMetadata: { contentType: 'image/png' } });
   for (let attempt = 0; attempt < 3; attempt++) {
-    const data = await monthData(env, r.client, r.month);
+    const data = attempt === 0 ? first : await monthData(env, r.client, r.month);
     const post = data && (data.posts || []).find(p => p.id === b.postId);
-    if (!post) return { ok: false, error: 'That post isn’t on this month any more' };
-    // a new file each time; the team's original stays in storage and is remembered on the post
-    const base = (post.graphic && post.graphic.id ? post.graphic.id.split('/').pop() : post.iso + '.png').replace(/(-client-\d+)?\.png$/, '');
-    const key = ['graphics', r.client, label, base + '-client-' + Date.now() + '.png'].join('/');
-    if (attempt === 0) await env.FILES.put(key, b64ToBytes(b.png), { httpMetadata: { contentType: 'image/png' } });
+    if (!post) return { ok: false, error: 'That post isn\u2019t on this month any more' };
     if (post.graphic && !post.graphicOriginal) post.graphicOriginal = post.graphic;
     post.graphic = { id: key, url: '/api/file/' + encodeURIComponent(key), savedAt: at, by: 'client' };
     if (b.design && b.design.state) {
@@ -689,6 +742,7 @@ async function reviewGraphic(env, b) {
     if (res.meta.changes) {
       await env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(b.t, b.postId, 'edited', 'Edited the graphic', name, at).run();
+      await alertTeam(env, r, (name || 'The client') + ' edited a graphic', [(post.title || post.hook || post.iso) + ' (' + post.iso + ')']);
       return { ok: true };
     }
   }
