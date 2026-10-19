@@ -158,6 +158,8 @@ rep_between('      <div class="tiles" id="tiles">', '      </div>\n      <div cl
           <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#c9a36b"/><rect x="9" y="7" width="26" height="30" rx="1.5" fill="#fffdf6" stroke="#ddd3bb"/><circle cx="22" cy="10" r="2.4" fill="#e05c4b"/><path d="M13 17h18M13 22h18M13 27h11" stroke="#8fb9cb" stroke-width="1.6" stroke-linecap="round"/></svg>Quote</button>
         <button class="tile" data-t="logo" aria-pressed="false">
           <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#9fb8c4"/><path d="M2 24l12-8 10 7 6-4 12 9v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#7d9aa8"/><rect x="2" y="31" width="40" height="11" fill="#03a2c6"/><rect x="13" y="34" width="18" height="5" rx="2" fill="#fff"/></svg>Logo</button>
+        <button class="tile" data-t="scene" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#eef3f2"/><path d="M4 9l6-2 7 1 8-2 8 1 7-1v24H4z" fill="#d4efff"/><circle cx="19" cy="14" r="3.2" fill="#fff"/><circle cx="23" cy="13" r="4" fill="#fff"/><path d="M4 25c8-3 16 2 24-1s9-1 12 0v6l-6 1-8-1-9 1-7-1-6 1z" fill="#8aa500"/><rect x="2" y="33" width="40" height="9" fill="#fff" stroke="#e1e6e8"/></svg>Torn page</button>
 """)
 rep(".tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}", ".tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}")
 rep(".tile svg{width:38px;height:38px;display:block}",
@@ -282,7 +284,7 @@ rep("function setTemplate(t){\n  pushUndo(); S.template = t; templateDefaults();
   // each template needs the right ground: photos fill, paper carries writing, quotes sit on cork
   if ((t === 'photo' || t === 'logo') && S.bg.kind !== 'photo') { if (await randomBackground(t) === 'none') toast('Add Spring Forth photos to the library, or upload one below'); }
   else if (t === 'collage' && S.bg.kind !== 'collage') { if (await randomBackground('collage') === 'none') toast('A collage needs at least 3 library photos'); }
-  else if (t === 'quote') { await randomBackground('quote'); }
+  else if (t === 'quote' || t === 'scene') { await randomBackground(t); }
   else if (S.bg.kind !== 'paper') { await randomBackground(t); }
   templateDefaults(); layout();
   // House rule from the master: a headline never sits on bare paper. It arrives with a photo,
@@ -296,7 +298,7 @@ rep("function snapshot(){ return JSON.stringify({ template:S.template, size:S.si
 rep("state: { template:S.template, size:S.size, textPos:S.textPos, look:S.look, bg:clone(S.bg), els:clone(S.els) }",
     "state: { template:S.template, size:S.size, textPos:S.textPos, look:S.look, wave:S.wave, waveStyle:S.waveStyle, waveWas:S.waveWas, noteFill:S.noteFill, noteRot:S.noteRot, bg:clone(S.bg), els:clone(S.els) }")
 rep("  if (['tc','tl','tr','mid'].includes(o.textPos)) S.textPos = o.textPos;", "  if (['tc','tl','mid'].includes(o.textPos)) S.textPos = o.textPos;")
-rep("  if (['logo','headline','event','review'].includes(o.template)) S.template = o.template;", "  if (['logo','headline','photo','collage','quote','note','list'].includes(o.template)) S.template = o.template;")
+rep("  if (['logo','headline','event','review'].includes(o.template)) S.template = o.template;", "  if (['logo','headline','photo','collage','quote','note','list','scene'].includes(o.template)) S.template = o.template;")
 rep("  if (typeof o.apiKey === 'string' && o.apiKey) apiKey = o.apiKey;\n", "")
 rep("JSON.stringify({ template:S.template, size:S.size, textPos:S.textPos, look:S.look, apiKey })", "JSON.stringify({ template:S.template, size:S.size, textPos:S.textPos, look:S.look, wave:S.wave })")
 rep("  if (['top','with','bottom'].includes(o.logoPos)) S.logoPos = o.logoPos;\n", "") if "o.logoPos" in s else None

@@ -109,6 +109,15 @@ function layout(){
                      style:c.style || 'tape', rot:c.rot || 0, seed:c.seed, zoom:1, px:0, py:0 });
     });
   }
+  else if (S.template === 'scene') {
+    // the torn sky page: the words sit in the sky, between the cloud and the hills
+    const hl = byId('headline')?.text ?? 'Grateful for our village';
+    const top = TORN.sky[0]*h, bot = TORN.sky[1]*h, tw = w*0.8;
+    const t = text('headline', hl, { x:(w - tw)/2, y:top, w:tw, size:handSize*1.45, align:'center', lh:1.15, color:DEEP, shadow:false });
+    while (bbox(ctx, t).h > bot - top && t.size > 44*u) t.size *= 0.92;
+    t.y = top + Math.max(0, (bot - top - bbox(ctx, t).h)/2);
+    els.push(t);
+  }
   else if (S.template === 'logo') {
     // the frame's own lockup is the whole point of this one — nothing else goes on the page
   }
@@ -152,8 +161,12 @@ function templateDefaults(){
   S.bg.dim = S.bg.kind === 'photo' ? 0.18 : 0;
   if (S.template === 'quote') {
     S.bg.ground = 'cork';
+  } else if (S.template === 'scene') {
+    // the torn page fills the top of the page, so only a bottom wave or footer goes with it
+    if (S.bg.kind !== 'photo') S.bg.ground = 'torn';
+    if (S.wave === 'both' || S.wave === 'top') { S.waveWas = S.wave; S.wave = 'bottom'; S.els = (S.els || []).filter(e => !(e.type === 'wave' && e.part === 'top')); }
   } else {
-    if (S.bg.ground === 'cork') S.bg.ground = 'paper';
+    if (S.bg.ground === 'cork' || S.bg.ground === 'torn') S.bg.ground = 'paper';
     if (S.waveWas != null) { S.wave = S.waveWas; S.waveWas = null; }
   }
 }

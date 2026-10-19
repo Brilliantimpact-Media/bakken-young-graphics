@@ -222,13 +222,13 @@ const ACTIONS = {
       (carousel ? '\n\nCarousel slides (keep their order and meaning):\n' + (p.slides || []).map((sl, i) => (i + 1) + '. ' + sl.title + (sl.text ? ' / ' + sl.text : '')).join('\n') : '') +
       '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + TEMPLATE_HINTS[t]).join('\n') +
       '\nBorders: ' + (b.frames || []).join(', ') + ', or none.' +
-      (grounds.length ? '\nPage backgrounds: ' + grounds.join(', ') + ' (paper is their crumpled paper and the usual choice; sky and deep are their blues, mint and cream their card colours, black their bold version). Vary them across options so the feed is not all paper; keep strong contrast.' : '') +
-      (stickers.length ? '\nDoodle stickers for the illustrated layout: ' + stickers.map(x => x.name + ' (' + (x.themes || []).join(', ') + ')').join('; ') + '.' : '') + '\n\n' +
+      (grounds.length ? '\nPage backgrounds: ' + grounds.join(', ') + ' (paper is their crumpled paper and the usual choice; sky and deep are their blues and mint and cream their card colours). Vary them across options so the feed is not all paper; keep strong contrast.' : '') +
+      (stickers.length ? '\nDoodle stickers for the illustrated and scene layouts: ' + stickers.map(x => x.name + ' (' + (x.themes || []).join(', ') + ')').join('; ') + '.' : '') + '\n\n' +
       (carousel
         ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.'
         : 'Give three different options. At least two must use a real photo (headline, photo or collage layout) that shows what the caption and image idea describe; ' +
           'use a note card only when the whole message is one to three words, and a list only for real tips or questions in the caption. ' +
-          'If none of the photos truly shows what the post is about (for example cooking, writing cards, a holiday), make one option illustrated, with doodles that fit the topic, and put it first. ' +
+          'If none of the photos truly shows what the post is about (for example cooking, writing cards, a holiday), make one option illustrated or scene, with doodles that fit the topic, and put it first. ' +
           'Headlines: at most 7 words (a note card: at most 3), short enough to read on a phone, true to the hook and caption; you may tighten the hook but never change its meaning or add facts.') +
       ' Pick photos that really show what the post is about, with faces and action where possible; never pick a blurry or dark one. ' +
       (p.noHead ? 'This post has no words on the graphic: use photo or collage layouts with an empty headline. ' : '') +
@@ -428,6 +428,7 @@ const TEMPLATE_HINTS = {
   quote: 'a parent quote pinned on a cork board; only when the caption contains a real quote, copied exactly',
   collage: 'four photos in a grid with an optional short headline; for community, events and many moments',
   logo: 'one full photo with no words; for photo-only posts',
+  scene: 'their torn sky page (sky, a cloud and green hills) with the headline in the sky and up to 3 crayon doodles standing on the hills (kids, turkey, pumpkin...); a cheerful, seasonal alternative to illustrated when no photo fits, best with a white footer',
   illustrated: 'a note card with the headline and 2 to 4 themed crayon doodle stickers around it (turkey, pumpkin, leaves, kids, books, flag...); for holidays and seasonal posts, and whenever no photo really shows the post',
 };
 function designSchema(templates, frames, ids, stickers, grounds) {

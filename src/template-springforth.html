@@ -214,6 +214,8 @@ canvas#c.dragging{cursor:grabbing}
           <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#c9a36b"/><rect x="9" y="7" width="26" height="30" rx="1.5" fill="#fffdf6" stroke="#ddd3bb"/><circle cx="22" cy="10" r="2.4" fill="#e05c4b"/><path d="M13 17h18M13 22h18M13 27h11" stroke="#8fb9cb" stroke-width="1.6" stroke-linecap="round"/></svg>Quote</button>
         <button class="tile" data-t="logo" aria-pressed="false">
           <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#9fb8c4"/><path d="M2 24l12-8 10 7 6-4 12 9v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#7d9aa8"/><rect x="2" y="31" width="40" height="11" fill="#03a2c6"/><rect x="13" y="34" width="18" height="5" rx="2" fill="#fff"/></svg>Logo</button>
+        <button class="tile" data-t="scene" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#eef3f2"/><path d="M4 9l6-2 7 1 8-2 8 1 7-1v24H4z" fill="#d4efff"/><circle cx="19" cy="14" r="3.2" fill="#fff"/><circle cx="23" cy="13" r="4" fill="#fff"/><path d="M4 25c8-3 16 2 24-1s9-1 12 0v6l-6 1-8-1-9 1-7-1-6 1z" fill="#8aa500"/><rect x="2" y="33" width="40" height="9" fill="#fff" stroke="#e1e6e8"/></svg>Torn page</button>
       </div>
       <div class="row" style="margin-top:10px"><label for="size">Size</label>
         <select id="size">
@@ -522,6 +524,15 @@ function layout(){
                      style:c.style || 'tape', rot:c.rot || 0, seed:c.seed, zoom:1, px:0, py:0 });
     });
   }
+  else if (S.template === 'scene') {
+    // the torn sky page: the words sit in the sky, between the cloud and the hills
+    const hl = byId('headline')?.text ?? 'Grateful for our village';
+    const top = TORN.sky[0]*h, bot = TORN.sky[1]*h, tw = w*0.8;
+    const t = text('headline', hl, { x:(w - tw)/2, y:top, w:tw, size:handSize*1.45, align:'center', lh:1.15, color:DEEP, shadow:false });
+    while (bbox(ctx, t).h > bot - top && t.size > 44*u) t.size *= 0.92;
+    t.y = top + Math.max(0, (bot - top - bbox(ctx, t).h)/2);
+    els.push(t);
+  }
   else if (S.template === 'logo') {
     // the frame's own lockup is the whole point of this one — nothing else goes on the page
   }
@@ -565,8 +576,12 @@ function templateDefaults(){
   S.bg.dim = S.bg.kind === 'photo' ? 0.18 : 0;
   if (S.template === 'quote') {
     S.bg.ground = 'cork';
+  } else if (S.template === 'scene') {
+    // the torn page fills the top of the page, so only a bottom wave or footer goes with it
+    if (S.bg.kind !== 'photo') S.bg.ground = 'torn';
+    if (S.wave === 'both' || S.wave === 'top') { S.waveWas = S.wave; S.wave = 'bottom'; S.els = (S.els || []).filter(e => !(e.type === 'wave' && e.part === 'top')); }
   } else {
-    if (S.bg.ground === 'cork') S.bg.ground = 'paper';
+    if (S.bg.ground === 'cork' || S.bg.ground === 'torn') S.bg.ground = 'paper';
     if (S.waveWas != null) { S.wave = S.waveWas; S.waveWas = null; }
   }
 }
@@ -638,7 +653,8 @@ function textExtent(ctx, el){
 // Everything here comes from the 2026 Canva master: the real crumpled-paper and cork
 // photographs, the wave frame and the stickers, all exported from the artwork itself.
 const SKY = '#1cc1e0', DEEP = '#03a2c6', GOLD = '#ffc000', BRONZE = '#bb8a2d';
-const GROUNDS = { paper:'Crumpled paper', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream', black:'Black' };
+const GROUNDS = { paper:'Crumpled paper', torn:'Torn sky page', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream' };
+// black is no longer offered (the team doesn't want it); COLOR_GROUNDS keeps it so older saved graphics still draw
 // Their brand colours as page backgrounds (measured off the master: band #03a2c6, crest
 // #1cc1e0, the note-card mint and cream, and the black of their summer posts). A whisper of
 // the paper texture stays in them so they sit with the rest of the feed.
@@ -649,6 +665,10 @@ const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.g
 const NOTE_FILLS = [['#e5f4ee','Mint'],['#f4ede0','Cream'],['#faece2','Peach'],['#00bcd1','Sky']];
 const DARK_CARDS = ['#00bcd1'];                 // cards that need light writing on them
 const TAPE_FILLS = ['#f8c97a','#bfe3f5','#cfe8cf','#f3e3c4'];
+// The torn sky page (client export, 1080x1350, transparent around the tear) sits on the paper,
+// lifted so its torn bottom edge clears the bottom wave. Fractions of the page height, measured
+// with that lift: the sky between the cloud and the hills, and where the hills start.
+const TORN = { lift:0.075, sky:[0.32, 0.55], hills:0.57 };
 IMG.tex = {}; IMG.stickers = {}; IMG.notes = {}; IMG.waves = {}; let WAVE = null; let STICKERS = []; let NOTE_CARDS = [];
 
 function loadArt(){
@@ -656,6 +676,7 @@ function loadArt(){
   return Promise.all([
     one('art/paper.jpg').then(i => IMG.tex.paper = i),
     one('art/cork.jpg').then(i => IMG.tex.cork = i),
+    one('art/torn-page.png').then(i => IMG.tex.torn = i),
     fetch('art/waves/index.json').then(r => r.json()).then(j => {
       WAVE = j;
       return Promise.all(Object.keys(j.styles).flatMap(st => Object.keys(j.styles[st].parts).map(part =>
@@ -675,6 +696,11 @@ function loadArt(){
   ]);
 }
 function drawGround(ctx, w, h, style){
+  if (style === 'torn') {
+    drawGround(ctx, w, h, 'paper');
+    if (IMG.tex.torn) ctx.drawImage(IMG.tex.torn, 0, -TORN.lift*h, w, h);
+    return;
+  }
   if (COLOR_GROUNDS[style]) {
     ctx.fillStyle = COLOR_GROUNDS[style]; ctx.fillRect(0, 0, w, h);
     const tex = IMG.tex.paper;
@@ -1154,7 +1180,7 @@ async function setTemplate(t){
   // each template needs the right ground: photos fill, paper carries writing, quotes sit on cork
   if ((t === 'photo' || t === 'logo') && S.bg.kind !== 'photo') { if (await randomBackground(t) === 'none') toast('Add Spring Forth photos to the library, or upload one below'); }
   else if (t === 'collage' && S.bg.kind !== 'collage') { if (await randomBackground('collage') === 'none') toast('A collage needs at least 3 library photos'); }
-  else if (t === 'quote') { await randomBackground('quote'); }
+  else if (t === 'quote' || t === 'scene') { await randomBackground(t); }
   else if (S.bg.kind !== 'paper') { await randomBackground(t); }
   templateDefaults(); layout();
   // House rule from the master: a headline never sits on bare paper. It arrives with a photo,
@@ -1724,7 +1750,7 @@ function restore(){
   let o = null; try { o = JSON.parse(localStorage.getItem(LS.prefs)||'null'); } catch {}
   if (!o) return;
   if (SIZES[o.size]) S.size = o.size;
-  if (['logo','headline','photo','collage','quote','note','list'].includes(o.template)) S.template = o.template;
+  if (['logo','headline','photo','collage','quote','note','list','scene'].includes(o.template)) S.template = o.template;
   if (['tc','tl','mid'].includes(o.textPos)) S.textPos = o.textPos;
   if (LOOKS[o.look]) S.look = o.look;
 }
@@ -1924,8 +1950,9 @@ async function randomBackground(template){
   const pool = fresh.length >= 3 ? fresh : photos;
   S.bg.seed = Math.floor(Math.random()*100000) + 1;
   S.bg.cells = null; S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0;
-  if (template === 'note' || template === 'list') {
-    S.bg.kind = 'paper'; S.bg.ground = 'paper'; IMG.bg = null; IMG.src = { kind:'ground', ground:'paper' };
+  if (template === 'note' || template === 'list' || template === 'scene') {
+    const g = template === 'scene' ? 'torn' : 'paper';
+    S.bg.kind = 'paper'; S.bg.ground = g; IMG.bg = null; IMG.src = { kind:'ground', ground:g };
     return 'paper';
   }
   if (template === 'quote') {

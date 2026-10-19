@@ -117,8 +117,9 @@ async function randomBackground(template){
   const pool = fresh.length >= 3 ? fresh : photos;
   S.bg.seed = Math.floor(Math.random()*100000) + 1;
   S.bg.cells = null; S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0;
-  if (template === 'note' || template === 'list') {
-    S.bg.kind = 'paper'; S.bg.ground = 'paper'; IMG.bg = null; IMG.src = { kind:'ground', ground:'paper' };
+  if (template === 'note' || template === 'list' || template === 'scene') {
+    const g = template === 'scene' ? 'torn' : 'paper';
+    S.bg.kind = 'paper'; S.bg.ground = g; IMG.bg = null; IMG.src = { kind:'ground', ground:g };
     return 'paper';
   }
   if (template === 'quote') {

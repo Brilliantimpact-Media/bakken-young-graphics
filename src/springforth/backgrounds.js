@@ -2,7 +2,8 @@
 // Everything here comes from the 2026 Canva master: the real crumpled-paper and cork
 // photographs, the wave frame and the stickers, all exported from the artwork itself.
 const SKY = '#1cc1e0', DEEP = '#03a2c6', GOLD = '#ffc000', BRONZE = '#bb8a2d';
-const GROUNDS = { paper:'Crumpled paper', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream', black:'Black' };
+const GROUNDS = { paper:'Crumpled paper', torn:'Torn sky page', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream' };
+// black is no longer offered (the team doesn't want it); COLOR_GROUNDS keeps it so older saved graphics still draw
 // Their brand colours as page backgrounds (measured off the master: band #03a2c6, crest
 // #1cc1e0, the note-card mint and cream, and the black of their summer posts). A whisper of
 // the paper texture stays in them so they sit with the rest of the feed.
@@ -13,6 +14,10 @@ const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.g
 const NOTE_FILLS = [['#e5f4ee','Mint'],['#f4ede0','Cream'],['#faece2','Peach'],['#00bcd1','Sky']];
 const DARK_CARDS = ['#00bcd1'];                 // cards that need light writing on them
 const TAPE_FILLS = ['#f8c97a','#bfe3f5','#cfe8cf','#f3e3c4'];
+// The torn sky page (client export, 1080x1350, transparent around the tear) sits on the paper,
+// lifted so its torn bottom edge clears the bottom wave. Fractions of the page height, measured
+// with that lift: the sky between the cloud and the hills, and where the hills start.
+const TORN = { lift:0.075, sky:[0.32, 0.55], hills:0.57 };
 IMG.tex = {}; IMG.stickers = {}; IMG.notes = {}; IMG.waves = {}; let WAVE = null; let STICKERS = []; let NOTE_CARDS = [];
 
 function loadArt(){
@@ -20,6 +25,7 @@ function loadArt(){
   return Promise.all([
     one('art/paper.jpg').then(i => IMG.tex.paper = i),
     one('art/cork.jpg').then(i => IMG.tex.cork = i),
+    one('art/torn-page.png').then(i => IMG.tex.torn = i),
     fetch('art/waves/index.json').then(r => r.json()).then(j => {
       WAVE = j;
       return Promise.all(Object.keys(j.styles).flatMap(st => Object.keys(j.styles[st].parts).map(part =>
@@ -39,6 +45,11 @@ function loadArt(){
   ]);
 }
 function drawGround(ctx, w, h, style){
+  if (style === 'torn') {
+    drawGround(ctx, w, h, 'paper');
+    if (IMG.tex.torn) ctx.drawImage(IMG.tex.torn, 0, -TORN.lift*h, w, h);
+    return;
+  }
   if (COLOR_GROUNDS[style]) {
     ctx.fillStyle = COLOR_GROUNDS[style]; ctx.fillRect(0, 0, w, h);
     const tex = IMG.tex.paper;

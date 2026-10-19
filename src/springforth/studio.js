@@ -32,8 +32,8 @@ const STUDIO = {
   buildOption: o => buildOption(o),
   // AI art direction (src/shared/embed.js): the layouts it may choose, the photos it may see,
   // and how its choice becomes one of the specs buildOption already knows how to build
-  aiTemplates: ['note', 'headline', 'photo', 'caption', 'duo', 'list', 'quote', 'collage', 'logo', 'illustrated'],
-  aiGrounds: ['paper', 'sky', 'deep', 'mint', 'cream', 'black'],
+  aiTemplates: ['note', 'headline', 'photo', 'caption', 'duo', 'list', 'quote', 'collage', 'logo', 'illustrated', 'scene'],
+  aiGrounds: ['paper', 'sky', 'deep', 'mint', 'cream'],
   // the crayon doodles the art director can use on an illustrated graphic, with what each is about
   aiStickers: () => (STICKERS || []).filter(d => d.themes && !/^badge-|^highlight-/.test(d.file)).map(d => ({ name: d.file.replace('.png', ''), themes: d.themes })),
   aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 16),
@@ -74,6 +74,14 @@ function specFromAI(o, p){
     const names = (o.stickers || []).filter(n => IMG.stickers[n]).slice(0, 4);
     if (!head || names.length < 2) return null;
     Object.assign(s, { template: 'note', headline: head, stickers: names, label: 'AI: illustrated' });
+  }
+  else if (o.template === 'scene') {
+    // the torn sky page with the headline in the sky and up to 3 doodles standing on the hills
+    if (!head) return null;
+    s.headline = head;
+    s.stickers = (o.stickers || []).filter(n => IMG.stickers[n]).slice(0, 3);
+    if (!frame || frame === 'none' || frame.wave !== 'bottom') s.frame = FRAMES.find(f => f.name === 'white footer');
+    delete s.ground;
   }
   else return null;
   // enrollment posts keep their Now Enrolling badge on a full photo
@@ -211,8 +219,9 @@ async function buildOption(o){
   }
   // a page background in one of their colours instead of the paper, when asked (or now and then)
   const plain = S.bg.kind !== 'photo' && S.template !== 'quote';
-  if (plain && !o.ground && o.template !== 'logo' && Math.random() < 0.3) o.ground = ['mint', 'cream', 'black', 'cream', 'mint'][Math.floor(Math.random()*5)];
-  if (plain && o.ground && COLOR_GROUNDS[o.ground]) S.bg.ground = o.ground;
+  if (plain && !o.ground && o.template !== 'logo' && o.template !== 'scene' && Math.random() < 0.3) o.ground = ['mint', 'cream'][Math.floor(Math.random()*2)];
+  if (plain && o.ground && COLOR_GROUNDS[o.ground] && o.template !== 'scene') S.bg.ground = o.ground;
+  if (o.template === 'scene') { S.wave = 'bottom'; S.waveWas = null; S.els = S.els.filter(e => e.type !== 'wave'); }
   // blue waves vanish into a blue page, so the sky and deep-blue pages always get the white footer
   if (plain && (S.bg.ground === 'sky' || S.bg.ground === 'deep')) { S.waveStyle = 'c'; S.wave = 'bottom'; S.waveWas = null; S.els = S.els.filter(e => e.type !== 'wave'); }
   randomStyle();
@@ -222,7 +231,7 @@ async function buildOption(o){
   if (o.textPos) { S.textPos = o.textPos; layout(); }
   if (o.template === 'headline') { addPhoto(o.photo, await libImage(o.photo.url)); }
   if (o.badge) placeBadge('badge-now-enrolling');
-  if (o.stickers && o.stickers.length) placeStickers(o.stickers);
+  if (o.stickers && o.stickers.length) (o.template === 'scene' ? placeOnHills : placeStickers)(o.stickers);
   return { label: o.label, state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(),
            photos: o.photo ? [o.photo.id] : (o.photos || []).map(x => x.id) };
 }
@@ -246,6 +255,19 @@ function placeStickers(names){
     if (hb && x < hb.x + hb.w && x + sw > hb.x && y < hb.y + hb.h && y + sh > hb.y)
       y = (y + sh/2 < hb.y + hb.h/2) ? Math.max(top, hb.y - sh - hh*0.01) : Math.min(floor - sh, hb.y + hb.h + hh*0.01);
     S.els.push({ id:'sticker-' + i + '-' + Date.now().toString(36), type:'sticker', name:n, x, y, w:sw, rot:(Math.random() - 0.5)*0.26 });
+  });
+}
+
+// Doodles standing on the torn page's hills, spread across the page, never up in the sky.
+function placeOnHills(names){
+  const w = W(), hh = H(), n = names.slice(0, 3);
+  const xs = n.length === 1 ? [0.66] : n.length === 2 ? [0.12, 0.64] : [0.06, 0.40, 0.70];
+  const ground = Math.min((TORN.hills + 0.19)*hh, (waveFloor(0, 1) - 0.005)*hh), room = ground - (TORN.sky[1] + 0.01)*hh;
+  n.forEach((nm, i) => {
+    const im = IMG.stickers[nm]; if (!im) return;
+    const a = im.naturalHeight/im.naturalWidth;
+    const sw = Math.min(w*0.22, room/a), sh = sw*a;
+    S.els.push({ id:'sticker-' + i + '-' + Date.now().toString(36), type:'sticker', name:nm, x:xs[i]*w, y:ground - sh, w:sw, rot:(Math.random() - 0.5)*0.16 });
   });
 }
 
