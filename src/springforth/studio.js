@@ -30,7 +30,36 @@ const STUDIO = {
   get frames(){ return FRAMES; },
   specsFor: (p, offered) => specsFor(p, offered),
   buildOption: o => buildOption(o),
+  // AI art direction (src/shared/embed.js): the layouts it may choose, the photos it may see,
+  // and how its choice becomes one of the specs buildOption already knows how to build
+  aiTemplates: ['note', 'headline', 'photo', 'list', 'quote', 'collage', 'logo'],
+  aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 14),
+  specFromAI: (o, p) => specFromAI(o, p),
 };
+
+// One of the art director's options, as a buildOption spec. Anything it can't stand behind
+// (a photo layout with no photo, a list without items, a quote that isn't in the caption)
+// comes back null and the studio's own options fill in.
+function specFromAI(o, p){
+  const photos = (o.photoIds || []).map(id => LIB.find(ph => ph.id === id)).filter(Boolean);
+  const frame = o.frame === 'none' ? 'none' : (FRAMES.find(f => f.name === o.frame) || null);
+  const head = String(o.headline || '').trim();
+  const s = { label: 'AI: ' + o.template, template: o.template, frame };
+  if (o.template === 'headline' || o.template === 'photo') { if (!photos[0] || !head) return null; s.photo = photos[0]; s.headline = head; }
+  else if (o.template === 'logo') { if (!photos[0]) return null; s.photo = photos[0]; }
+  else if (o.template === 'collage') { if (photos.length < 4) return null; s.photos = photos.slice(0, 4); s.headline = head; }
+  else if (o.template === 'list') { const items = (o.items || []).map(t => String(t).trim()).filter(Boolean).slice(0, 3); if (items.length < 2 || !head) return null; s.items = items; s.headline = head; }
+  else if (o.template === 'quote') {
+    const q = String(o.quote || '').replace(/^[\s“"]+|[\s”"]+$/g, '');
+    if (q.length < 20 || !String(p && p.post || '').includes(q.slice(0, 20))) return null;
+    s.quote = '“' + q + '”'; s.attr = 'A Spring Forth parent';
+  }
+  else if (o.template === 'note') { if (!head) return null; s.headline = head; }
+  else return null;
+  // enrollment posts keep their Now Enrolling badge on a full photo
+  if (o.template === 'photo' && /enroll/i.test(String(p && p.bucket || ''))) { s.badge = true; s.frame = 'none'; }
+  return s;
+}
 
 // Words in a post → photo tags (from springforth/library/manifest.json). Earlier tags in each
 // row weigh a little more than later ones.

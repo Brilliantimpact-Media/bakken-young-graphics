@@ -1010,7 +1010,7 @@ function studioDo(type){
   const p = ST.open && findPost(ST.open.id); if (!p || !WS.frame || !WS.ready) return;
   if (p.status !== 'approved') { toast('Approve the post first'); return; }
   WS.busy = type; WS.note = ''; updateGraphicBar(p);
-  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), slide: slideOn(p) }, location.origin);
+  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), slide: slideOn(p), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
 }
 function attachSaved(msg){
   const p = findPost(msg.postId); if (!p) return;
@@ -1035,7 +1035,12 @@ function onStudioMessage(e){
   }
   if (msg.type === 'opened') { WS.busy = ''; WS.note = msg.how === 'design' ? 'Saved graphic loaded. Edit it, then save.' : 'Headline placed. Generate a graphic or design it here, then save.'; }
   if (msg.type === 'saved') { attachSaved(msg); if (msg.manual) { WS.busy = ''; WS.note = 'Saved to ' + shortDay(p.iso) + (msg.slide != null ? ', slide ' + (msg.slide + 1) : '') + '.'; toast('Graphic saved to the post'); render(); } }
-  if (msg.type === 'options') { WS.busy = ''; WS.note = msg.carousel ? msg.count + ' slides built and saved. Click a slide to adjust it, then save that slide.' : msg.count + ' options built. Pick one under Options on the right, adjust it, then Save graphic to post.'; render(); }
+  if (msg.type === 'options') {
+    WS.busy = '';
+    const how = msg.ai ? ' AI art direction picked the layout' + (msg.carousel ? ', headlines and photos.' : (msg.ai > 1 ? 's, headlines and photos.' : ', headline and photo for the first one.')) : msg.aiError ? ' (AI art direction didn\u2019t answer, so these are the studio\u2019s own picks.)' : '';
+    WS.note = (msg.carousel ? msg.count + ' slides built and saved. Click a slide to adjust it, then save that slide.' : msg.count + ' options built. Pick one under Options on the right, adjust it, then Save graphic to post.') + how;
+    render();
+  }
   if (msg.type === 'error') { WS.busy = ''; if (msg.request === 'generate') { p.graphicError = msg.error; touch(p); } toast(msg.error); }
   updateGraphicBar(p);
 }
@@ -1085,7 +1090,7 @@ function onBatchMessage(msg){
   if (msg.type === 'ready') {
     if (!msg.canGenerate) { BATCH.msg.textContent = 'This client’s studio can’t build graphics on its own yet. Open each post to design it by hand.'; finishBatch(); return; }
     BATCH.msg.textContent = 'Building…';
-    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set }, location.origin);
+    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set, ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (msg.type === 'progress') { const r = row(msg.postId); if (r) { r.className = 'st'; r.textContent = 'Building…'; } BATCH.msg.textContent = 'Post ' + (msg.index + 1) + ' of ' + msg.total; }
   if (msg.type === 'saved') {

@@ -162,6 +162,47 @@ const ACTIONS = {
       'Keep the date. Keep the category and format unless the instruction asks to change them. Return exactly one post.';
     return { ok: true, posts: await claude(env, b, user, 8000) };
   },
+  // ---------- art direction for a graphic (after the post is approved) ----------
+  // Claude sees the approved post and thumbnails of the best-matching library photos, and picks
+  // the layout, a headline sized for the graphic, the photos and the border. The studio builds
+  // the result in the client's own templates; nothing here changes the approved words.
+  'ai.design': async (env, b) => {
+    const p = b.post || {}, carousel = p.format === 'carousel';
+    const cands = (b.candidates || []).slice(0, 16);
+    if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) {
+      const ids = cands.map(c => c.id), t = b.templates || ['headline'];
+      const pickT = i => t[i % t.length];
+      return { ok: true, fake: true, options: [0, 1, 2].map(i => ({ template: carousel ? 'headline' : pickT(i), headline: (p.hook || p.title || 'Sample headline').split(' ').slice(0, 6).join(' '),
+        items: pickT(i) === 'list' ? ['First idea', 'Second idea', 'Third idea'] : [], quote: '', photoIds: ids.slice(i * 4, i * 4 + 4), frame: (b.frames || ['none'])[i % (b.frames || ['none']).length], reason: 'sample' })),
+        slides: carousel ? (p.slides || []).map((sl, i) => ({ headline: sl.title, photoId: ids[i] || ids[0] || '' })) : [] };
+    }
+    const templates = (b.templates || []).filter(t => TEMPLATE_HINTS[t]);
+    const schema = designSchema(templates, b.frames || [], cands.map(c => c.id));
+    const content = [];
+    cands.forEach(c => {
+      if (c.image) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.image } });
+      content.push({ type: 'text', text: 'Photo ' + c.id + ' (tags: ' + (c.tags || []).join(', ') + ')' });
+    });
+    content.push({ type: 'text', text:
+      'The approved post:\nTitle: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nFormat: ' + (p.format || 'static') +
+      '\nHook (headline the team wrote): ' + (p.noHead ? '(none: photo only, no words on the graphic)' : (p.hook || '')) +
+      '\nDescription: ' + (p.description || '') + '\nCreative direction: ' + (p.notes || '') + '\nImage idea: ' + (p.photoIdea || '') +
+      '\nCaption:\n' + String(p.post || '').slice(0, 1500) +
+      (carousel ? '\n\nCarousel slides (keep their order and meaning):\n' + (p.slides || []).map((sl, i) => (i + 1) + '. ' + sl.title + (sl.text ? ' / ' + sl.text : '')).join('\n') : '') +
+      '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + TEMPLATE_HINTS[t]).join('\n') +
+      '\nBorders: ' + (b.frames || []).join(', ') + ', or none.\n\n' +
+      (carousel
+        ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Use a different photo on every slide.'
+        : 'Give three different options, each with a different layout where it makes sense. Headlines: at most 7 words (a note card: at most 5), short enough to read on a phone, true to the hook and caption; you may tighten the hook but never change its meaning or add facts.') +
+      ' Pick photos that really show what the post is about, with faces and action where possible; never pick a blurry or dark one. ' +
+      (p.noHead ? 'This post has no words on the graphic: use photo or collage layouts with an empty headline. ' : '') +
+      'Never use em dashes.' });
+    const system = [{ type: 'text', text: 'You are the art director for ' + (b.clientFull || b.client) + '’s social media graphics. ' +
+      'You choose layouts, headlines and photos so each graphic supports its approved post at a glance, and looks like the brand’s own posts.' }];
+    const out = await callClaude(env, { system, content, schema, maxTokens: 4000, effort: 'low' });
+    return { ok: true, options: out.options || [], slides: out.slides || [] };
+  },
+
   // kept for older studio pages: the same as regenerating with an instruction
   'ai.rewrite': async (env, b) => ACTIONS['ai.regen'](env, b),
   // Read an uploaded school or event calendar (PDF, image or text) into a list of events to check.
@@ -267,6 +308,33 @@ function postSchema(b) {
   };
 }
 
+// The layouts a studio can build, described for the art director
+const TEMPLATE_HINTS = {
+  note: 'a short phrase in handwriting on a taped paper note card, no photo; for one value word or a punchy idea',
+  headline: 'headline at the top with a framed real photo below it; the dependable default',
+  photo: 'one full photo filling the frame with the headline over it; for a strong photo and a very short headline',
+  list: 'a headline and exactly three short cards (at most 8 words each); for tips, questions or steps',
+  quote: 'a parent quote pinned on a cork board; only when the caption contains a real quote, copied exactly',
+  collage: 'four photos in a grid with an optional short headline; for community, events and many moments',
+  logo: 'one full photo with no words; for photo-only posts',
+};
+function designSchema(templates, frames, ids) {
+  const opt = { type: 'object', properties: {
+    template: { type: 'string', enum: templates.length ? templates : ['headline'] },
+    headline: { type: 'string' },
+    items: { type: 'array', items: { type: 'string' }, description: 'list layout only: exactly three; otherwise empty' },
+    quote: { type: 'string', description: 'quote layout only: the parent quote copied from the caption; otherwise empty' },
+    photoIds: { type: 'array', items: ids.length ? { type: 'string', enum: ids } : { type: 'string' }, description: 'one photo, or four for a collage; empty for note, list and quote' },
+    frame: { type: 'string', enum: frames.concat(['none']) },
+    reason: { type: 'string', description: 'one short line on why this fits the post' },
+  }, required: ['template', 'headline', 'items', 'quote', 'photoIds', 'frame', 'reason'], additionalProperties: false };
+  return { type: 'object', properties: {
+    options: { type: 'array', items: opt },
+    slides: { type: 'array', description: 'carousel only, one per slide in order; otherwise empty', items: { type: 'object', properties: {
+      headline: { type: 'string' }, photoId: ids.length ? { type: 'string', enum: ids } : { type: 'string' } }, required: ['headline', 'photoId'], additionalProperties: false } },
+  }, required: ['options', 'slides'], additionalProperties: false };
+}
+
 const EVENT_SCHEMA = {
   type: 'object',
   properties: {
@@ -352,7 +420,7 @@ async function claude(env, b, userText, maxTokens) {
   return (await callClaude(env, { system, content, schema: postSchema(b), maxTokens })).posts;
 }
 
-async function callClaude(env, { system, content, schema, maxTokens }) {
+async function callClaude(env, { system, content, schema, maxTokens, effort }) {
   if (!env.ANTHROPIC_API_KEY) throw new Error('No Anthropic API key is set up yet');
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   let res;
@@ -363,7 +431,7 @@ async function callClaude(env, { system, content, schema, maxTokens }) {
       // if a safety classifier declines, the API retries on its recommended fallback model
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+      output_config: { effort: effort || 'medium', format: { type: 'json_schema', schema } },
       system,
       messages: [{ role: 'user', content }],
     });
