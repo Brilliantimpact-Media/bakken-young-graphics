@@ -156,6 +156,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .chip{font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;border:1px solid var(--line);background:var(--surface-2);text-transform:uppercase;letter-spacing:.04em;color:var(--catText,var(--muted))}
 .row h3{font-family:var(--display);font-size:18px;margin:6px 0 2px;line-height:1.25}
 .row .desc{color:var(--muted);font-size:14px;margin:0 0 6px}
+.row .idea{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.row .idea b{color:var(--ink);font-weight:700}
 .row .copy{margin:0;white-space:pre-line;max-width:70ch;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .empty{padding:48px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;margin-top:14px}
 .empty h3{font-family:var(--display);color:var(--ink);font-size:20px;margin:0 0 6px}
@@ -656,7 +658,9 @@ function listView(list){
           p.event ? el('span', { class:'chip' }, p.event) : null),
         el('h3', {}, titleOf(p)),
         p.description ? el('p', { class:'desc' }, p.description) : null,
-        el('p', { class:'copy' }, p.post || ''))));
+        el('p', { class:'copy' }, p.post || ''),
+        p.photoIdea || p.notes ? el('p', { class:'idea' }, el('b', {}, 'Image idea: '), [p.photoIdea, p.notes].filter(Boolean).join('. ')) : null,
+        p.format === 'carousel' && p.slides.length ? el('p', { class:'idea' }, el('b', {}, 'Slides: '), p.slides.map((sl, i) => (i + 1) + '. ' + (sl.title || 'Untitled')).join('  ')) : null)));
   });
   return el('section', { class:'list' }, ...out);
 }
