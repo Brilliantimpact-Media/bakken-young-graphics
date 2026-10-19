@@ -2436,13 +2436,22 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       }
     }
   }
-  window.addEventListener('message', async e => {
-    if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
-    if (busy && e.data.type !== 'open' && e.data.type !== 'flush') { tell({ type:'error', request: e.data.type, error:'Still working on the last request' }); return; }
+  // Requests run one at a time, in order. Two slides opened in quick succession would otherwise
+  // load at once, and the slower one (often the first) would land on the canvas last, under
+  // the slide that's highlighted, and could then be autosaved into the wrong slide. An open
+  // that's been overtaken by a newer one is skipped.
+  let queue = Promise.resolve(), openSeq = 0;
+  async function run(msg){
     busy = true; $('#loading').classList.add('show');
-    try { await handle(e.data); }
-    catch (err) { console.error(err); tell({ type:'error', request: e.data.type, postId: e.data.post && e.data.post.id, error: String(err && err.message || err) }); }
-    finally { busy = false; $('#loading').classList.remove('show'); $('#loading').textContent = 'Loading photo…'; }
+    try { await handle(msg); }
+    catch (err) { console.error(err); tell({ type:'error', request: msg.type, postId: msg.post && msg.post.id, error: String(err && err.message || err) }); }
+    finally { busy = false; $('#loading').classList.remove('show'); $('#loading').textContent = 'Loading photo\u2026'; }
+  }
+  window.addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
+    const msg = e.data;
+    if (msg.type === 'open') { const mine = ++openSeq; queue = queue.then(() => mine === openSeq ? run(msg) : null); }
+    else { if (msg.type === 'generate' || msg.type === 'batch') openSeq++; queue = queue.then(() => run(msg)); }
   });
 
   // Say hello once start-up is done (fonts, photo library, the saved session).
@@ -3860,7 +3869,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191440"></script>
+<script src="../clients.js?v=202610191451"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
