@@ -1968,7 +1968,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
       candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
       templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
-      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [] }) });
+      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [] }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Art direction didn\u2019t answer');
     return j;
@@ -2036,6 +2036,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   function shadeText(){
     const note = S.els.find(e => e.type === 'note' && (e.kids || []).includes('headline'));
     const onPhoto = S.bg.kind === 'photo';
+    if (!onPhoto && S.bg.ground && S.bg.ground !== 'paper') return;    // a flat brand colour is calm already
     for (const el of S.els) {
       if (el.type !== 'text' || !['headline', 'sub'].includes(el.id) || !el.text) continue;
       if (note && el.id === 'headline') continue;
@@ -3726,7 +3727,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191459"></script>
+<script src="../clients.js?v=202610191519"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

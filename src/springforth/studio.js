@@ -33,6 +33,7 @@ const STUDIO = {
   // AI art direction (src/shared/embed.js): the layouts it may choose, the photos it may see,
   // and how its choice becomes one of the specs buildOption already knows how to build
   aiTemplates: ['note', 'headline', 'photo', 'caption', 'duo', 'list', 'quote', 'collage', 'logo', 'illustrated'],
+  aiGrounds: ['paper', 'sky', 'deep', 'mint', 'cream', 'black'],
   // the crayon doodles the art director can use on an illustrated graphic, with what each is about
   aiStickers: () => (STICKERS || []).filter(d => d.themes && !/^badge-|^highlight-/.test(d.file)).map(d => ({ name: d.file.replace('.png', ''), themes: d.themes })),
   aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 16),
@@ -47,6 +48,11 @@ function specFromAI(o, p){
   const frame = o.frame === 'none' ? 'none' : (FRAMES.find(f => f.name === o.frame) || null);
   const head = String(o.headline || '').trim();
   const s = { label: 'AI: ' + o.template, template: o.template, frame };
+  if (o.ground && COLOR_GROUNDS[o.ground] && !['photo', 'caption', 'logo', 'quote'].includes(o.template)) {
+    s.ground = o.ground;
+    // the blue waves vanish into a blue page: those get the white footer
+    if ((o.ground === 'sky' || o.ground === 'deep') && (!frame || frame === 'none' || frame.style !== 'c')) s.frame = FRAMES.find(f => f.style === 'c') || frame;
+  }
   if (o.template === 'headline' || o.template === 'photo') { if (!photos[0] || !head) return null; s.photo = photos[0]; s.headline = head; }
   else if (o.template === 'logo') { if (!photos[0]) return null; s.photo = photos[0]; }
   else if (o.template === 'caption') { if (!photos[0] || !head) return null; Object.assign(s, { template:'photo', photo:photos[0], headline:head, textPos:'bl', frame: FRAMES.find(f => f.name === 'bottom wave') || frame }); }
@@ -203,7 +209,16 @@ async function buildOption(o){
   } else {
     await randomBackground(o.template);
   }
+  // a page background in one of their colours instead of the paper, when asked (or now and then)
+  const plain = S.bg.kind !== 'photo' && S.template !== 'quote';
+  if (plain && !o.ground && o.template !== 'logo' && Math.random() < 0.3) o.ground = ['mint', 'cream', 'black', 'cream', 'mint'][Math.floor(Math.random()*5)];
+  if (plain && o.ground && COLOR_GROUNDS[o.ground]) S.bg.ground = o.ground;
+  // blue waves vanish into a blue page, so the sky and deep-blue pages always get the white footer
+  if (plain && (S.bg.ground === 'sky' || S.bg.ground === 'deep')) { S.waveStyle = 'c'; S.wave = 'bottom'; S.waveWas = null; S.els = S.els.filter(e => e.type !== 'wave'); }
   randomStyle();
+  // a card the same colour as the page would vanish into it
+  const clash = { mint:['#e5f4ee'], cream:['#f4ede0', '#faece2'], sky:['#00bcd1'] }[S.bg.ground] || [];
+  if (clash.includes(S.noteFill)) { S.noteFill = S.bg.ground === 'mint' ? '#f4ede0' : '#e5f4ee'; layout(); }
   if (o.textPos) { S.textPos = o.textPos; layout(); }
   if (o.template === 'headline') { addPhoto(o.photo, await libImage(o.photo.url)); }
   if (o.badge) placeBadge('badge-now-enrolling');

@@ -128,7 +128,8 @@ function applyLook(withPhoto){
     const inNote = S.template === 'note' && el.id === 'headline';
     // writing on the strong cyan card has to be white, whatever the look says
     if (inNote && DARK_CARDS.includes(S.noteFill)) { el.color = '#ffffff'; el.shadow = false; continue; }
-    el.color = (onPhoto && !inNote) ? '#ffffff' : (el.id === 'headline' ? L.accent : L.text);
+    // white writing over a photo, and on the dark brand backgrounds (sky, deep blue, black)
+    el.color = ((onPhoto || isDarkGround()) && !inNote) ? '#ffffff' : (el.id === 'headline' ? L.accent : L.text);
     el.shadow = onPhoto && !inNote;
   }
   if (withPhoto) { templateDefaults(); if (IMG.bg && S.bg.kind === 'photo') autoContrast(false); }

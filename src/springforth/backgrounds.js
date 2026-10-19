@@ -2,7 +2,13 @@
 // Everything here comes from the 2026 Canva master: the real crumpled-paper and cork
 // photographs, the wave frame and the stickers, all exported from the artwork itself.
 const SKY = '#1cc1e0', DEEP = '#03a2c6', GOLD = '#ffc000', BRONZE = '#bb8a2d';
-const GROUNDS = { paper:'Crumpled paper', cork:'Cork board' };
+const GROUNDS = { paper:'Crumpled paper', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream', black:'Black' };
+// Their brand colours as page backgrounds (measured off the master: band #03a2c6, crest
+// #1cc1e0, the note-card mint and cream, and the black of their summer posts). A whisper of
+// the paper texture stays in them so they sit with the rest of the feed.
+const COLOR_GROUNDS = { sky:'#1cc1e0', deep:'#03a2c6', mint:'#e5f4ee', cream:'#f4ede0', black:'#151515' };
+const DARK_GROUNDS = ['sky', 'deep', 'black'];
+const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.ground);
 // the four taped cards, exported from Canva; the hex doubles as the card's id
 const NOTE_FILLS = [['#e5f4ee','Mint'],['#f4ede0','Cream'],['#faece2','Peach'],['#00bcd1','Sky']];
 const DARK_CARDS = ['#00bcd1'];                 // cards that need light writing on them
@@ -33,6 +39,17 @@ function loadArt(){
   ]);
 }
 function drawGround(ctx, w, h, style){
+  if (COLOR_GROUNDS[style]) {
+    ctx.fillStyle = COLOR_GROUNDS[style]; ctx.fillRect(0, 0, w, h);
+    const tex = IMG.tex.paper;
+    if (tex) {
+      const dark = DARK_GROUNDS.includes(style), s = Math.max(w/tex.naturalWidth, h/tex.naturalHeight);
+      ctx.save(); ctx.globalAlpha = dark ? 0.10 : 0.22; ctx.globalCompositeOperation = dark ? 'soft-light' : 'multiply';
+      ctx.drawImage(tex, (w - tex.naturalWidth*s)/2, (h - tex.naturalHeight*s)/2, tex.naturalWidth*s, tex.naturalHeight*s);
+      ctx.restore();
+    }
+    return;
+  }
   const im = IMG.tex[style === 'cork' ? 'cork' : 'paper'];
   if (!im) { ctx.fillStyle = style === 'cork' ? '#c9a36b' : '#f7f6f3'; ctx.fillRect(0,0,w,h); return; }
   const s = Math.max(w/im.naturalWidth, h/im.naturalHeight);

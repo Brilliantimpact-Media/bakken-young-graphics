@@ -195,12 +195,13 @@ const ACTIONS = {
       const pickT = i => t[(i + off) % t.length];
       return { ok: true, fake: true, options: [0, 1, 2].map(i => ({ template: carousel ? 'headline' : pickT(i), headline: (p.hook || p.title || 'Sample headline').split(' ').slice(0, 6).join(' '),
         items: pickT(i) === 'list' ? ['First idea', 'Second idea', 'Third idea'] : [], quote: '', photoIds: ids.slice(i * 4, i * 4 + 4), frame: (b.frames || ['none'])[i % (b.frames || ['none']).length],
-        stickers: i === 0 ? (b.stickers || []).slice(0, 3).map(x => x.name) : [], reason: 'sample' })).map((o, i) => i === 0 && (b.stickers || []).length ? Object.assign(o, { template: 'illustrated' }) : o),
+        stickers: i === 0 ? (b.stickers || []).slice(0, 3).map(x => x.name) : [], ground: (b.grounds || ['paper'])[(i + off) % (b.grounds || ['paper']).length], reason: 'sample' })).map((o, i) => i === 0 && (b.stickers || []).length ? Object.assign(o, { template: 'illustrated' }) : o),
         slides: carousel ? (p.slides || []).map((sl, i) => ({ headline: sl.title, photoId: ids[i] || ids[0] || '' })) : [] };
     }
     const templates = (b.templates || []).filter(t => TEMPLATE_HINTS[t]);
     const stickers = (b.stickers || []).filter(x => x && x.name);
-    const schema = designSchema(templates, b.frames || [], cands.map(c => c.id), stickers.map(x => x.name));
+    const grounds = (b.grounds || []).filter(Boolean);
+    const schema = designSchema(templates, b.frames || [], cands.map(c => c.id), stickers.map(x => x.name), grounds);
     const content = [];
     cands.forEach(c => {
       if (c.image) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.image } });
@@ -214,6 +215,7 @@ const ACTIONS = {
       (carousel ? '\n\nCarousel slides (keep their order and meaning):\n' + (p.slides || []).map((sl, i) => (i + 1) + '. ' + sl.title + (sl.text ? ' / ' + sl.text : '')).join('\n') : '') +
       '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + TEMPLATE_HINTS[t]).join('\n') +
       '\nBorders: ' + (b.frames || []).join(', ') + ', or none.' +
+      (grounds.length ? '\nPage backgrounds: ' + grounds.join(', ') + ' (paper is their crumpled paper and the usual choice; sky and deep are their blues, mint and cream their card colours, black their bold version). Vary them across options so the feed is not all paper; keep strong contrast.' : '') +
       (stickers.length ? '\nDoodle stickers for the illustrated layout: ' + stickers.map(x => x.name + ' (' + (x.themes || []).join(', ') + ')').join('; ') + '.' : '') + '\n\n' +
       (carousel
         ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.'
@@ -385,7 +387,7 @@ const TEMPLATE_HINTS = {
   logo: 'one full photo with no words; for photo-only posts',
   illustrated: 'a note card with the headline and 2 to 4 themed crayon doodle stickers around it (turkey, pumpkin, leaves, kids, books, flag...); for holidays and seasonal posts, and whenever no photo really shows the post',
 };
-function designSchema(templates, frames, ids, stickers) {
+function designSchema(templates, frames, ids, stickers, grounds) {
   const opt = { type: 'object', properties: {
     template: { type: 'string', enum: templates.length ? templates : ['headline'] },
     headline: { type: 'string' },
@@ -393,9 +395,10 @@ function designSchema(templates, frames, ids, stickers) {
     quote: { type: 'string', description: 'quote layout only: the parent quote copied from the caption; otherwise empty' },
     photoIds: { type: 'array', items: ids.length ? { type: 'string', enum: ids } : { type: 'string' }, description: 'one photo, or four for a collage; empty for note, list and quote' },
     frame: { type: 'string', enum: frames.concat(['none']) },
+    ground: { type: 'string', enum: grounds.length ? grounds : ['paper'], description: 'page background behind cards and framed photos (ignored on full-photo layouts)' },
     stickers: { type: 'array', items: stickers.length ? { type: 'string', enum: stickers } : { type: 'string' }, description: 'illustrated layout only: 2 to 4 doodles, most fitting first; otherwise empty' },
     reason: { type: 'string', description: 'one short line on why this fits the post' },
-  }, required: ['template', 'headline', 'items', 'quote', 'photoIds', 'frame', 'stickers', 'reason'], additionalProperties: false };
+  }, required: ['template', 'headline', 'items', 'quote', 'photoIds', 'frame', 'stickers', 'ground', 'reason'], additionalProperties: false };
   return { type: 'object', properties: {
     options: { type: 'array', items: opt },
     slides: { type: 'array', description: 'carousel only, one per slide in order; otherwise empty', items: { type: 'object', properties: {

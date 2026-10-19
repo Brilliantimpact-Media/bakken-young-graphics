@@ -868,7 +868,8 @@ function applyLook(withPhoto){
     const inNote = S.template === 'note' && el.id === 'headline';
     // writing on the strong cyan card has to be white, whatever the look says
     if (inNote && DARK_CARDS.includes(S.noteFill)) { el.color = '#ffffff'; el.shadow = false; continue; }
-    el.color = (onPhoto && !inNote) ? '#ffffff' : (el.id === 'headline' ? L.accent : L.text);
+    // white writing over a photo, and on the dark brand backgrounds (sky, deep blue, black)
+    el.color = ((onPhoto || isDarkGround()) && !inNote) ? '#ffffff' : (el.id === 'headline' ? L.accent : L.text);
     el.shadow = onPhoto && !inNote;
   }
   if (withPhoto) { templateDefaults(); if (IMG.bg && S.bg.kind === 'photo') autoContrast(false); }
@@ -920,7 +921,13 @@ function textExtent(ctx, el){
 // Everything here comes from the 2026 Canva master: the real crumpled-paper and cork
 // photographs, the wave frame and the stickers, all exported from the artwork itself.
 const SKY = '#1cc1e0', DEEP = '#03a2c6', GOLD = '#ffc000', BRONZE = '#bb8a2d';
-const GROUNDS = { paper:'Crumpled paper', cork:'Cork board' };
+const GROUNDS = { paper:'Crumpled paper', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream', black:'Black' };
+// Their brand colours as page backgrounds (measured off the master: band #03a2c6, crest
+// #1cc1e0, the note-card mint and cream, and the black of their summer posts). A whisper of
+// the paper texture stays in them so they sit with the rest of the feed.
+const COLOR_GROUNDS = { sky:'#1cc1e0', deep:'#03a2c6', mint:'#e5f4ee', cream:'#f4ede0', black:'#151515' };
+const DARK_GROUNDS = ['sky', 'deep', 'black'];
+const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.ground);
 // the four taped cards, exported from Canva; the hex doubles as the card's id
 const NOTE_FILLS = [['#e5f4ee','Mint'],['#f4ede0','Cream'],['#faece2','Peach'],['#00bcd1','Sky']];
 const DARK_CARDS = ['#00bcd1'];                 // cards that need light writing on them
@@ -951,6 +958,17 @@ function loadArt(){
   ]);
 }
 function drawGround(ctx, w, h, style){
+  if (COLOR_GROUNDS[style]) {
+    ctx.fillStyle = COLOR_GROUNDS[style]; ctx.fillRect(0, 0, w, h);
+    const tex = IMG.tex.paper;
+    if (tex) {
+      const dark = DARK_GROUNDS.includes(style), s = Math.max(w/tex.naturalWidth, h/tex.naturalHeight);
+      ctx.save(); ctx.globalAlpha = dark ? 0.10 : 0.22; ctx.globalCompositeOperation = dark ? 'soft-light' : 'multiply';
+      ctx.drawImage(tex, (w - tex.naturalWidth*s)/2, (h - tex.naturalHeight*s)/2, tex.naturalWidth*s, tex.naturalHeight*s);
+      ctx.restore();
+    }
+    return;
+  }
   const im = IMG.tex[style === 'cork' ? 'cork' : 'paper'];
   if (!im) { ctx.fillStyle = style === 'cork' ? '#c9a36b' : '#f7f6f3'; ctx.fillRect(0,0,w,h); return; }
   const s = Math.max(w/im.naturalWidth, h/im.naturalHeight);
@@ -2341,6 +2359,7 @@ const STUDIO = {
   // AI art direction (src/shared/embed.js): the layouts it may choose, the photos it may see,
   // and how its choice becomes one of the specs buildOption already knows how to build
   aiTemplates: ['note', 'headline', 'photo', 'caption', 'duo', 'list', 'quote', 'collage', 'logo', 'illustrated'],
+  aiGrounds: ['paper', 'sky', 'deep', 'mint', 'cream', 'black'],
   // the crayon doodles the art director can use on an illustrated graphic, with what each is about
   aiStickers: () => (STICKERS || []).filter(d => d.themes && !/^badge-|^highlight-/.test(d.file)).map(d => ({ name: d.file.replace('.png', ''), themes: d.themes })),
   aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 16),
@@ -2355,6 +2374,11 @@ function specFromAI(o, p){
   const frame = o.frame === 'none' ? 'none' : (FRAMES.find(f => f.name === o.frame) || null);
   const head = String(o.headline || '').trim();
   const s = { label: 'AI: ' + o.template, template: o.template, frame };
+  if (o.ground && COLOR_GROUNDS[o.ground] && !['photo', 'caption', 'logo', 'quote'].includes(o.template)) {
+    s.ground = o.ground;
+    // the blue waves vanish into a blue page: those get the white footer
+    if ((o.ground === 'sky' || o.ground === 'deep') && (!frame || frame === 'none' || frame.style !== 'c')) s.frame = FRAMES.find(f => f.style === 'c') || frame;
+  }
   if (o.template === 'headline' || o.template === 'photo') { if (!photos[0] || !head) return null; s.photo = photos[0]; s.headline = head; }
   else if (o.template === 'logo') { if (!photos[0]) return null; s.photo = photos[0]; }
   else if (o.template === 'caption') { if (!photos[0] || !head) return null; Object.assign(s, { template:'photo', photo:photos[0], headline:head, textPos:'bl', frame: FRAMES.find(f => f.name === 'bottom wave') || frame }); }
@@ -2511,7 +2535,16 @@ async function buildOption(o){
   } else {
     await randomBackground(o.template);
   }
+  // a page background in one of their colours instead of the paper, when asked (or now and then)
+  const plain = S.bg.kind !== 'photo' && S.template !== 'quote';
+  if (plain && !o.ground && o.template !== 'logo' && Math.random() < 0.3) o.ground = ['mint', 'cream', 'black', 'cream', 'mint'][Math.floor(Math.random()*5)];
+  if (plain && o.ground && COLOR_GROUNDS[o.ground]) S.bg.ground = o.ground;
+  // blue waves vanish into a blue page, so the sky and deep-blue pages always get the white footer
+  if (plain && (S.bg.ground === 'sky' || S.bg.ground === 'deep')) { S.waveStyle = 'c'; S.wave = 'bottom'; S.waveWas = null; S.els = S.els.filter(e => e.type !== 'wave'); }
   randomStyle();
+  // a card the same colour as the page would vanish into it
+  const clash = { mint:['#e5f4ee'], cream:['#f4ede0', '#faece2'], sky:['#00bcd1'] }[S.bg.ground] || [];
+  if (clash.includes(S.noteFill)) { S.noteFill = S.bg.ground === 'mint' ? '#f4ede0' : '#e5f4ee'; layout(); }
   if (o.textPos) { S.textPos = o.textPos; layout(); }
   if (o.template === 'headline') { addPhoto(o.photo, await libImage(o.photo.url)); }
   if (o.badge) placeBadge('badge-now-enrolling');
@@ -2745,7 +2778,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
       candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
       templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
-      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [] }) });
+      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [] }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Art direction didn\u2019t answer');
     return j;
@@ -2813,6 +2846,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   function shadeText(){
     const note = S.els.find(e => e.type === 'note' && (e.kids || []).includes('headline'));
     const onPhoto = S.bg.kind === 'photo';
+    if (!onPhoto && S.bg.ground && S.bg.ground !== 'paper') return;    // a flat brand colour is calm already
     for (const el of S.els) {
       if (el.type !== 'text' || !['headline', 'sub'].includes(el.id) || !el.text) continue;
       if (note && el.id === 'headline') continue;
@@ -4510,7 +4544,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191459"></script>
+<script src="../clients.js?v=202610191519"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
