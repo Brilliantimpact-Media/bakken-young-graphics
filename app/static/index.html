@@ -862,12 +862,6 @@ function renderWorkspace(fresh){
   const regen = el('button', { class:'btn sm', disabled: !(ST.ping && ST.ping.ai), onclick: () => regenerate(p, regenHow.value.trim(), regen) }, icon('redo'), 'Regenerate this post');
 
   const left = el('div', { class:'ws-l' },
-    el('div', { class:'ws-sec' }, el('h3', {}, 'Review', el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)), decide, back,
-      el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); touch(p); renderWorkspace(); } }, 'Add note'))),
-      thread.length || clientNotes.length ? el('div', { class:'notes' },
-        ...clientNotes.map(c => el('div', { class:'cmt' }, el('small', {}, 'Client' + (c.name ? ', ' + c.name : '') + ' · ' + when(c.at)), c.note)),
-        ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
-      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
     el('div', { class:'ws-sec' }, el('h3', {}, 'Content'),
       field('Title / topic', text('title', 'What this post is about, in a few words')),
       el('div', { class:'two' }, field('Date', date), field('Category', catSel)),
@@ -876,6 +870,12 @@ function renderWorkspace(fresh){
       field('Description', area('description', 3, 'What the post is about and why it matters')),
       field('Caption', area('post', 9, 'The full caption')),
       slides ? field('Carousel slides', slides, 'Approve the slide outline with the post. Each slide becomes one graphic.') : null),
+    el('div', { class:'ws-sec' }, el('h3', {}, 'Review', el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)), decide, back,
+      el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); touch(p); renderWorkspace(); } }, 'Add note'))),
+      thread.length || clientNotes.length ? el('div', { class:'notes' },
+        ...clientNotes.map(c => el('div', { class:'cmt' }, el('small', {}, 'Client' + (c.name ? ', ' + c.name : '') + ' · ' + when(c.at)), c.note)),
+        ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
+      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
     el('div', { class:'ws-sec' }, el('h3', {}, 'Graphic direction'),
       field('Headline on the graphic', el('div', {}, el('input', { type:'text', value: p.hook || '', disabled: !!p.noHead, placeholder:'3 to 10 words', oninput: e => edit(() => { p.hook = e.target.value; }) }), noHead)),
       field('Creative direction', area('notes', 3, 'What the graphic should show and feel like')),
@@ -890,6 +890,7 @@ function renderWorkspace(fresh){
     el('button', { class:'btn', onclick: () => closeWorkspace() }, icon('left'), 'Calendar'),
     el('div', { class:'t' }, el('div', { class:'eyebrow', id:'wsEyebrow' }, longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format)),
       el('h2', { id:'wsTitle' }, titleOf(p))),
+    el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
     el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
     el('button', { class:'btn icon', title:'Previous post', disabled: at <= 0, onclick: () => openPost(posts[at - 1].id) }, icon('left')),
     el('button', { class:'btn icon', title:'Next post', disabled: at >= posts.length - 1, onclick: () => openPost(posts[at + 1].id) }, icon('right')));

@@ -133,6 +133,11 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,38px);line-height:1.1;mar
 .go[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent-soft)}
 textarea{width:100%;min-height:76px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 .box{display:flex;flex-direction:column;gap:8px}
+.box.edit{gap:6px}
+.ed{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);font:inherit;color:inherit;min-width:0}
+textarea.ed{resize:vertical;line-height:1.5}
+.slide-ed{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.4fr);gap:6px;align-items:center}
+.slide-ed span{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
 .box label{font-size:13px;font-weight:700}
 .cmts{display:flex;flex-direction:column;gap:10px}
 .cmt{font-size:14px;background:var(--bg);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-line}
@@ -320,6 +325,42 @@ function openPost(i, keep){
   const bChanges = el('button', { class:'go chg', 'aria-pressed':String(st === 'changes'), onclick:() => ask('changes') }, 'Request changes');
   const bDecline = el('button', { class:'go no', 'aria-pressed':String(st === 'declined'), onclick:() => ask('declined') }, 'Decline');
   const bNote = el('button', { class:'go ghost', onclick:() => ask('comment') }, 'Leave feedback');
+  const bEdit = el('button', { class:'go ghost', onclick:() => editText() }, 'Edit text');
+  // the client can change the words themselves: topic, headline, caption and slide words
+  function editText(){
+    const title = el('input', { type:'text', class:'ed', value: p.title || '' });
+    title.value = p.title || '';
+    const hook = p.hook ? el('input', { type:'text', class:'ed' }) : null; if (hook) hook.value = p.hook;
+    const cap = el('textarea', { class:'ed', rows: 10 }); cap.value = p.post || '';
+    const slides = (p.slides || []).map(sl => { const t = el('input', { type:'text', class:'ed' }); t.value = sl.title || ''; const x = el('input', { type:'text', class:'ed' }); x.value = sl.text || ''; return [t, x]; });
+    const save = el('button', { class:'go ok' }, 'Save text');
+    const form = el('div', { class:'box edit' },
+      el('label', {}, 'Topic'), title,
+      hook ? el('label', {}, 'Headline on the graphic') : null, hook,
+      el('label', {}, 'Caption'), cap,
+      slides.length ? el('label', {}, 'Carousel slides') : null,
+      ...slides.map(([t, x], i) => el('div', { class:'slide-ed' }, el('span', {}, String(i + 1)), t, x)),
+      el('div', { class:'actions' }, save, el('button', { class:'go ghost', onclick:() => openPost(DATA.posts.indexOf(p), true) }, 'Cancel')),
+      el('p', { class:'hint' }, 'Your changes save to the calendar, and the team sees that you edited the text.'));
+    save.onclick = async () => {
+      if (!needName()) return;
+      save.disabled = true;
+      try {
+        const r = await fetch('/api/review/text', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ t:T, postId:p.id, name:$('#name').value.trim(),
+          title: title.value, hook: hook ? hook.value : null, post: cap.value, slides: slides.map(([t, x]) => ({ title: t.value, text: x.value })) }) });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.error || 'Couldn\u2019t save that');
+        Object.assign(p, { title: j.post.title, hook: j.post.hook, post: j.post.post });
+        (p.slides || []).forEach((sl, i) => { if (j.post.slides[i]) Object.assign(sl, { title: j.post.slides[i].title, text: j.post.slides[i].text }); });
+        p.thread = (p.thread || []).concat([j.entry]);
+        render(); openPost(DATA.posts.indexOf(p), true);
+      } catch (err) { alert(err.message); save.disabled = false; }
+    };
+    const right = $('#layer .right');
+    right.querySelector('.caption').replaceWith(form);
+    right.querySelector('.actions').hidden = true;
+    title.focus();
+  }
   function marks(){ [bChanges, bDecline, bNote].forEach(b => b.style.outline = ''); }
   function ask(kind){
     mode = kind; box.hidden = false; marks();
@@ -352,7 +393,7 @@ function openPost(i, keep){
           el('button', { class:'x', onclick:closePost, 'aria-label':'Close' }, '✕')),
         el('div', { class:'chips' }, p.bucket ? el('span', { class:'chip' }, p.bucket) : null, pill(p)),
         el('div', { class:'caption' }, p.post || ''),
-        el('div', { class:'actions' }, bApprove, bChanges, bDecline, bNote),
+        el('div', { class:'actions' }, bApprove, bChanges, bDecline, bNote, bEdit),
         box,
         thread.length ? el('div', { class:'cmts' }, el('div', { class:'eyebrow' }, 'Notes on this post'),
           ...thread.map(c => el('div', { class:'cmt' },

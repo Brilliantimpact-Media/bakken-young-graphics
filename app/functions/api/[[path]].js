@@ -28,6 +28,7 @@ export async function onRequest({ request, env, params }) {
       if (parts[1] === 'file' && request.method === 'GET') return reviewFile(env, url);
       if (parts[1] === 'design' && request.method === 'GET') return json(await reviewDesign(env, url.searchParams.get('t'), url.searchParams.get('post')));
       if (parts[1] === 'graphic' && request.method === 'POST') return json(await reviewGraphic(env, await request.json()));
+      if (parts[1] === 'text' && request.method === 'POST') return json(await reviewText(env, await request.json()));
       if (request.method === 'GET') return json(await reviewGet(env, url.searchParams.get('t')));
       if (request.method === 'POST') return json(await reviewRespond(env, await request.json()));
       return json({ ok: false, error: 'method' }, 405);
@@ -473,6 +474,36 @@ async function reviewApproveAll(env, r, t, name, at) {
     if (open.length) await env.DB.batch(open.map(p => env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(t, p.id, 'approved', 'Approved with the whole month', name, at)));
     return { ok: true, approved: open.map(p => p.id), kept: (data.posts || []).length - open.length, at };
+  }
+  return { ok: false, error: 'Please try again' };
+}
+
+// ---------- the client editing a post's words ----------
+// The topic, the headline on the graphic and the caption (and a carousel's slide words). The
+// earlier wording is kept on the post, and the team sees who changed it and when.
+async function reviewText(env, b) {
+  const r = await reviewByToken(env, b.t);
+  if (!r) return { ok: false, error: 'This review link isn’t valid' };
+  const name = String(b.name || '').slice(0, 120), at = now();
+  const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const data = await monthData(env, r.client, r.month);
+    const post = data && (data.posts || []).find(p => p.id === b.postId);
+    if (!post) return { ok: false, error: 'That post isn’t on this month any more' };
+    post.previous = (post.previous || []).concat([{ title: post.title || '', hook: post.hook || '', post: post.post || '', at, by: name || 'Client' }]).slice(-5);
+    if (b.title != null) post.title = clip(b.title, 200);
+    if (b.hook != null && !post.noHead) post.hook = clip(b.hook, 200);
+    if (b.post != null) post.post = clip(b.post, 6000);
+    if (Array.isArray(b.slides) && Array.isArray(post.slides)) b.slides.slice(0, post.slides.length).forEach((sl, i) => { post.slides[i].title = clip(sl.title, 200); post.slides[i].text = clip(sl.text, 600); });
+    post.clientComments = (post.clientComments || []).concat([{ decision: 'edited', note: 'Edited the text', name, at }]).slice(-30);
+    const rev = data.rev + 1, store = Object.assign({}, data); delete store.rev; delete store.month; delete store.updatedAt;
+    const res = await env.DB.prepare('UPDATE months SET data = ?, rev = ?, updated_at = ? WHERE client = ? AND month = ? AND rev = ?')
+      .bind(JSON.stringify(store), rev, at, r.client, r.month, data.rev).run();
+    if (res.meta.changes) {
+      await env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(b.t, b.postId, 'comment', 'Edited the text', name, at).run();
+      return { ok: true, post: { title: post.title, hook: post.noHead ? '' : post.hook, post: post.post, slides: (post.slides || []).map(sl => ({ title: sl.title, text: sl.text })) }, entry: { decision: 'comment', note: 'Edited the text', name, at } };
+    }
   }
   return { ok: false, error: 'Please try again' };
 }
