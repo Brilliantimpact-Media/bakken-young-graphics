@@ -191,8 +191,8 @@ const ACTIONS = {
     const p = b.post || {}, carousel = p.format === 'carousel';
     const cands = (b.candidates || []).slice(0, 16);
     if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) {
-      const ids = cands.map(c => c.id), t = b.templates || ['headline'];
-      const pickT = i => t[i % t.length];
+      const ids = cands.map(c => c.id), t = b.templates || ['headline'], off = Math.floor(Math.random() * t.length);
+      const pickT = i => t[(i + off) % t.length];
       return { ok: true, fake: true, options: [0, 1, 2].map(i => ({ template: carousel ? 'headline' : pickT(i), headline: (p.hook || p.title || 'Sample headline').split(' ').slice(0, 6).join(' '),
         items: pickT(i) === 'list' ? ['First idea', 'Second idea', 'Third idea'] : [], quote: '', photoIds: ids.slice(i * 4, i * 4 + 4), frame: (b.frames || ['none'])[i % (b.frames || ['none']).length],
         stickers: i === 0 ? (b.stickers || []).slice(0, 3).map(x => x.name) : [], reason: 'sample' })).map((o, i) => i === 0 && (b.stickers || []).length ? Object.assign(o, { template: 'illustrated' }) : o),
@@ -377,6 +377,8 @@ const TEMPLATE_HINTS = {
   note: 'a short phrase in handwriting on a taped paper note card, no photo; for one value word or a punchy idea',
   headline: 'headline at the top with a framed real photo below it; the dependable default',
   photo: 'one full photo filling the frame with the headline over it; for a strong photo and a very short headline',
+  caption: 'one full photo with a short caption (2 to 5 words) in white capitals low on the left, like their STUDENT LED posts; for a striking photo and a label-like phrase',
+  duo: 'two framed photos stacked on a slant with an optional headline above and up to 2 doodles; their most used layout, for showing two moments of the same story (pick two clearly different photos)',
   list: 'a headline and exactly three short cards (at most 8 words each); for tips, questions or steps',
   quote: 'a parent quote pinned on a cork board; only when the caption contains a real quote, copied exactly',
   collage: 'four photos in a grid with an optional short headline; for community, events and many moments',

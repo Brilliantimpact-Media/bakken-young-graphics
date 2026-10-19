@@ -164,7 +164,19 @@ function renderGroundChips(){
 }
 // Collage: 3–4 library photos, framed and tilted, never two crops of the same shot.
 // `chosen` (already ranked for a calendar post) is used in order instead of a random draw.
-async function makeCollage(kind, chosen){
+async function makeCollage(kind, chosen, forceGrid){
+  if (forceGrid === 'duo' && chosen && chosen.length >= 2) {
+    // two framed photos on a slant, in the same frame style, like their own two-photo posts
+    const style = ['polaroid','tape'][Math.floor(Math.random()*2)];
+    const cells = chosen.slice(0, 2).map((p, i) => ({ url:p.url, id:p.id, kind:p.kind, style, rot: i ? 0.035 : -0.04, seed:Math.floor(Math.random()*9999) }));
+    await Promise.all(cells.map(c => libImage(c.url)));
+    S.bg.kind = 'collage'; S.bg.cells = cells; S.bg.grid = 'duo'; S.bg.dim = 0;
+    S.els = (S.els || []).filter(e => e.cell == null);
+    if (S.bg.ground === 'cork') S.bg.ground = 'paper';
+    S.bg.seed = S.bg.seed || Math.floor(Math.random()*100000) + 1;
+    IMG.bg = null; IMG.src = { kind:'collage', id:'collage:' + cells.map(c => c.id).join('+'), cells };
+    return true;
+  }
   const pool0 = LIB.filter(p => !kind || kind === 'all' || p.kind === kind);
   const pool = chosen || (pool0.length >= 3 ? pool0 : LIB);
   if (pool.length < 3) { toast('Need at least 3 library photos for a collage'); return false; }

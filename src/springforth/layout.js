@@ -112,6 +112,16 @@ function layout(){
   else if (S.template === 'logo') {
     // the frame's own lockup is the whole point of this one — nothing else goes on the page
   }
+  else if (S.template === 'photo' && pos === 'bl') {
+    // their caption post: the photo carries the page, a short line in white capitals sits low
+    // on the left above the wave ("STUDENT LED", "MASTERY, NOT JUST COMPLETION")
+    const hl = (byId('headline')?.text ?? '').toUpperCase();
+    if (hl) {
+      const cap = text('headline', hl, { x:m, y:0, w:w*0.66, size:60*u, align:'left', lh:1.14, font:'sans', color:'#ffffff', shadow:true });
+      cap.y = (waveFloor(0.06, 0.94) - 0.03)*h - bbox(ctx, cap).h;     // measured, so the last line clears the wave
+      els.push(cap);
+    }
+  }
   else { // 'headline' and 'photo' — a headline always sits with a photo
     const hl = byId('headline')?.text ?? 'Learning By Doing';
     const sb = byId('sub')?.text ?? '';

@@ -200,11 +200,21 @@ function cropRoom(el){ const im = IMG.lib[el.src]; return im ? coverFit(im, el.w
 // ---------- collage + background compositing ----------
 function collageCells(grid, w, h){
   const m = w*0.07, g = w*0.035, iw = w - m*2, top = h*0.13;
+  // with a headline the photos start below it, and the whole grid shrinks to keep clear of the wave
+  const head = (S.els || []).find(e => e.id === 'headline' && e.text);
+  // the bottom of the usable page is wherever this frame's footer starts (they differ by style)
+  let floor = h*0.80;
+  try { if (typeof waveFloor === 'function' && FRAME) floor = Math.min(h*0.82, (waveFloor(0.06, 0.94) - 0.03)*h); } catch {}
+  const t0 = head ? h*0.235 : top, k = (floor - t0)/(h*0.80 - top);
+  const fit = boxes => boxes.map(([x, y, bw, bh]) => [x, t0 + (y - top)*k, bw, bh*k]);
+  // their "two photos" post: two framed photos stacked on a slant, overlapping a little
+  if (grid === 'duo') { const cw = iw*0.72, avail = floor - t0, ch = avail*0.56;
+    return [[m*0.8, t0, cw, ch], [w - m*0.8 - cw, t0 + avail - ch, cw, ch]]; }
   if (grid === '2x2') { const ch = (h*0.60 - g)/2, cw = (iw - g)/2;
-    return [[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,cw,ch],[m+cw+g,top+ch+g,cw,ch]]; }
+    return fit([[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,cw,ch],[m+cw+g,top+ch+g,cw,ch]]); }
   if (grid === '2+1') { const cw = (iw - g)/2, ch = h*0.27;
-    return [[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,iw,h*0.29]]; }
-  return [[m,top,iw,h*0.29],[m,top+h*0.29+g,(iw-g)/2,h*0.27],[m+(iw-g)/2+g,top+h*0.29+g,(iw-g)/2,h*0.27]];
+    return fit([[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,iw,h*0.29]]); }
+  return fit([[m,top,iw,h*0.29],[m,top+h*0.29+g,(iw-g)/2,h*0.27],[m+(iw-g)/2+g,top+h*0.29+g,(iw-g)/2,h*0.27]]);
 }
 function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 function drawPhoto(ctx, w, h, bg){

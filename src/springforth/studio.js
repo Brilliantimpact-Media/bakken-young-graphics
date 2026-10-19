@@ -32,7 +32,7 @@ const STUDIO = {
   buildOption: o => buildOption(o),
   // AI art direction (src/shared/embed.js): the layouts it may choose, the photos it may see,
   // and how its choice becomes one of the specs buildOption already knows how to build
-  aiTemplates: ['note', 'headline', 'photo', 'list', 'quote', 'collage', 'logo', 'illustrated'],
+  aiTemplates: ['note', 'headline', 'photo', 'caption', 'duo', 'list', 'quote', 'collage', 'logo', 'illustrated'],
   // the crayon doodles the art director can use on an illustrated graphic, with what each is about
   aiStickers: () => (STICKERS || []).filter(d => d.themes && !/^badge-|^highlight-/.test(d.file)).map(d => ({ name: d.file.replace('.png', ''), themes: d.themes })),
   aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 16),
@@ -49,6 +49,12 @@ function specFromAI(o, p){
   const s = { label: 'AI: ' + o.template, template: o.template, frame };
   if (o.template === 'headline' || o.template === 'photo') { if (!photos[0] || !head) return null; s.photo = photos[0]; s.headline = head; }
   else if (o.template === 'logo') { if (!photos[0]) return null; s.photo = photos[0]; }
+  else if (o.template === 'caption') { if (!photos[0] || !head) return null; Object.assign(s, { template:'photo', photo:photos[0], headline:head, textPos:'bl', frame: FRAMES.find(f => f.name === 'bottom wave') || frame }); }
+  else if (o.template === 'duo') {
+    const two = photos.filter((ph, i, a) => a.findIndex(x => x.group === ph.group) === i).slice(0, 2);
+    if (two.length < 2) return null; s.photos = two; s.headline = head;
+    s.stickers = (o.stickers || []).filter(n => IMG.stickers[n]).slice(0, 2);
+  }
   else if (o.template === 'collage') { if (photos.length < 4) return null; s.photos = photos.slice(0, 4); s.headline = head; }
   else if (o.template === 'list') { const items = (o.items || []).map(t => String(t).trim()).filter(Boolean).slice(0, 3); if (items.length < 2 || !head) return null; s.items = items; s.headline = head; }
   else if (o.template === 'quote') {
@@ -178,7 +184,8 @@ function captionQuote(post){
 
 // Build one complete graphic into S/IMG and hand back what's needed to put it back later.
 async function buildOption(o){
-  S.template = o.template; S.els = []; S.bg.cells = null;
+  S.template = o.template === 'duo' ? 'collage' : o.template; S.els = []; S.bg.cells = null;
+  if (o.textPos) S.textPos = o.textPos;
   // frame: one of FRAMES below, or 'none' for a bare photo (the badge layout)
   const fr = o.frame && o.frame !== 'none' ? o.frame : null;
   S.waveStyle = fr ? fr.style : 'a';
@@ -189,12 +196,15 @@ async function buildOption(o){
   if (o.template === 'photo' || o.template === 'logo') {
     S.bg.seed = Math.floor(Math.random()*100000) + 1; S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0;
     IMG.bg = await libImage(o.photo.url); IMG.src = Object.assign({ kind:'lib' }, o.photo); S.bg.kind = 'photo';
+  } else if (o.template === 'duo') {
+    await makeCollage('all', o.photos, 'duo');
   } else if (o.template === 'collage') {
     await makeCollage('all', o.photos);
   } else {
     await randomBackground(o.template);
   }
   randomStyle();
+  if (o.textPos) { S.textPos = o.textPos; layout(); }
   if (o.template === 'headline') { addPhoto(o.photo, await libImage(o.photo.url)); }
   if (o.badge) placeBadge('badge-now-enrolling');
   if (o.stickers && o.stickers.length) placeStickers(o.stickers);

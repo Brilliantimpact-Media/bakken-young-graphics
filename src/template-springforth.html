@@ -525,6 +525,16 @@ function layout(){
   else if (S.template === 'logo') {
     // the frame's own lockup is the whole point of this one — nothing else goes on the page
   }
+  else if (S.template === 'photo' && pos === 'bl') {
+    // their caption post: the photo carries the page, a short line in white capitals sits low
+    // on the left above the wave ("STUDENT LED", "MASTERY, NOT JUST COMPLETION")
+    const hl = (byId('headline')?.text ?? '').toUpperCase();
+    if (hl) {
+      const cap = text('headline', hl, { x:m, y:0, w:w*0.66, size:60*u, align:'left', lh:1.14, font:'sans', color:'#ffffff', shadow:true });
+      cap.y = (waveFloor(0.06, 0.94) - 0.03)*h - bbox(ctx, cap).h;     // measured, so the last line clears the wave
+      els.push(cap);
+    }
+  }
   else { // 'headline' and 'photo' — a headline always sits with a photo
     const hl = byId('headline')?.text ?? 'Learning By Doing';
     const sb = byId('sub')?.text ?? '';
@@ -825,11 +835,21 @@ function cropRoom(el){ const im = IMG.lib[el.src]; return im ? coverFit(im, el.w
 // ---------- collage + background compositing ----------
 function collageCells(grid, w, h){
   const m = w*0.07, g = w*0.035, iw = w - m*2, top = h*0.13;
+  // with a headline the photos start below it, and the whole grid shrinks to keep clear of the wave
+  const head = (S.els || []).find(e => e.id === 'headline' && e.text);
+  // the bottom of the usable page is wherever this frame's footer starts (they differ by style)
+  let floor = h*0.80;
+  try { if (typeof waveFloor === 'function' && FRAME) floor = Math.min(h*0.82, (waveFloor(0.06, 0.94) - 0.03)*h); } catch {}
+  const t0 = head ? h*0.235 : top, k = (floor - t0)/(h*0.80 - top);
+  const fit = boxes => boxes.map(([x, y, bw, bh]) => [x, t0 + (y - top)*k, bw, bh*k]);
+  // their "two photos" post: two framed photos stacked on a slant, overlapping a little
+  if (grid === 'duo') { const cw = iw*0.72, avail = floor - t0, ch = avail*0.56;
+    return [[m*0.8, t0, cw, ch], [w - m*0.8 - cw, t0 + avail - ch, cw, ch]]; }
   if (grid === '2x2') { const ch = (h*0.60 - g)/2, cw = (iw - g)/2;
-    return [[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,cw,ch],[m+cw+g,top+ch+g,cw,ch]]; }
+    return fit([[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,cw,ch],[m+cw+g,top+ch+g,cw,ch]]); }
   if (grid === '2+1') { const cw = (iw - g)/2, ch = h*0.27;
-    return [[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,iw,h*0.29]]; }
-  return [[m,top,iw,h*0.29],[m,top+h*0.29+g,(iw-g)/2,h*0.27],[m+(iw-g)/2+g,top+h*0.29+g,(iw-g)/2,h*0.27]];
+    return fit([[m,top,cw,ch],[m+cw+g,top,cw,ch],[m,top+ch+g,iw,h*0.29]]); }
+  return fit([[m,top,iw,h*0.29],[m,top+h*0.29+g,(iw-g)/2,h*0.27],[m+(iw-g)/2+g,top+h*0.29+g,(iw-g)/2,h*0.27]]);
 }
 function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 function drawPhoto(ctx, w, h, bg){
@@ -1510,7 +1530,19 @@ function renderGroundChips(){
 }
 // Collage: 3–4 library photos, framed and tilted, never two crops of the same shot.
 // `chosen` (already ranked for a calendar post) is used in order instead of a random draw.
-async function makeCollage(kind, chosen){
+async function makeCollage(kind, chosen, forceGrid){
+  if (forceGrid === 'duo' && chosen && chosen.length >= 2) {
+    // two framed photos on a slant, in the same frame style, like their own two-photo posts
+    const style = ['polaroid','tape'][Math.floor(Math.random()*2)];
+    const cells = chosen.slice(0, 2).map((p, i) => ({ url:p.url, id:p.id, kind:p.kind, style, rot: i ? 0.035 : -0.04, seed:Math.floor(Math.random()*9999) }));
+    await Promise.all(cells.map(c => libImage(c.url)));
+    S.bg.kind = 'collage'; S.bg.cells = cells; S.bg.grid = 'duo'; S.bg.dim = 0;
+    S.els = (S.els || []).filter(e => e.cell == null);
+    if (S.bg.ground === 'cork') S.bg.ground = 'paper';
+    S.bg.seed = S.bg.seed || Math.floor(Math.random()*100000) + 1;
+    IMG.bg = null; IMG.src = { kind:'collage', id:'collage:' + cells.map(c => c.id).join('+'), cells };
+    return true;
+  }
   const pool0 = LIB.filter(p => !kind || kind === 'all' || p.kind === kind);
   const pool = chosen || (pool0.length >= 3 ? pool0 : LIB);
   if (pool.length < 3) { toast('Need at least 3 library photos for a collage'); return false; }
