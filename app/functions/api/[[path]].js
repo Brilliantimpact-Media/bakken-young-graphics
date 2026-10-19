@@ -96,6 +96,27 @@ const ACTIONS = {
     return { ok: true, rev, updatedAt: at };
   },
 
+  // Start a month over: its posts, the graphics saved for it, and its client review link (with
+  // the client's answers) are all removed. The dashboard asks for the month's name first.
+  'cal.reset': async (env, b) => {
+    if (!/^\d{4}-\d{2}$/.test(b.month || '')) return { ok: false, error: 'month' };
+    const [y, m] = b.month.split('-').map(Number);
+    const label = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    let files = 0;
+    const prefix = ['graphics', b.client, label].join('/') + '/';
+    for (let cursor; ;) {
+      const list = await env.FILES.list({ prefix, cursor });
+      if (list.objects.length) { await env.FILES.delete(list.objects.map(o => o.key)); files += list.objects.length; }
+      if (!list.truncated) break; cursor = list.cursor;
+    }
+    const tokens = (await env.DB.prepare('SELECT token FROM reviews WHERE client = ? AND month = ?').bind(b.client, b.month).all()).results.map(r => r.token);
+    const stmts = [env.DB.prepare('DELETE FROM months WHERE client = ? AND month = ?').bind(b.client, b.month),
+                   env.DB.prepare('DELETE FROM reviews WHERE client = ? AND month = ?').bind(b.client, b.month)];
+    tokens.forEach(t => stmts.push(env.DB.prepare('DELETE FROM responses WHERE token = ?').bind(t)));
+    await env.DB.batch(stmts);
+    return { ok: true, files, reviews: tokens.length };
+  },
+
   // ---------- the messaging guide ----------
   'guide.save': async (env, b) => {
     const ext = b.mime === 'application/pdf' ? 'pdf' : 'txt';

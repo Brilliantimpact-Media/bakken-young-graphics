@@ -80,6 +80,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .menu button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:14px}
 .menu button:hover{background:var(--pend-soft)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.menu button.danger{color:var(--no)}
 
 /* progress */
 .progress{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}
@@ -283,6 +284,8 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
           <button id="mEvents" role="menuitem"><svg class="i"><use href="#i-cal"/></svg>Event calendar</button>
           <button id="mSettings" role="menuitem"><svg class="i"><use href="#i-gear"/></svg>Account settings &amp; guide</button>
           <button id="mStudio" role="menuitem"><svg class="i"><use href="#i-open"/></svg>Open the full studio</button>
+          <hr>
+          <button id="mReset" role="menuitem" class="danger"><svg class="i"><use href="#i-trash"/></svg>Reset this month…</button>
         </div>
       </div>
     </div>
@@ -537,6 +540,7 @@ async function boot(){
   $('#mApproveAll').onclick = approveAll; $('#mReview').onclick = reviewLink; $('#mPrint').onclick = printReport;
   $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings;
   $('#mStudio').onclick = () => window.open('/' + ST.slug + '/', '_blank', 'noopener');
+  $('#mReset').onclick = resetMonth;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#layer').firstChild && ST.open) closeWorkspace(); });
   window.addEventListener('message', onStudioMessage);
   window.addEventListener('hashchange', () => { const id = postFromHash(); if (id && (!ST.open || ST.open.id !== id)) openPost(id); else if (!id && ST.open) closeWorkspace(true); });
@@ -1114,6 +1118,38 @@ function finishBatch(){
   BATCH.running = false; if (BATCH.dlg) BATCH.dlg.busy = false;
   if (BATCH.go) { BATCH.go.disabled = false; BATCH.go.lastChild.textContent = 'Run again'; }
   setTimeout(() => { if (!BATCH.running && BATCH.frame) { BATCH.frame.remove(); BATCH.frame = null; } }, 1000);
+}
+
+// ---------- starting a month over ----------
+function resetMonth(){
+  const m = cur(); if (!m) return;
+  const c = client(), label = MONTHS[ST.m] + ' ' + ST.y, n = m.data.posts.length;
+  const typed = el('input', { type:'text', placeholder: label, autocomplete:'off' });
+  const go = el('button', { class:'btn no', disabled: true }, icon('trash'), 'Reset ' + label);
+  typed.oninput = () => { go.disabled = typed.value.trim().toLowerCase() !== label.toLowerCase(); };
+  const msg = el('span', { class:'grow' });
+  const dlg = dialog('Reset ' + label + '?', (c.full || c.name) + ' only. Other months and other clients aren\u2019t touched.', [
+    el('div', { class:'box' }, el('h4', {}, 'This removes, for good:'), el('ul', {},
+      el('li', {}, n + ' post' + (n === 1 ? '' : 's') + ', with their captions, statuses and notes'),
+      el('li', {}, 'every graphic saved for ' + label),
+      el('li', {}, 'the client review link for ' + label + ' and the client\u2019s answers'))),
+    el('p', { class:'hint' }, 'The event calendar, account settings and messaging guide stay. Afterwards the month is empty, ready to generate again.'),
+    el('div', { class:'field' }, el('label', {}, 'Type ' + label + ' to confirm'), typed)],
+    [msg, go]);
+  setTimeout(() => typed.focus(), 50);
+  go.onclick = async () => {
+    go.disabled = true; dlg.busy = true;
+    try {
+      clearTimeout(saveT); m.needsSave = false;
+      const j = await api('cal.reset', { client: c.name, month: m.key });
+      delete ST.months[ST.slug + '|' + m.key];
+      if (ST.open) closeWorkspace();
+      dlg.busy = false; dlg.close();
+      await go2();
+      toast(label + ' reset' + (j.files ? ': ' + j.files + ' graphic' + (j.files === 1 ? '' : 's') + ' removed' : '') + '. It\u2019s empty and ready to generate.');
+    } catch (err) { msg.textContent = 'Couldn\u2019t reset: ' + err.message; go.disabled = false; dlg.busy = false; }
+  };
+  async function go2(){ await loadMonth(ST.slug, m.key, true); render(); }
 }
 
 // ---------- dialogs ----------
