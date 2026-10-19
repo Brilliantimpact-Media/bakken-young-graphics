@@ -214,7 +214,9 @@ const ACTIONS = {
       '\nBorders: ' + (b.frames || []).join(', ') + ', or none.\n\n' +
       (carousel
         ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.'
-        : 'Give three different options, each with a different layout where it makes sense. Headlines: at most 7 words (a note card: at most 5), short enough to read on a phone, true to the hook and caption; you may tighten the hook but never change its meaning or add facts.') +
+        : 'Give three different options. At least two must use a real photo (headline, photo or collage layout) that shows what the caption and image idea describe; ' +
+          'use a note card only when the whole message is one to three words, and a list only for real tips or questions in the caption. ' +
+          'Headlines: at most 7 words (a note card: at most 3), short enough to read on a phone, true to the hook and caption; you may tighten the hook but never change its meaning or add facts.') +
       ' Pick photos that really show what the post is about, with faces and action where possible; never pick a blurry or dark one. ' +
       (p.noHead ? 'This post has no words on the graphic: use photo or collage layouts with an empty headline. ' : '') +
       'Never use em dashes.' });
@@ -243,7 +245,9 @@ const ACTIONS = {
       '- no text overlaps other text, the logo, the tape on a note card, or a face\n' +
       '- there is no stray, duplicate or placeholder text that does not belong to this post\n' +
       '- the headline reads easily at phone size (strong contrast, not crammed, at most about 7 words)\n' +
-      '- the photo, if any, is clear, well lit and fits the post\n' +
+      '- it visibly fits THIS post: the photo shows what the caption and image idea describe (for example kids writing, building, reading or with families). ' +
+        'A graphic with no photo passes only if the post is a short value phrase or a list of tips; a plain text card for a post about people or an activity fails with rebuild: true\n' +
+      '- the photo is clear, well lit, and not a near-duplicate of another graphic here\n' +
       '- spacing looks balanced and intentional, like a professional brand post\n' +
       (b.carousel ? 'These are the slides of ONE carousel, in order. They must share one design, and each slide must show a visibly different photo: ' +
         'if a slide\u2019s photo looks like the same moment or scene as an earlier slide (even a different crop or a near-identical shot), fail it with rebuild: true.\n' : '') +

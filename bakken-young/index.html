@@ -2109,6 +2109,11 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     if (ai) { qa = await qaRound(post, built, slideRebuild(post, offered)); built = qa.items; }
     return { built, qa };
   }
+  // A photo that shows the post beats a plain card: photo layouts rank ahead unless QA scores
+  // the card clearly higher.
+  const PHOTO_T = ['headline', 'photo', 'collage', 'logo'];
+  const worth = b => ((b.qa && b.qa.score) || 6) + (PHOTO_T.includes(b.state && b.state.template) ? 2 : 0);
+  const rank = (x, y) => worth(y) - worth(x);
   // static: build the specs, check them, and put the passing ones first
   async function staticWithQA(post, specs, spare, ai, offered){
     let built = [];
@@ -2117,10 +2122,10 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     if (ai && built.length) {
       qa = await qaRound(post, built, async () => { const n = spare.shift(); return n ? buildClean(n) : null; });
       built = qa.items;
-      const pass = built.filter(b => !b.qa || b.qa.pass).sort((x, y) => ((y.qa || {}).score || 0) - ((x.qa || {}).score || 0));
+      const pass = built.filter(b => !b.qa || b.qa.pass).sort(rank);
       const fail = built.filter(b => b.qa && !b.qa.pass);
-      built = pass.length ? pass : fail.sort((x, y) => (y.qa.score || 0) - (x.qa.score || 0));
-    }
+      built = pass.length ? pass : fail.sort(rank);
+    } else built.sort(rank);
     return { built, qa };
   }
 
@@ -3683,7 +3688,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191407"></script>
+<script src="../clients.js?v=202610191413"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

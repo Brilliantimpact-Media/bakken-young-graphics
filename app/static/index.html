@@ -1052,7 +1052,15 @@ function onStudioMessage(e){
   }
   if (msg.type === 'flushed') { WS.dirty = false; if (WS.onFlushed) WS.onFlushed(); }
   if (msg.type === 'dirty') WS.dirty = true;
-  if (msg.type === 'opened') { WS.busy = ''; WS.dirty = false; WS.note = msg.how === 'design' ? 'Saved graphic loaded. Changes save automatically.' : 'Headline placed. Generate a graphic or design it here. Changes save automatically.'; }
+  if (msg.type === 'opened') {
+    WS.busy = ''; WS.dirty = false;
+    WS.note = msg.how === 'design' ? 'Saved graphic loaded. Changes save automatically.' : 'Headline placed. Generate a graphic or design it here. Changes save automatically.';
+    // an approved post with no graphic yet starts building one right away, from its caption and image idea
+    WS.autoDone = WS.autoDone || {};
+    if (msg.how !== 'design' && WS.canGenerate && p.status === 'approved' && !anyGraphic(p) && !WS.autoDone[p.id]) {
+      WS.autoDone[p.id] = true; updateGraphicBar(p); setTimeout(() => studioDo('generate'), 50); return;
+    }
+  }
   if (msg.type === 'saved') {
     attachSaved(msg);
     if (msg.auto || msg.manual) { WS.busy = ''; WS.dirty = false; WS.note = 'All changes saved' + (msg.slide != null ? ' (slide ' + (msg.slide + 1) + ')' : '') + ' \u00b7 ' + new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }); render(); }
