@@ -40,3 +40,13 @@ CREATE TABLE IF NOT EXISTS guides (
   name       TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- Per-client settings as JSON documents: 'events' (the client's event calendar, e.g. Spring
+-- Forth's school calendar) and 'account' (posting days, formats, platforms, strategy notes).
+CREATE TABLE IF NOT EXISTS settings (
+  client     TEXT NOT NULL,
+  key        TEXT NOT NULL,
+  data       TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (client, key)
+);

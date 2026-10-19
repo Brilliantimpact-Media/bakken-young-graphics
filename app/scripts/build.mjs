@@ -22,14 +22,24 @@ for (const d of ['bakken-young', 'mcmillan', 'springforth']) {
 cpSync(join(app, 'static'), out, { recursive: true });
 
 // Every client gets the app's calendar, AI drafting, saving and review links.
+// Each studio's content categories, read from its adapter (src/<slug>/studio.js, STUDIO.buckets),
+// so the dashboard shows and offers exactly the categories the studio already uses.
+const categories = {};
+for (const d of ['bakken-young', 'mcmillan', 'springforth']) {
+  const src = readFileSync(join(root, 'src', d, 'studio.js'), 'utf8');
+  const m = src.match(/buckets:\s*(\[\]|\[[\s\S]*?\n\s*\]),/);
+  categories[d] = m ? Function('return ' + m[1])().map(([prefix, label, color]) => ({ prefix, label, color })) : [];
+}
 writeFileSync(join(out, 'clients.js'), readFileSync(join(out, 'clients.js'), 'utf8') + `
+window.BI_CATEGORIES = ${JSON.stringify(categories)};
 // App build: every client's calendar, AI drafting, graphics and review links go through the
 // app's own server, with no Google Sheet. Past months live in the app too, and AI drafting
 // learns the client's voice from them.
 for (const c of window.BI_CLIENTS) {
-  const cal = Object.assign({ postDays: ['Mon', 'Wed'] }, c.calendar || {}, { driveEndpoint: '/api' });
+  const cal = Object.assign({ postDays: ['Mon', 'Wed'], formats: ['static'], platforms: [] }, c.calendar || {}, { driveEndpoint: '/api' });
   delete cal.sheetId; delete cal.url;
   c.calendar = cal;
+  c.categories = (window.BI_CATEGORIES || {})[c.slug] || [];
 }
 `);
 console.log('app/public built');

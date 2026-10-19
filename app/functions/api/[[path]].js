@@ -53,6 +53,8 @@ function teamUser(request, env) {
   return request.headers.get('cf-access-authenticated-user-email');
 }
 
+const SETTING_KEYS = ['events', 'account'];
+
 const ACTIONS = {
   ping: async (env, b) => ({ ok: true, ai: !!env.ANTHROPIC_API_KEY || env.AI_FAKE === '1', guide: !!(await guideRow(env, b.client)), app: true }),
 
@@ -108,25 +110,73 @@ const ACTIONS = {
     return { ok: true, guide: g ? { name: g.name, updatedAt: g.updated_at, url: '/api/file/' + encodeURIComponent(g.r2_key) } : null };
   },
 
-  // ---------- drafting with Claude ----------
-  'ai.draft': async (env, b) => {
-    const already = (b.already || []).map(p => '- ' + p.iso + ' [' + p.bucket + '] ' + p.hook + ': ' + String(p.post).slice(0, 140)).join('\n');
-    const user =
-      'Draft posts for ' + b.month + ', one for each of these dates:\n' +
-      b.dates.map(d => '- ' + d.iso + ' (' + d.day + ')').join('\n') + '\n\n' +
-      (b.notes ? 'What is happening this month (use these; do not add others): ' + b.notes + '\n\n' : '') +
-      (already ? 'Already written for this month (do not repeat these topics, hooks or openings):\n' + already + '\n\n' : '') +
-      'Across the month, balance the buckets, include enrollment and practical parent help where it fits the client, and fit the ' +
-      'season (holidays and moments in ' + b.month + '). Use each date exactly as given.';
-    return { ok: true, posts: await claude(env, b, user, 16000) };
+  // ---------- per-client settings: the event calendar and the account's strategy ----------
+  'settings.get': async (env, b) => {
+    if (!SETTING_KEYS.includes(b.key)) return { ok: false, error: 'unknown setting' };
+    return { ok: true, data: await settingsGet(env, b.client, b.key) };
   },
-  'ai.rewrite': async (env, b) => {
-    const p = b.post;
+  'settings.save': async (env, b) => {
+    if (!SETTING_KEYS.includes(b.key)) return { ok: false, error: 'unknown setting' };
+    await env.DB.prepare(`INSERT INTO settings (client, key, data, updated_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (client, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`)
+      .bind(b.client, b.key, JSON.stringify(b.data == null ? null : b.data), now()).run();
+    return { ok: true };
+  },
+
+  // ---------- writing with Claude (words only: no graphics are made here) ----------
+  // A month's content calendar, a week of dates at a time. Posts already on the month (approved,
+  // written by hand, or drafted earlier) are passed in so nothing repeats; this only ever adds.
+  'ai.draft': async (env, b) => {
+    const month = b.monthKey || '';
+    const events = month ? await monthEvents(env, b.client, month) : [];
+    b.events = events;
+    const already = (b.already || []).map(p => '- ' + p.iso + ' [' + p.bucket + (p.format ? ', ' + p.format : '') + '] ' + (p.title || p.hook || '') + ': ' + String(p.post || '').slice(0, 140)).join('\n');
+    const evText = events.map(e => '- ' + e.date + (e.end ? ' to ' + e.end : '') + ': ' + e.title + (e.kind && e.kind !== 'event' ? ' (' + e.kind + ')' : '') + (e.details ? '. ' + e.details : '')).join('\n');
     const user =
-      'Rewrite this post. Instruction: ' + (b.instruction || 'make it better') + '\n\n' +
-      'Date: ' + p.iso + '\nBucket: ' + p.bucket + '\nHook: ' + p.hook + '\nPhoto idea: ' + (p.photoIdea || '') + '\nCaption:\n' + p.post +
-      '\n\nReturn exactly one post with the same date.';
+      'Plan and write posts for ' + b.month + ', one for each of these dates:\n' +
+      b.dates.map(d => '- ' + d.iso + ' (' + d.day + ')').join('\n') + '\n\n' +
+      (evText ? 'EVENT CALENDAR for this month (the only events you may mention; use their names and dates exactly):\n' + evText + '\n' +
+        'Build posts around the meaningful ones (performances, banquets, fairs, celebrations, special activities, community events), ' +
+        'for example an announcement a week or two before and a recap after. Do not make posts about routine closures or days off ' +
+        'unless they matter to families. Never invent details an event does not list.\n\n' : 'There is no event calendar for this month, so do not mention specific events or dates beyond holidays everyone knows.\n\n') +
+      (b.notes ? 'Notes from the team for this month (use these; do not add others): ' + b.notes + '\n\n' : '') +
+      (already ? 'Already on the calendar this month (keep them; do not repeat their topics, hooks or openings):\n' + already + '\n\n' : '') +
+      'Across the month, balance the categories, vary the topics and formats (pick the format that suits each idea), include ' +
+      'enrollment and practical parent help where it fits the client, and fit the season. No generic filler. Use each date exactly as given.';
+    return { ok: true, posts: await claude(env, b, user, 20000), events };
+  },
+  // A new take on one post, with the reviewer's feedback; everything else on the calendar stays.
+  'ai.regen': async (env, b) => {
+    const p = b.post, month = String(p.iso || '').slice(0, 7);
+    const events = month ? await monthEvents(env, b.client, month) : [];
+    b.events = events;
+    const others = (b.others || []).map(o => '- ' + o.iso + ' [' + o.bucket + '] ' + (o.title || o.hook || '')).join('\n');
+    const user =
+      (b.instruction ? 'Rewrite this post. Instruction from the reviewer: ' + b.instruction : 'Write a fresh concept for this date: a different angle from the one below.') + '\n\n' +
+      'Current post:\nDate: ' + p.iso + '\nTitle: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nFormat: ' + (p.format || '') +
+      '\nDescription: ' + (p.description || '') + '\nHook: ' + (p.hook || '') + '\nCaption:\n' + (p.post || '') + '\n\n' +
+      ((p.feedback || []).length ? 'Earlier feedback on it:\n' + p.feedback.map(f => '- ' + f.note).join('\n') + '\n\n' : '') +
+      (events.length ? 'EVENT CALENDAR for the month (the only events you may mention):\n' + events.map(e => '- ' + e.date + ': ' + e.title + (e.details ? '. ' + e.details : '')).join('\n') + '\n\n' : '') +
+      (others ? 'Other posts this month (do not repeat them):\n' + others + '\n\n' : '') +
+      'Keep the date. Keep the category and format unless the instruction asks to change them. Return exactly one post.';
     return { ok: true, posts: await claude(env, b, user, 8000) };
+  },
+  // kept for older studio pages: the same as regenerating with an instruction
+  'ai.rewrite': async (env, b) => ACTIONS['ai.regen'](env, b),
+  // Read an uploaded school or event calendar (PDF, image or text) into a list of events to check.
+  'ai.events': async (env, b) => {
+    if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) return { ok: true, events: fakeEvents() };
+    const content = [];
+    if (b.mime === 'application/pdf') content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b.data }, title: b.name || 'Event calendar' });
+    else if (/^image\/(png|jpeg|gif|webp)$/.test(b.mime || '')) content.push({ type: 'image', source: { type: 'base64', media_type: b.mime, data: b.data } });
+    else content.push({ type: 'text', text: 'EVENT CALENDAR:\n' + (b.text || '') });
+    content.push({ type: 'text', text:
+      'List every dated item on this calendar' + (b.year ? ' (the school year starting in ' + b.year + ')' : '') + '. Copy names, dates and details ' +
+      'exactly as written; never guess a date or add an event that is not there. Use kind "closure" for no-school days and breaks, ' +
+      '"holiday" for holidays, "deadline" for due dates and registrations, and "event" for performances, banquets, fairs, celebrations, ' +
+      'activities and community events.' });
+    const system = [{ type: 'text', text: 'You copy dated items from a school or organization calendar into a structured list. Accuracy matters more than completeness.' }];
+    return { ok: true, events: (await callClaude(env, { system, content, schema: EVENT_SCHEMA, maxTokens: 16000 })).events };
   },
 
   // ---------- client review links ----------
@@ -170,56 +220,116 @@ function randomToken() {
 }
 
 // ---------- Claude ----------
-const POST_SCHEMA = {
+// Post formats the app knows. Each client's account settings say which of these it uses.
+const FORMAT_HINTS = {
+  static: 'a single image',
+  carousel: 'several coordinated slides in one post; outline each slide',
+  reel: 'a short vertical video',
+  story: 'a vertical story frame',
+};
+
+// The schema follows the client: its own categories and formats are the only values allowed.
+function postSchema(b) {
+  const cats = (b.buckets || []).filter(Boolean), formats = (b.formats || ['static']).filter(Boolean);
+  const platforms = (b.platforms || []).filter(Boolean);
+  return {
+    type: 'object',
+    properties: {
+      posts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            iso: { type: 'string', description: 'The post date, YYYY-MM-DD, exactly as given' },
+            title: { type: 'string', description: 'The post topic, 3 to 8 words, for the team calendar' },
+            description: { type: 'string', description: 'One or two sentences on what the post is about and why it matters to the audience' },
+            bucket: cats.length ? { type: 'string', enum: cats } : { type: 'string' },
+            format: { type: 'string', enum: formats },
+            platforms: platforms.length ? { type: 'array', items: { type: 'string', enum: platforms } } : { type: 'array', items: { type: 'string' } },
+            event: { type: 'string', description: 'The event or holiday this post connects to, exactly as named in the event calendar, or an empty string' },
+            hook: { type: 'string', description: 'The headline printed on the graphic, 3 to 10 words, no hashtags or emojis' },
+            post: { type: 'string', description: 'The full caption' },
+            slides: {
+              type: 'array', description: 'Carousel only: the slides in order (empty for any other format)',
+              items: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string' } }, required: ['title', 'text'], additionalProperties: false },
+            },
+            notes: { type: 'string', description: 'Creative direction for the graphic: what it should show and feel like' },
+            photoIdea: { type: 'string', description: 'One short line describing an ordinary photo from their own library that suits it' },
+          },
+          required: ['iso', 'title', 'description', 'bucket', 'format', 'platforms', 'event', 'hook', 'post', 'slides', 'notes', 'photoIdea'],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ['posts'],
+    additionalProperties: false,
+  };
+}
+
+const EVENT_SCHEMA = {
   type: 'object',
   properties: {
-    posts: {
+    events: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          iso: { type: 'string', description: 'The post date, YYYY-MM-DD, exactly as given' },
-          bucket: { type: 'string' },
-          hook: { type: 'string', description: 'The headline printed on the graphic, 3 to 10 words' },
-          post: { type: 'string', description: 'The caption' },
-          photoIdea: { type: 'string', description: 'One short line describing the photo to pair with it' },
+          date: { type: 'string', description: 'YYYY-MM-DD' },
+          end: { type: 'string', description: 'Last day YYYY-MM-DD for a multi-day event, otherwise an empty string' },
+          title: { type: 'string' },
+          details: { type: 'string', description: 'Times, places and notes exactly as written, or an empty string' },
+          kind: { type: 'string', enum: ['event', 'holiday', 'closure', 'deadline', 'other'] },
         },
-        required: ['iso', 'bucket', 'hook', 'post', 'photoIdea'],
+        required: ['date', 'end', 'title', 'details', 'kind'],
         additionalProperties: false,
       },
     },
   },
-  required: ['posts'],
+  required: ['events'],
   additionalProperties: false,
 };
 
 // AI_FAKE=1 (local testing only, in .dev.vars): sample posts instead of calling Claude
 function fakePosts(b) {
-  if (b.post) return [Object.assign({}, b.post, { post: '(rewritten: ' + b.instruction + ') ' + b.post.post })];
-  return b.dates.map((d, i) => ({ iso: d.iso, bucket: (b.buckets || ['Post'])[((b.already || []).length + i) % (b.buckets || ['Post']).length],
-    hook: 'Sample hook for ' + d.iso.slice(5), post: 'Sample post for ' + d.iso + (b.notes ? '. ' + b.notes : '') + '.\n\nCall to action.',
-    photoIdea: 'a child reading a book at a table' }));
+  const pick = (list, i) => (list && list.length ? list[i % list.length] : '');
+  if (b.post) return [Object.assign({}, b.post, { title: (b.post.title || 'Post') + ' (regenerated)', post: '(regenerated: ' + (b.instruction || 'fresh take') + ') ' + b.post.post })];
+  return b.dates.map((d, i) => {
+    const n = (b.already || []).length + i, format = pick(b.formats || ['static'], n);
+    const ev = (b.events || []).find(e => e.date.slice(0, 7) === d.iso.slice(0, 7));
+    return { iso: d.iso, title: 'Sample topic for ' + d.iso.slice(5), description: 'What this sample post is about.',
+      bucket: pick(b.buckets || ['Post'], n), format, platforms: (b.platforms || []).slice(), event: i === 0 && ev ? ev.title : '',
+      hook: 'Sample hook for ' + d.iso.slice(5), post: 'Sample post for ' + d.iso + (b.notes ? '. ' + b.notes : '') + '.\n\nCall to action.',
+      slides: format === 'carousel' ? [{ title: 'Slide one', text: 'Opening idea' }, { title: 'Slide two', text: 'The detail' }, { title: 'Slide three', text: 'The invitation' }] : [],
+      notes: 'Bright, real classroom moment.', photoIdea: 'a child reading a book at a table' };
+  });
+}
+function fakeEvents() {
+  return [{ date: '2026-11-20', end: '', title: 'Sample event from the uploaded calendar', details: '', kind: 'event' }];
 }
 
-async function claude(env, b, userText, maxTokens) {
-  if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) return fakePosts(b);
-  if (!env.ANTHROPIC_API_KEY) throw new Error('No Anthropic API key is set up yet');
+// The client's voice: past posts and the messaging guide, the same for every request in a month
+async function voiceContext(env, b) {
   const examples = (b.examples || []).map(p => '[' + p.bucket + '] ' + (p.hook ? 'Hook: ' + p.hook + '\n' : '') + p.post).join('\n\n---\n\n');
   const system = [{ type: 'text', text:
-    'You write social media posts for ' + (b.clientFull || b.client) + '. A person on the agency team reviews every draft before it ' +
-    'is posted, so write strong first drafts they only need to tweak.\n\n' +
+    'You plan and write social media content for ' + (b.clientFull || b.client) + '. A person on the agency team reviews every ' +
+    'post before any graphic is made, so write strong first drafts they only need to tweak.\n\n' +
     'Voice: follow the messaging guide when there is one; it is authoritative. The past posts show the voice, rhythm, length, ' +
     'audience and recurring programs in practice. Match how they sound.\n\n' +
     'Facts: never invent events, dates, names, statistics, prices or quotes. You may mention programs and traditions that appear ' +
-    'in the guide or the past posts. When a post needs a detail you do not have, write [CONFIRM: what is needed] in its place.\n\n' +
+    'in the guide or the past posts, and events that appear in the event calendar you are given. When a post needs a detail you ' +
+    'do not have, write [CONFIRM: what is needed] in its place.\n\n' +
     'Style: never use em dashes. Use commas, periods, colons or parentheses instead.\n\n' +
-    'Each post has: a bucket (one of: ' + (b.buckets || []).join(', ') + '); a hook, the headline printed on the graphic, 3 to 10 ' +
-    'words, no hashtags or emojis; the caption, written like the past posts, usually 60 to 150 words, short paragraphs, ending with ' +
-    'a clear call to action, hashtags only if the past posts use them; and a photo idea, one short line describing an ordinary photo ' +
-    'from their own library that would suit it (for example: a child working on math at a desk; families at a project table).' }];
+    'Each post has: a title (the topic, for the team calendar); a description (what it is about); a category, one of: ' +
+    ((b.buckets || []).join(', ') || 'none set') + '; a format, one of: ' +
+    (b.formats || ['static']).map(f => f + ' (' + (FORMAT_HINTS[f] || f) + ')').join(', ') + '; the platforms it goes to' +
+    ((b.platforms || []).length ? ' (' + b.platforms.join(', ') + ', usually all of them)' : '') + '; the event it connects to, if any; ' +
+    'a hook, the headline printed on the graphic, 3 to 10 words; the caption, written like the past posts, usually 60 to 150 ' +
+    'words, short paragraphs, ending with a clear call to action, hashtags only if the past posts use them; for a carousel, ' +
+    '3 to 6 slides, each with a short title (the words on that slide, under 10 words) and a line of supporting text, building ' +
+    'from a hook slide to a closing invitation; creative notes for the graphic; and a photo idea, one short line describing an ' +
+    'ordinary photo from their own library (for example: a child working on math at a desk; families at a project table).' +
+    (b.strategy ? '\n\nACCOUNT STRATEGY (from the team):\n' + b.strategy : '') }];
   if (examples) system.push({ type: 'text', text: 'PAST POSTS:\n\n' + examples });
-
-  // the guide: text joins the system prompt; a PDF (a document block) leads the user message
   const content = [];
   const g = await guideRow(env, b.client);
   if (g) {
@@ -231,8 +341,18 @@ async function claude(env, b, userText, maxTokens) {
   }
   // everything before the varying request is the same for a whole month's drafting: cache it
   (content.length ? content : system)[(content.length ? content : system).length - 1].cache_control = { type: 'ephemeral' };
-  content.push({ type: 'text', text: userText });
+  return { system, content };
+}
 
+async function claude(env, b, userText, maxTokens) {
+  if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) return fakePosts(b);
+  const { system, content } = await voiceContext(env, b);
+  content.push({ type: 'text', text: userText });
+  return (await callClaude(env, { system, content, schema: postSchema(b), maxTokens })).posts;
+}
+
+async function callClaude(env, { system, content, schema, maxTokens }) {
+  if (!env.ANTHROPIC_API_KEY) throw new Error('No Anthropic API key is set up yet');
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   let res;
   try {
@@ -242,7 +362,7 @@ async function claude(env, b, userText, maxTokens) {
       // if a safety classifier declines, the API retries on its recommended fallback model
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: POST_SCHEMA } },
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
       system,
       messages: [{ role: 'user', content }],
     });
@@ -252,10 +372,19 @@ async function claude(env, b, userText, maxTokens) {
     if (err instanceof Anthropic.APIError) throw new Error('Claude API error ' + err.status + ': ' + err.message);
     throw err;
   }
-  if (res.stop_reason === 'refusal') throw new Error('Claude declined to write this one');
-  if (res.stop_reason === 'max_tokens') throw new Error('The draft ran too long; try fewer posts at a time');
-  const text = res.content.filter(c => c.type === 'text').map(c => c.text).join('');
-  return JSON.parse(text).posts;
+  if (res.stop_reason === 'refusal') throw new Error('Claude declined this one');
+  if (res.stop_reason === 'max_tokens') throw new Error('The answer ran too long; try fewer posts at a time');
+  return JSON.parse(res.content.filter(c => c.type === 'text').map(c => c.text).join(''));
+}
+
+// The events on a client's event calendar that touch a month (YYYY-MM)
+async function monthEvents(env, client, month) {
+  const all = (await settingsGet(env, client, 'events')) || [];
+  return (Array.isArray(all) ? all : []).filter(e => e && e.date && (e.date.slice(0, 7) === month || (e.end && e.date.slice(0, 7) <= month && e.end.slice(0, 7) >= month)));
+}
+async function settingsGet(env, client, key) {
+  const r = await env.DB.prepare('SELECT data FROM settings WHERE client = ? AND key = ?').bind(client, key).first();
+  return r ? JSON.parse(r.data) : null;
 }
 
 // ---------- the client review page's endpoints ----------
@@ -276,7 +405,9 @@ async function reviewGet(env, t) {
   const full = (CLIENT_NAMES[r.client] || r.client);
   return { ok: true, client: r.client, clientFull: full, slug: CLIENT_SLUGS[r.client] || null, month: r.month, label, clientApproved: data.clientApproved || null,
     posts: (data.posts || []).slice().sort((a, b2) => a.iso < b2.iso ? -1 : 1).map(p => ({
-      id: p.id, iso: p.iso, bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post,
+      id: p.id, iso: p.iso, bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post, title: p.title || '', format: p.format || '',
+      slides: (p.slides || []).map((sl, i) => ({ title: sl.title, text: sl.text,
+        graphic: p.slideGraphics && p.slideGraphics[i] && p.slideGraphics[i].graphic ? '/api/review/file?t=' + encodeURIComponent(t) + '&k=' + encodeURIComponent(p.slideGraphics[i].graphic.id) : null })),
       graphic: p.graphic && p.graphic.id ? '/api/review/file?t=' + encodeURIComponent(t) + '&k=' + encodeURIComponent(p.graphic.id) : null,
       client: p.client || null, thread: thread(p.id), editable: !!(p.design && p.design.state) })) };
 }
@@ -286,7 +417,8 @@ async function reviewFile(env, url) {
   if (!r) return new Response('Not found', { status: 404 });
   const data = await monthData(env, r.client, r.month);
   // only the graphics on this link's own month
-  if (!data || !(data.posts || []).some(p => p.graphic && p.graphic.id === k)) return new Response('Not found', { status: 404 });
+  const ids = p => [p.graphic && p.graphic.id].concat((p.slideGraphics || []).map(g => g && g.graphic && g.graphic.id));
+  if (!data || !(data.posts || []).some(p => ids(p).includes(k))) return new Response('Not found', { status: 404 });
   return fileGet(env, encodeURIComponent(k));
 }
 async function reviewRespond(env, b) {
@@ -304,7 +436,7 @@ async function reviewRespond(env, b) {
     const data = await monthData(env, r.client, r.month);
     const post = data && (data.posts || []).find(p => p.id === b.postId);
     if (!post) return { ok: false, error: 'That post isn’t on this month any more' };
-    if (b.decision !== 'comment') post.client = { decision: b.decision, note, name, at };
+    if (b.decision !== 'comment') { post.client = { decision: b.decision, note, name, at }; setStatusFromClient(post, b.decision); }
     post.clientComments = (post.clientComments || []).concat(note ? [{ decision: b.decision, note, name, at }] : []).slice(-30);
     const rev = data.rev + 1, store = Object.assign({}, data); delete store.rev; delete store.month; delete store.updatedAt;
     const res = await env.DB.prepare('UPDATE months SET data = ?, rev = ?, updated_at = ? WHERE client = ? AND month = ? AND rev = ?')
@@ -312,6 +444,14 @@ async function reviewRespond(env, b) {
     if (res.meta.changes) return { ok: true, client: post.client || null, entry: { decision: b.decision, note, name, at } };
   }
   return { ok: false, error: 'Please try again' };
+}
+
+// A client's answer moves the post along the same workflow the team uses. A post that already has
+// its graphic stays approved when the client approves it.
+function setStatusFromClient(p, decision) {
+  const to = { approved: 'approved', changes: 'revision', declined: 'rejected' }[decision];
+  if (!to) return;
+  p.status = to; p.approved = to === 'approved';
 }
 
 // "Approve the whole month": every post the client hasn't answered yet is approved. Posts they
@@ -322,7 +462,7 @@ async function reviewApproveAll(env, r, t, name, at) {
     if (!data) return { ok: false, error: 'This month isn’t available' };
     const open = (data.posts || []).filter(p => !p.client || p.client.decision === 'edited');
     open.forEach(p => {
-      p.client = { decision: 'approved', note: '', name, at };
+      p.client = { decision: 'approved', note: '', name, at }; setStatusFromClient(p, 'approved');
       p.clientComments = (p.clientComments || []).concat([{ decision: 'approved', note: 'Approved with the whole month', name, at }]).slice(-30);
     });
     data.clientApproved = { name, at };

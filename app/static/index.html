@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<title>Content Calendar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f7fbf'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='28' fill='white' text-anchor='middle'%3EBI%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* The team's content calendar: one client's month at a time. Three stages, kept apart on
+   purpose: (1) Claude writes the month's posts, words only; (2) the team reviews and approves
+   each post; (3) graphics are built for approved posts only, in the client's own studio, which
+   opens inside the post workspace. Modeled on the review calendar Jonathan picked. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --surface-2:#f7f9fa; --ink:#16202a; --muted:#5d6b73; --line:#dde3e6; --line-2:#c9d2d6;
+  --accent:#0f7fbf; --accent-ink:#ffffff; --accent-soft:#e3f1fa;
+  --ok:#16794a; --ok-soft:#dff3e8; --warn:#9a5b00; --warn-soft:#fbecd0; --no:#b3261e; --no-soft:#fbe3e1;
+  --pend:#6b7880; --pend-soft:#e8ecee; --gfx:#6a42c9; --gfx-soft:#ece6fb;
+  --shadow:0 1px 2px rgba(20,28,32,.06),0 8px 24px rgba(20,28,32,.08);
+  --pop:0 16px 40px rgba(20,28,32,.18),0 2px 6px rgba(20,28,32,.08);
+  --display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --body:'DM Sans','Segoe UI',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1417; --surface:#182026; --surface-2:#1d262d; --ink:#e8eef1; --muted:#9aa8b0; --line:#2a353c; --line-2:#36434b;
+  --accent:#6cc0f0; --accent-ink:#06202f; --accent-soft:#16384b;
+  --ok:#5fd39b; --ok-soft:#173a2a; --warn:#f0b756; --warn-soft:#3b2c0f; --no:#f28b82; --no-soft:#3d1a18;
+  --pend:#9aa8b0; --pend-soft:#25303a; --gfx:#b49bff; --gfx-soft:#2c2447;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --pop:0 16px 40px rgba(0,0,0,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1417; --surface:#182026; --surface-2:#1d262d; --ink:#e8eef1; --muted:#9aa8b0; --line:#2a353c; --line-2:#36434b;
+  --accent:#6cc0f0; --accent-ink:#06202f; --accent-soft:#16384b;
+  --ok:#5fd39b; --ok-soft:#173a2a; --warn:#f0b756; --warn-soft:#3b2c0f; --no:#f28b82; --no-soft:#3d1a18;
+  --pend:#9aa8b0; --pend-soft:#25303a; --gfx:#b49bff; --gfx-soft:#2c2447;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --pop:0 16px 40px rgba(0,0,0,.55); color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);padding:0 clamp(16px,3vw,32px) 64px;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1360px;margin:0 auto}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 13px;font-weight:500;white-space:nowrap;line-height:1.2}
+.btn:hover{border-color:var(--line-2)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);font-weight:700}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.gfx{background:var(--gfx);border-color:transparent;color:#fff;font-weight:700}
+.btn.ok{background:var(--ok);border-color:transparent;color:#fff;font-weight:700}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:700}
+.btn.no{background:none;border-color:var(--no);color:var(--no);font-weight:700}
+.btn.ghost{background:none;border-color:transparent}
+.btn.ghost:hover{background:var(--pend-soft)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.icon{padding:8px}
+.btn.link{border:0;background:none;padding:0;color:var(--accent);font-weight:500}
+.btn.link:hover{text-decoration:underline}
+
+/* header */
+.head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;padding:26px 0 16px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.clientpick{display:flex;align-items:center;gap:10px;margin-top:4px}
+.clientpick select{width:auto;font-family:var(--display);font-size:clamp(24px,3.6vw,36px);font-weight:700;line-height:1.1;border:0;background:transparent;padding:2px 34px 2px 0;
+  -webkit-appearance:none;appearance:none;cursor:pointer;max-width:100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%235d6b73' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
+.clientpick .logo{height:34px;max-width:140px;object-fit:contain;border-radius:8px;padding:6px 10px;box-sizing:border-box}
+.head-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.saving{font-size:12px;color:var(--muted);min-width:70px;text-align:right}
+.menu-wrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);padding:6px;z-index:30;display:flex;flex-direction:column}
+.menu button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:14px}
+.menu button:hover{background:var(--pend-soft)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+
+/* progress */
+.progress{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}
+.progress .bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--pend-soft)}
+.progress .bar i{display:block;height:100%}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--pend)}
+.s-draft{--c:var(--pend);--c-soft:var(--pend-soft)} .s-review{--c:var(--accent);--c-soft:var(--accent-soft)} .s-revision{--c:var(--warn);--c-soft:var(--warn-soft)}
+.s-approved{--c:var(--ok);--c-soft:var(--ok-soft)} .s-graphic{--c:var(--gfx);--c-soft:var(--gfx-soft)} .s-rejected{--c:var(--no);--c-soft:var(--no-soft)}
+.bar i{background:var(--c)} .dot{background:var(--c,var(--pend))}
+
+/* toolbar */
+.tools{position:sticky;top:0;z-index:10;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;border-bottom:1px solid var(--line)}
+.monthnav{display:flex;align-items:center;gap:6px}
+.monthnav h2{font-family:var(--display);font-size:24px;margin:0 6px;min-width:190px;text-align:center;font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:7px 12px;font-weight:500;color:var(--muted);font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.spacer{flex:1}
+.cats{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.cats i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+
+/* notices */
+.note{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--accent-soft);color:var(--ink);font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note.warn{background:var(--warn-soft)} .note.err{background:var(--no-soft)}
+.note b{font-weight:700}
+
+/* calendar */
+.cal{margin-top:14px}
+.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.dow div{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:132px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.day.out{background:transparent;border-style:dashed;opacity:.55}
+.day .top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px}
+.day .n{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.day .n .wd{display:none}
+.day.today .n{color:var(--accent-ink);background:var(--accent);border-radius:99px;padding:0 8px}
+.add{border:1px dashed transparent;background:none;color:var(--muted);border-radius:7px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;opacity:0;transition:opacity .12s}
+.day:hover .add,.add:focus-visible,.day.free .add{opacity:1}
+.day.free .add{border-color:var(--line-2)}
+.add:hover{color:var(--accent);border-color:var(--accent)}
+.ev{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:2px 7px;min-width:0}
+.ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev.closure{color:var(--muted);background:var(--pend-soft);font-weight:500}
+.ev svg{width:11px;height:11px}
+.tile{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--surface);min-width:0;overflow:hidden;position:relative}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cat,var(--line-2))}
+.tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile .thumb{display:block;width:100%;aspect-ratio:16/11;object-fit:cover;background:var(--pend-soft);border-bottom:1px solid var(--line)}
+.tile .body{display:flex;flex-direction:column;gap:4px;padding:7px 8px 8px 11px}
+.tile .meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted);font-weight:700;min-width:0}
+.tile .meta .cat{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--catText,var(--muted))}
+.fmt{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--muted);font-weight:700}
+.fmt svg{width:13px;height:13px}
+.tile .ttl{font-size:13px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.tile .ttl.muted{color:var(--muted);font-weight:500;font-style:italic}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--c-soft);color:var(--c);align-self:flex-start;white-space:nowrap}
+.pill .dot{margin:0;width:6px;height:6px;background:currentColor}
+.pill.lg{font-size:12px;padding:4px 11px}
+.tile .err{font-size:11px;color:var(--no);font-weight:700}
+
+/* list */
+.list{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.week{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 -2px;font-weight:700}
+.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;position:relative;overflow:hidden}
+.row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--cat,var(--line-2))}
+.row:hover{border-color:var(--accent)}
+.row .media{aspect-ratio:4/5;border-radius:10px;background:var(--pend-soft);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:6px}
+.row .media img{width:100%;height:100%;object-fit:cover;display:block}
+.when{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);font-weight:500}
+.when b{color:var(--ink);font-family:var(--display);font-size:16px}
+.chip{font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;border:1px solid var(--line);background:var(--surface-2);text-transform:uppercase;letter-spacing:.04em;color:var(--catText,var(--muted))}
+.row h3{font-family:var(--display);font-size:18px;margin:6px 0 2px;line-height:1.25}
+.row .desc{color:var(--muted);font-size:14px;margin:0 0 6px}
+.row .copy{margin:0;white-space:pre-line;max-width:70ch;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.empty{padding:48px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;margin-top:14px}
+.empty h3{font-family:var(--display);color:var(--ink);font-size:20px;margin:0 0 6px}
+.empty .btn{margin-top:14px}
+
+/* dialogs (generate, graphics, events, settings) */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(8,12,14,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:var(--surface);border-radius:16px;box-shadow:var(--pop);width:min(680px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.dlg.wide{width:min(920px,100%)}
+.dlg-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 12px;border-bottom:1px solid var(--line)}
+.dlg-h h2{font-family:var(--display);font-size:22px;margin:0;line-height:1.2}
+.dlg-h p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.dlg-b{padding:16px 22px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.dlg-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.dlg-f .grow{flex:1;font-size:13px;color:var(--muted)}
+.x{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>label,.lbl{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.field .hint,.hint{font-size:12px;color:var(--muted);margin:0}
+input[type=text],input[type=date],input[type=search],select,textarea{border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:8px 11px;width:100%;min-width:0}
+textarea{resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;background:var(--surface-2)}
+.checks label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.checks input{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2)}
+.box h4{margin:0 0 6px;font-size:13px}
+.box ul{margin:0;padding-left:18px;font-size:13px;color:var(--muted)}
+.prog{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.prog .r{display:flex;align-items:center;gap:8px}
+.prog .r b{font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog .st{font-size:12px;font-weight:700}
+.prog .st.ok{color:var(--ok)} .prog .st.no{color:var(--no)} .prog .st.wait{color:var(--muted)}
+table.evs{width:100%;border-collapse:collapse;font-size:13px}
+table.evs td,table.evs th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.evs th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+table.evs input,table.evs select{padding:5px 7px;font-size:13px}
+
+/* the post workspace */
+.ws{position:fixed;inset:0;z-index:35;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr)}
+.ws-h{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+.ws-h .t{min-width:0;flex:1}
+.ws-h .t .eyebrow{font-size:11px}
+.ws-h h2{font-family:var(--display);font-size:20px;margin:0;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-b{display:grid;grid-template-columns:minmax(330px,420px) minmax(0,1fr);min-height:0}
+.ws-l{overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:16px 18px 40px;display:flex;flex-direction:column;gap:16px}
+.ws-sec{display:flex;flex-direction:column;gap:10px}
+.ws-sec>h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.ws-sec+.ws-sec{border-top:1px solid var(--line);padding-top:16px}
+.decide{display:flex;flex-wrap:wrap;gap:6px}
+.decide .btn{flex:1}
+.slides{display:flex;flex-direction:column;gap:8px}
+.slide{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2)}
+.slide .k{font-size:12px;font-weight:700;color:var(--muted);padding-top:8px;text-align:center}
+.slide .f{display:flex;flex-direction:column;gap:6px}
+.slide .f input,.slide .f textarea{padding:6px 9px;font-size:13px}
+.slide .ops{display:flex;flex-direction:column;gap:2px}
+.slide .ops button{border:0;background:none;color:var(--muted);padding:3px;border-radius:6px;display:inline-flex}
+.slide .ops button:hover{background:var(--pend-soft);color:var(--ink)}
+.notes{display:flex;flex-direction:column;gap:8px}
+.cmt{font-size:13px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;white-space:pre-line;overflow-wrap:anywhere}
+.cmt small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px}
+.ws-r{display:flex;flex-direction:column;min-height:0;min-width:0}
+.gbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.gbar .grow{flex:1;min-width:10px;font-size:13px;color:var(--muted)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.strip button{all:unset;cursor:pointer;flex:none;width:76px;display:flex;flex-direction:column;gap:4px;align-items:center;font-size:11px;color:var(--muted);font-weight:700}
+.strip .sq{width:76px;aspect-ratio:4/5;border-radius:8px;border:2px solid var(--line);background:var(--pend-soft);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--muted)}
+.strip .sq img{width:100%;height:100%;object-fit:cover;display:block}
+.strip button[aria-pressed="true"] .sq{border-color:var(--accent)}
+.strip button[aria-pressed="true"]{color:var(--ink)}
+.frame{flex:1;min-height:0;position:relative;background:var(--bg)}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.lockcard{max-width:560px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:24px}
+.lockcard .eyebrow{display:flex;gap:8px;align-items:center}
+.lockcard h3{font-family:var(--display);font-size:22px;margin:6px 0 8px}
+.lockcard p{color:var(--muted);margin:0 0 12px}
+.concept{border-top:1px solid var(--line);margin-top:14px;padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.concept .hd{font-family:var(--display);font-weight:700;font-size:18px}
+.concept .cap{white-space:pre-line;font-size:14px;max-height:220px;overflow:auto}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.batchframe{position:fixed;left:-20000px;top:0;width:1400px;height:900px;border:0;visibility:hidden}
+
+@media (max-width:1100px){ .ws-b{grid-template-columns:1fr;overflow:auto} .ws-l{border-right:0;border-bottom:1px solid var(--line);overflow:visible} .ws-r{min-height:760px} }
+@media (max-width:760px){
+  .dow{display:none}
+  .grid{display:flex;flex-direction:column;gap:10px}
+  .day.out,.day.blank{display:none}
+  .day{min-height:0}
+  .day .n .wd{display:inline}
+  .add{opacity:1}
+  .row{grid-template-columns:90px minmax(0,1fr);gap:12px}
+  .monthnav h2{min-width:0;font-size:20px}
+  .two{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){.tile,.row{transition:border-color .15s,box-shadow .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <div class="eyebrow">Brilliant Impact &middot; Content calendar</div>
+      <div class="clientpick"><img class="logo" id="logo" alt="" hidden><select id="client" aria-label="Client account"></select></div>
+    </div>
+    <div class="head-actions">
+      <span class="saving" id="saving" aria-live="polite"></span>
+      <button class="btn primary" id="genCal"><svg class="i"><use href="#i-sparkle"/></svg>Generate Content Calendar</button>
+      <button class="btn gfx" id="genGfx" disabled><svg class="i"><use href="#i-image"/></svg>Generate Graphics</button>
+      <div class="menu-wrap">
+        <button class="btn icon" id="moreBtn" aria-haspopup="menu" aria-expanded="false" title="More"><svg class="i"><use href="#i-more"/></svg></button>
+        <div class="menu" id="moreMenu" role="menu" hidden>
+          <button id="mApproveAll" role="menuitem"><svg class="i"><use href="#i-check"/></svg>Approve all posts this month</button>
+          <button id="mReview" role="menuitem"><svg class="i"><use href="#i-link"/></svg>Send for client review</button>
+          <button id="mPrint" role="menuitem"><svg class="i"><use href="#i-print"/></svg>Printable report</button>
+          <hr>
+          <button id="mEvents" role="menuitem"><svg class="i"><use href="#i-cal"/></svg>Event calendar</button>
+          <button id="mSettings" role="menuitem"><svg class="i"><use href="#i-gear"/></svg>Account settings &amp; guide</button>
+          <button id="mStudio" role="menuitem"><svg class="i"><use href="#i-open"/></svg>Open the full studio</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="progress" id="progress"><div class="bar" id="bar"></div><div class="legend" id="legend"></div></div>
+  <div class="tools">
+    <div class="monthnav">
+      <button class="btn icon" id="prev" aria-label="Previous month"><svg class="i"><use href="#i-left"/></svg></button>
+      <h2 id="mlabel" aria-live="polite"></h2>
+      <button class="btn icon" id="next" aria-label="Next month"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="btn sm" id="today">Today</button>
+      <button class="btn sm" id="planNext" hidden>Plan next month <svg class="i"><use href="#i-right"/></svg></button>
+    </div>
+    <div class="seg" role="group" aria-label="View"><button id="vCal" aria-pressed="true">Calendar</button><button id="vList" aria-pressed="false">List</button></div>
+    <div class="seg" role="group" aria-label="Show" id="filters"></div>
+    <div class="spacer"></div>
+    <div class="cats" id="cats"></div>
+  </div>
+  <div id="notice"></div>
+  <main id="main"></main>
+</div>
+<div id="layer"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.8"/><path d="M21 15l-5-5L5 21"/></symbol>
+    <symbol id="i-static" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/></symbol>
+    <symbol id="i-carousel" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="14" rx="2"/><path d="M3 7v10M21 7v10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 3h7v7M10 14L21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
+  </defs>
+</svg>
+
+<script src="clients.js"></script>
+<script>
+'use strict';
+// ---------- basics ----------
+const $ = s => document.querySelector(s);
+const el = (tag, attrs, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'class') n.className = v;
+    else if (k === 'style') n.setAttribute('style', v);
+    else if (['value', 'checked', 'selected', 'disabled', 'hidden', 'multiple'].includes(k)) n[k] = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+  return n;
+};
+const icon = (name, cls) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : ''));
+  const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#i-' + name); s.append(u); return s; };
+const store = { get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+let toastT = null;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); }
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const FORMAT_LABEL = { static:'Static graphic', carousel:'Carousel', reel:'Reel', story:'Story' };
+const STATUS = {
+  draft:{ label:'Draft' }, review:{ label:'Needs review' }, revision:{ label:'Needs revision' },
+  approved:{ label:'Approved' }, graphic:{ label:'Graphic generated' }, rejected:{ label:'Rejected' } };
+const STATUS_ORDER = ['draft','review','revision','approved','graphic','rejected'];
+const pad = n => String(n).padStart(2, '0');
+const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const dateOf = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const keyOf = (y, m) => y + '-' + pad(m + 1);
+const longDay = iso => dateOf(iso).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+const shortDay = iso => dateOf(iso).toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+const when = at => new Date(at).toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+const newId = () => 'p' + Math.random().toString(36).slice(2, 10);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------- the server ----------
+async function api(action, body){
+  let r;
+  try { r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, body || {})) }); }
+  catch { throw new Error('Couldn’t reach the server. Check your connection.'); }
+  let j; try { j = await r.json(); } catch { const e = new Error(r.status === 401 || r.redirected ? 'Sign in through the team login first' : 'The server didn’t answer (' + r.status + ')'); e.status = r.redirected ? 401 : r.status; throw e; }
+  if (!j.ok) { const e = new Error(j.error || 'Something went wrong'); e.status = r.status; e.data = j.data; throw e; }
+  return j;
+}
+
+// ---------- state ----------
+const CLIENTS = (window.BI_CLIENTS || []).filter(c => c.calendar);
+const now = new Date();
+const Q = new URLSearchParams(location.search);
+const ST = {
+  slug: Q.get('client') || store.get('cal-client') || (CLIENTS.find(c => c.slug === 'springforth') || CLIENTS[0] || {}).slug,
+  y: now.getFullYear(), m: now.getMonth(),
+  view: store.get('cal-view') || 'cal', filter: 'all',
+  months: {},            // 'slug|YYYY-MM' -> { key, rev, data:{posts:[…]}, loaded, dirty:Set, deleted:Set }
+  settings: {},          // slug -> { account, events }
+  ping: null, signin: false, offline: false,
+  open: null,            // { id, slide } the post open in the workspace
+};
+if (/^\d{4}-\d{2}$/.test(Q.get('month') || '')) { const [y, m] = Q.get('month').split('-').map(Number); ST.y = y; ST.m = m - 1; }
+const client = () => CLIENTS.find(c => c.slug === ST.slug) || CLIENTS[0];
+const curKey = () => keyOf(ST.y, ST.m);
+const monthOf = (slug, key) => ST.months[slug + '|' + key];
+const cur = () => monthOf(ST.slug, curKey());
+const reviewer = () => store.get('cal-reviewer');
+
+// The account's settings: the team's saved ones over the defaults in clients.js
+function account(){
+  const c = client(), cal = c.calendar || {}, saved = (ST.settings[c.slug] || {}).account || {};
+  return {
+    postDays: saved.postDays || cal.postDays || ['Mon','Wed'],
+    formats: saved.formats || cal.formats || ['static'],
+    platforms: saved.platforms || cal.platforms || [],
+    strategy: saved.strategy || '',
+  };
+}
+const categories = () => client().categories || [];
+const catOf = name => { const s = String(name || '').toLowerCase(); return categories().find(c => s.startsWith(c.prefix)) || null; };
+const events = () => ((ST.settings[ST.slug] || {}).events || []);
+function eventsOn(iso){ return events().filter(e => e.date === iso || (e.end && e.date <= iso && e.end >= iso)); }
+function eventsIn(key){ return events().filter(e => e.date.slice(0, 7) === key || (e.end && e.date.slice(0, 7) <= key && e.end.slice(0, 7) >= key)); }
+
+// ---------- posts and their status ----------
+function norm(p){
+  if (!p.status) p.status = p.approved ? 'approved' : (p.source === 'manual' ? 'draft' : 'review');
+  if (!p.format) p.format = (p.slides && p.slides.length) ? 'carousel' : 'static';
+  if (!p.platforms) p.platforms = account().platforms.slice();
+  if (!p.slides) p.slides = [];
+  if (!p.feedback) p.feedback = [];
+  p.approved = p.status === 'approved';
+  return p;
+}
+function hasGraphic(p){
+  if (p.format === 'carousel') { const n = Math.max(1, (p.slides || []).length); return (p.slideGraphics || []).filter(g => g && g.graphic).length >= n; }
+  return !!(p.graphic && p.graphic.id);
+}
+function titleOf(p){
+  if (p.title) return p.title;
+  if (p.hook) return p.hook;
+  const first = String(p.post || '').split('\n').map(l => l.trim()).find(Boolean) || '';
+  return first ? (first.length > 70 ? first.slice(0, 67).replace(/\s+\S*$/, '') + '\u2026' : first) : 'Untitled post';
+}
+const anyGraphic = p => !!(p.graphic && p.graphic.id) || (p.slideGraphics || []).some(g => g && g.graphic);
+const shown = p => p.status === 'approved' && hasGraphic(p) ? 'graphic' : p.status;
+const coverOf = p => (p.graphic && p.graphic.url) || ((p.slideGraphics || []).find(g => g && g.graphic) || {}).graphic?.url || null;
+function setStatus(p, status, why){
+  p.status = status; p.approved = status === 'approved';
+  if (why) p.feedback.push({ note: why, name: reviewer(), at: new Date().toISOString(), decision: status });
+  touch(p);
+}
+
+// ---------- loading and saving months ----------
+async function loadMonth(slug, key, force){
+  const id = slug + '|' + key;
+  if (ST.months[id] && ST.months[id].loaded && !force) return ST.months[id];
+  const c = CLIENTS.find(x => x.slug === slug);
+  const j = await api('cal.get', { client: c.name, month: key });
+  const data = j.data || { posts: [] };
+  const m = { key, slug, rev: j.data ? j.data.rev : 0, data, loaded: true, dirty: new Set(), deleted: new Set() };
+  delete data.rev; delete data.month; delete data.updatedAt;
+  (data.posts || []).forEach(norm);
+  ST.months[id] = m;
+  return m;
+}
+async function loadSettings(slug){
+  if (ST.settings[slug]) return;
+  const c = CLIENTS.find(x => x.slug === slug);
+  const [a, e] = await Promise.all([api('settings.get', { client: c.name, key: 'account' }).catch(() => ({})), api('settings.get', { client: c.name, key: 'events' }).catch(() => ({}))]);
+  ST.settings[slug] = { account: a.data || null, events: Array.isArray(e.data) ? e.data : [] };
+}
+
+let saveT = null, saving = false, saveAgain = false;
+function findMonth(p){ return Object.values(ST.months).find(m => m.data.posts.includes(p)); }
+function touch(p){
+  const m = p ? findMonth(p) : cur(); if (!m) return;
+  if (p) m.dirty.add(p.id);
+  m.needsSave = true;
+  setSaving('Saving…');
+  clearTimeout(saveT); saveT = setTimeout(saveAll, 900);
+}
+function setSaving(t){ $('#saving').textContent = t; const w = $('#wsSaving'); if (w) w.textContent = t; }
+async function saveAll(){
+  if (saving) { saveAgain = true; return; }
+  saving = true;
+  try {
+    for (const m of Object.values(ST.months)) if (m.needsSave) await saveMonth(m);
+    setSaving('Saved');
+  } catch (err) { setSaving('Not saved'); toast('Couldn’t save: ' + err.message); }
+  finally { saving = false; if (saveAgain) { saveAgain = false; saveAll(); } }
+}
+async function saveMonth(m){
+  const c = CLIENTS.find(x => x.slug === m.slug);
+  m.needsSave = false;
+  const body = () => ({ client: c.name, month: m.key, rev: m.rev, data: Object.assign({}, m.data, { posts: m.data.posts.map(p => clone(p)) }) });
+  try {
+    const j = await api('cal.save', body());
+    m.rev = j.rev; m.dirty.clear(); m.deleted.clear();
+  } catch (err) {
+    if (err.status !== 409) { m.needsSave = true; throw err; }
+    // someone else saved first (often a client answering their review link): keep their version
+    // and lay this browser's own edits over it, then try again
+    const theirs = err.data || { posts: [], rev: 0 };
+    const mine = new Map(m.data.posts.filter(p => m.dirty.has(p.id)).map(p => [p.id, p]));
+    const merged = (theirs.posts || []).filter(p => !m.deleted.has(p.id)).map(p => {
+      const local = mine.get(p.id); if (!local) return norm(p);
+      mine.delete(p.id);
+      return Object.assign(local, { client: p.client || local.client, clientComments: (p.clientComments || []).length > (local.clientComments || []).length ? p.clientComments : local.clientComments });
+    });
+    mine.forEach(p => merged.push(p));
+    const extra = Object.assign({}, theirs); delete extra.posts; delete extra.rev; delete extra.month; delete extra.updatedAt;
+    m.data = Object.assign(extra, { posts: merged.sort((a, b) => a.iso < b.iso ? -1 : 1) });
+    m.rev = theirs.rev || 0;
+    const j = await api('cal.save', body());
+    m.rev = j.rev; m.dirty.clear(); m.deleted.clear();
+    render(); if (ST.open) renderWorkspace();
+  }
+}
+window.addEventListener('beforeunload', e => { if (Object.values(ST.months).some(m => m.needsSave) || saving) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- start-up ----------
+async function boot(){
+  const sel = $('#client');
+  sel.replaceChildren(...CLIENTS.map(c => el('option', { value: c.slug }, c.full || c.name)));
+  if (!CLIENTS.some(c => c.slug === ST.slug)) ST.slug = CLIENTS[0] && CLIENTS[0].slug;
+  sel.value = ST.slug;
+  sel.onchange = () => { ST.slug = sel.value; store.set('cal-client', ST.slug); go(); };
+  $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
+  $('#today').onclick = () => { ST.y = now.getFullYear(); ST.m = now.getMonth(); go(); };
+  $('#planNext').onclick = () => { step(1, true); };
+  $('#vCal').onclick = () => { ST.view = 'cal'; store.set('cal-view', 'cal'); render(); };
+  $('#vList').onclick = () => { ST.view = 'list'; store.set('cal-view', 'list'); render(); };
+  $('#genCal').onclick = openGenerate;
+  $('#genGfx').onclick = openGraphics;
+  const more = $('#moreBtn'), menu = $('#moreMenu');
+  more.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', String(!menu.hidden)); };
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
+  menu.addEventListener('click', () => { menu.hidden = true; });
+  $('#mApproveAll').onclick = approveAll; $('#mReview').onclick = reviewLink; $('#mPrint').onclick = printReport;
+  $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings;
+  $('#mStudio').onclick = () => window.open('/' + ST.slug + '/', '_blank', 'noopener');
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#layer').firstChild && ST.open) closeWorkspace(); });
+  window.addEventListener('message', onStudioMessage);
+  window.addEventListener('hashchange', () => { const id = postFromHash(); if (id && (!ST.open || ST.open.id !== id)) openPost(id); else if (!id && ST.open) closeWorkspace(true); });
+  try { ST.ping = await api('ping', { client: client().name }); }
+  catch (err) { if (err.status === 401) ST.signin = true; else ST.offline = true; }
+  go(true);
+}
+const postFromHash = () => (location.hash.match(/post=([\w-]+)/) || [])[1] || null;
+function step(d, plan){ const t = new Date(ST.y, ST.m + d, 1); ST.y = t.getFullYear(); ST.m = t.getMonth(); go(false, plan); }
+async function go(first, plan){
+  const url = new URL(location.href);
+  url.searchParams.set('client', ST.slug); url.searchParams.set('month', curKey());
+  history.replaceState(null, '', url.pathname + url.search + location.hash);
+  render();
+  if (ST.signin || ST.offline) return;
+  try {
+    await Promise.all([loadSettings(ST.slug), loadMonth(ST.slug, curKey())]);
+  } catch (err) { if (err.status === 401) ST.signin = true; else toast('Couldn’t load the calendar: ' + err.message); }
+  render();
+  if (first) { const id = postFromHash(); if (id) openPost(id); }
+  if (plan) openGenerate();
+}
+
+// ---------- the page ----------
+function counts(posts){ const n = {}; STATUS_ORDER.forEach(s => n[s] = 0); posts.forEach(p => n[shown(p)]++); return n; }
+function render(){
+  const c = client(); if (!c) { $('#main').replaceChildren(el('div', { class:'empty' }, el('h3', {}, 'No client accounts yet'), 'Add a client in clients.js.')); return; }
+  document.title = (c.full || c.name) + ': content calendar';
+  const logo = $('#logo');
+  if (c.logo) { logo.hidden = false; logo.src = '/' + c.logo; logo.style.background = c.accent || 'var(--accent)'; logo.onerror = () => { logo.hidden = true; }; } else logo.hidden = true;
+  $('#mlabel').textContent = MONTHS[ST.m] + ' ' + ST.y;
+  const isNow = ST.y === now.getFullYear() && ST.m === now.getMonth();
+  $('#planNext').hidden = !isNow;
+  $('#today').hidden = isNow;
+  $('#vCal').setAttribute('aria-pressed', String(ST.view === 'cal')); $('#vList').setAttribute('aria-pressed', String(ST.view === 'list'));
+  $('#cats').replaceChildren(...categories().map(k => el('span', {}, el('i', { style:'background:' + k.color }), k.label)));
+  const m = cur(), posts = m ? m.data.posts.slice().sort((a, b) => a.iso < b.iso ? -1 : 1) : [];
+  const n = counts(posts), total = posts.length || 1;
+  $('#bar').replaceChildren(...STATUS_ORDER.filter(s => s !== 'rejected').map(s => el('i', { class:'s-' + s, style:'width:' + (100 * n[s] / total) + '%' })));
+  $('#legend').replaceChildren(...STATUS_ORDER.map(s => el('span', { class:'s-' + s }, el('span', { class:'dot' }), n[s] + ' ' + STATUS[s].label.toLowerCase())));
+  $('#filters').replaceChildren(...[['all', 'All']].concat(STATUS_ORDER.map(s => [s, STATUS[s].label])).filter(([k]) => k === 'all' || n[k] || ST.filter === k)
+    .map(([k, label]) => el('button', { 'aria-pressed': String(ST.filter === k), onclick: () => { ST.filter = k; render(); } }, label + (k === 'all' ? '' : ' ' + n[k]))));
+  const ready = n.approved;
+  $('#genGfx').disabled = !ready;
+  $('#genGfx').lastChild.textContent = 'Generate Graphics' + (ready ? ' (' + ready + ')' : '');
+  $('#genGfx').title = ready ? ready + ' approved post' + (ready === 1 ? '' : 's') + ' without a graphic yet' : 'Graphics unlock once posts are approved';
+  $('#genCal').disabled = !(ST.ping && ST.ping.ai);
+  $('#genCal').title = ST.ping && ST.ping.ai ? 'Claude writes this month’s posts: words only, no graphics' : 'AI writing isn’t set up for this server';
+  renderNotice(m);
+  if (ST.signin || ST.offline) { $('#main').replaceChildren(); return; }
+  if (!m) { $('#main').replaceChildren(el('div', { class:'empty' }, 'Loading…')); return; }
+  const list = posts.filter(p => ST.filter === 'all' || shown(p) === ST.filter);
+  $('#main').replaceChildren(ST.view === 'list' ? listView(list) : calView(list));
+}
+function renderNotice(m){
+  const box = $('#notice');
+  if (ST.signin) { box.replaceChildren(el('div', { class:'note warn' }, el('b', {}, 'Sign in to see the calendar.'), 'Your team login hasn’t been set up or has expired. Reload the page after signing in.')); return; }
+  if (ST.offline) { box.replaceChildren(el('div', { class:'note err' }, el('b', {}, 'Couldn’t reach the server.'), 'Check your connection and reload the page.')); return; }
+  const out = [];
+  if (m && m.loaded && !m.data.posts.length) {
+    const evs = eventsIn(curKey()).filter(e => e.kind !== 'closure');
+    out.push(el('div', { class:'note' }, el('b', {}, 'Nothing planned for ' + MONTHS[ST.m] + ' yet.'),
+      'Generate the content calendar to get proposed posts' + (evs.length ? ' (' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' on the event calendar will be considered)' : '') + ', or add posts with + on any day.',
+      el('span', { class:'spacer' }), ST.ping && ST.ping.ai ? el('button', { class:'btn primary sm', onclick: openGenerate }, icon('sparkle'), 'Generate Content Calendar') : null));
+  }
+  box.replaceChildren(...out);
+}
+
+function tile(p){
+  const k = catOf(p.bucket), st = shown(p), cover = coverOf(p);
+  return el('button', { class:'tile', style: k ? '--cat:' + k.color : null, onclick: () => openPost(p.id),
+      'aria-label': titleOf(p) + ', ' + STATUS[st].label },
+    cover ? el('img', { class:'thumb', src: cover, alt:'', loading:'lazy' }) : null,
+    el('span', { class:'body' },
+      el('span', { class:'meta' }, el('span', { class:'cat', style: k ? '--catText:' + k.color : null }, p.bucket || 'No category'), fmtBadge(p)),
+      el('span', { class:'ttl' + (p.title || p.hook || p.post ? '' : ' muted') }, titleOf(p)),
+      el('span', { class:'pill s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
+      p.graphicError ? el('span', { class:'err' }, 'Graphic failed. Open to retry') : null));
+}
+function fmtBadge(p){
+  if (p.format === 'carousel') return el('span', { class:'fmt', title:'Carousel, ' + (p.slides || []).length + ' slides' }, icon('carousel'), String((p.slides || []).length || ''));
+  return el('span', { class:'fmt', title: FORMAT_LABEL[p.format] || p.format }, icon(p.format === 'static' ? 'static' : 'image'));
+}
+
+function calView(list){
+  const first = new Date(ST.y, ST.m, 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const cells = [], today = isoOf(now);
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    if (i >= 35 && d.getMonth() !== ST.m) break;
+    const iso = isoOf(d), out = d.getMonth() !== ST.m;
+    const posts = out ? [] : list.filter(p => p.iso === iso);
+    const evs = out ? [] : eventsOn(iso);
+    cells.push(el('div', { class:'day' + (out ? ' out' : '') + (iso === today ? ' today' : '') + (!posts.length && !out ? ' free' : '') + (!posts.length && !evs.length ? ' blank' : '') },
+      el('div', { class:'top' },
+        el('span', { class:'n' }, el('span', { class:'wd' }, d.toLocaleDateString('en-US', { weekday:'long', month:'long' }) + ' '), String(d.getDate())),
+        out ? null : el('button', { class:'add', title:'Add a post on ' + shortDay(iso), 'aria-label':'Add a post on ' + longDay(iso), onclick: () => addPost(iso) }, icon('plus'))),
+      ...evs.map(e => el('div', { class:'ev' + (e.kind === 'closure' ? ' closure' : ''), title: e.title + (e.details ? ': ' + e.details : '') }, icon('star'), el('span', {}, e.title))),
+      ...posts.map(tile)));
+  }
+  return el('section', { class:'cal' },
+    el('div', { class:'dow' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => el('div', {}, x))),
+    el('div', { class:'grid' }, ...cells));
+}
+
+function listView(list){
+  if (!list.length) return el('div', { class:'empty' }, cur() && cur().data.posts.length ? 'Nothing here. Try another filter.' : 'No posts this month yet.');
+  const out = []; let wk = null;
+  list.forEach(p => {
+    const d = dateOf(p.iso), mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    if (mon.toDateString() !== wk) { wk = mon.toDateString(); out.push(el('div', { class:'week' }, 'Week of ' + mon.toLocaleDateString('en-US', { month:'long', day:'numeric' }))); }
+    const k = catOf(p.bucket), st = shown(p), cover = coverOf(p);
+    out.push(el('button', { class:'row', style: k ? '--cat:' + k.color : null, onclick: () => openPost(p.id) },
+      el('div', { class:'media' }, cover ? el('img', { src: cover, alt:'', loading:'lazy' }) : (p.status === 'approved' ? 'Ready for a graphic' : 'Graphic after approval')),
+      el('div', {},
+        el('div', { class:'when' }, el('b', {}, longDay(p.iso)), p.bucket ? el('span', { class:'chip', style: k ? '--catText:' + k.color : null }, p.bucket) : null,
+          el('span', { class:'chip' }, (FORMAT_LABEL[p.format] || p.format) + (p.format === 'carousel' ? ' · ' + p.slides.length : '')),
+          el('span', { class:'pill s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
+          p.event ? el('span', { class:'chip' }, p.event) : null),
+        el('h3', {}, titleOf(p)),
+        p.description ? el('p', { class:'desc' }, p.description) : null,
+        el('p', { class:'copy' }, p.post || ''))));
+  });
+  return el('section', { class:'list' }, ...out);
+}
+
+// ---------- adding a post by hand ----------
+function addPost(iso){
+  const m = cur(); if (!m) return;
+  const a = account();
+  const p = norm({ id: newId(), iso, title:'', description:'', bucket: (categories()[0] || {}).label || '', format: a.formats[0] || 'static',
+    platforms: a.platforms.slice(), event:'', hook:'', post:'', slides:[], notes:'', photoIdea:'', status:'draft', source:'manual' });
+  m.data.posts.push(p); touch(p); render(); openPost(p.id);
+}
+
+// ---------- 1. writing the month (words only) ----------
+async function pastExamples(beforeKey){
+  const c = client(), out = [];
+  const j = await api('cal.list', { client: c.name }).catch(() => ({}));
+  const keys = (j.months || []).map(x => x.month).filter(k => k < beforeKey).sort().slice(-8);
+  const got = await Promise.all(keys.map(k => api('cal.get', { client: c.name, month: k }).catch(() => null)));
+  got.forEach(g => { if (g && g.data) (g.data.posts || []).forEach(p => { if ((p.status === 'approved' || p.approved) && p.post) out.push({ bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post }); }); });
+  return out.slice(-36);
+}
+function openGenerate(){
+  const m = cur(); if (!m) return;
+  if (!(ST.ping && ST.ping.ai)) { toast('AI writing isn’t set up on this server yet'); return; }
+  const a = account(), key = curKey(), label = MONTHS[ST.m] + ' ' + ST.y;
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => el('label', {}, el('input', { type:'checkbox', value:d, checked: a.postDays.includes(d) }), d));
+  const notes = el('textarea', { rows:3, placeholder:'Anything to emphasize or avoid this month (optional)' });
+  const keepDrafts = el('input', { type:'checkbox' });
+  const evs = eventsIn(key);
+  const kept = m.data.posts;
+  const replaceable = kept.filter(p => p.source !== 'manual' && p.status === 'review' && !anyGraphic(p) && !(p.feedback || []).length);
+  const msg = el('p', { class:'hint' });
+  const go = el('button', { class:'btn primary' }, icon('sparkle'), 'Generate content');
+  const prog = el('div', { class:'prog' });
+  const dlg = dialog('Generate the ' + label + ' content calendar',
+    'Claude writes the proposed posts: topics, descriptions, captions, categories and formats. No graphics are made in this step.', [
+      el('div', { class:'field' }, el('label', {}, 'Post on'), el('div', { class:'checks' }, ...days), el('p', { class:'hint' }, 'Defaults come from the account settings.')),
+      el('div', { class:'two' },
+        el('div', { class:'box' }, el('h4', {}, 'Categories'), el('ul', {}, ...(categories().length ? categories().map(k => el('li', {}, k.label)) : [el('li', {}, 'None set for this account')]))),
+        el('div', { class:'box' }, el('h4', {}, 'Formats'), el('ul', {}, ...a.formats.map(f => el('li', {}, FORMAT_LABEL[f] || f))),
+          a.platforms.length ? el('p', { class:'hint', style:'margin-top:6px' }, 'Platforms: ' + a.platforms.join(', ')) : null)),
+      el('div', { class:'box' }, el('h4', {}, evs.length ? evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' on the event calendar this month' : 'No events on the event calendar this month'),
+        evs.length ? el('ul', {}, ...evs.slice(0, 12).map(e => el('li', {}, shortDay(e.date) + ': ' + e.title + (e.kind && e.kind !== 'event' ? ' (' + e.kind + ')' : ''))))
+          : el('p', { class:'hint' }, 'Add the school or event calendar under More, Event calendar, and posts will build around it.')),
+      el('div', { class:'field' }, el('label', {}, 'Notes for this month'), notes),
+      kept.length ? el('div', { class:'box' }, el('h4', {}, kept.length + ' post' + (kept.length === 1 ? '' : 's') + ' already on ' + label),
+        el('p', { class:'hint' }, 'They stay as they are. New posts go on the posting days that are still open.'),
+        replaceable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;margin-top:6px' }, keepDrafts,
+          'Replace the ' + replaceable.length + ' AI draft' + (replaceable.length === 1 ? '' : 's') + ' nobody has reviewed yet') : null) : null,
+      prog, msg],
+    [go], 'wide');
+  go.onclick = async () => {
+    const pick = days.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value);
+    if (!pick.length) { msg.textContent = 'Pick at least one posting day.'; return; }
+    go.disabled = true; dlg.busy = true;
+    try {
+      const n = await generateMonth(m, pick, notes.value.trim(), keepDrafts.checked ? replaceable : [], t => { prog.replaceChildren(el('div', { class:'r' }, el('b', {}, t))); });
+      dlg.close(); toast(n ? n + ' posts proposed for ' + label + '. Review them on the calendar.' : 'Every posting day already has a post.');
+    } catch (err) { msg.textContent = 'Couldn’t generate: ' + err.message; }
+    finally { go.disabled = false; dlg.busy = false; }
+  };
+}
+async function generateMonth(m, pickDays, notes, replace, progress){
+  const c = client(), a = account();
+  if (replace.length) { m.data.posts = m.data.posts.filter(p => !replace.includes(p)); replace.forEach(p => m.deleted.add(p.id)); }
+  const taken = new Set(m.data.posts.map(p => p.iso));
+  const dates = [];
+  for (let d = new Date(ST.y, ST.m, 1); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) if (pickDays.includes(DAYS[d.getDay()]) && !taken.has(isoOf(d))) dates.push(new Date(d));
+  if (!dates.length) { touch(); render(); return 0; }
+  progress('Reading recent posts for the voice…');
+  const examples = await pastExamples(m.key);
+  const base = { client: c.name, clientFull: c.full || c.name, month: MONTHS[ST.m] + ' ' + ST.y, monthKey: m.key,
+    buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms, strategy: a.strategy, examples, notes };
+  const weeks = []; const off = (new Date(ST.y, ST.m, 1).getDay() + 6) % 7;
+  dates.forEach(d => { const k = Math.floor((d.getDate() + off - 1) / 7); (weeks[k] = weeks[k] || []).push(d); });
+  const live = weeks.filter(Boolean); let made = 0;
+  for (let i = 0; i < live.length; i++) {
+    progress('Writing week ' + (i + 1) + ' of ' + live.length + '…');
+    const j = await api('ai.draft', Object.assign({}, base, {
+      dates: live[i].map(d => ({ iso: isoOf(d), day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase() })),
+      already: m.data.posts.map(p => ({ iso: p.iso, bucket: p.bucket, format: p.format, title: p.title, hook: p.hook, post: p.post })) }));
+    const want = new Set(live[i].map(isoOf));
+    (j.posts || []).forEach(x => {
+      if (!want.has(x.iso) || m.data.posts.some(p => p.iso === x.iso)) return;     // only the open dates asked for
+      const p = norm(Object.assign({ id: newId(), status:'review', source:'ai', createdAt: new Date().toISOString() }, x,
+        { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [] }));
+      m.data.posts.push(p); m.dirty.add(p.id); made++;
+    });
+    touch(); render();
+  }
+  progress('Saving…'); await saveAll();
+  return made;
+}
+
+// ---------- 2. review and approval ----------
+function approveAll(){
+  const m = cur(); if (!m) return;
+  const todo = m.data.posts.filter(p => p.status === 'draft' || p.status === 'review');
+  const held = m.data.posts.filter(p => p.status === 'revision' || p.status === 'rejected');
+  if (!todo.length) { toast(held.length ? 'Nothing left to approve. ' + held.length + ' post' + (held.length === 1 ? ' needs' : 's need') + ' revision or ' + (held.length === 1 ? 'was' : 'were') + ' rejected.' : 'Nothing to approve this month.'); return; }
+  if (!confirm('Approve all ' + todo.length + ' post' + (todo.length === 1 ? '' : 's') + ' waiting for review in ' + MONTHS[ST.m] + '?' + (held.length ? '\n\n' + held.length + ' marked Needs revision or Rejected will stay as they are.' : ''))) return;
+  todo.forEach(p => { p.status = 'approved'; p.approved = true; p.feedback.push({ note: 'Approved with the whole month', name: reviewer(), at: new Date().toISOString(), decision:'approved' }); m.dirty.add(p.id); });
+  touch(); render(); toast(todo.length + ' posts approved. Generate Graphics is ready.');
+}
+async function reviewLink(){
+  const m = cur(); if (!m || !m.data.posts.length) { toast('No posts this month to send yet'); return; }
+  try {
+    await saveAll();
+    const j = await api('review.create', { client: client().name, month: m.key });
+    try { await navigator.clipboard.writeText(j.url); } catch {}
+    window.open(j.url, '_blank', 'noopener');
+    toast('Review link copied. The client’s answers show on each post here.');
+  } catch (err) { toast('Couldn’t make the link: ' + err.message); }
+}
+function printReport(){
+  const m = cur(); if (!m) return;
+  const c = client(), esc = s => String(s || '').replace(/[&<>"]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[ch]);
+  const rows = m.data.posts.slice().sort((a, b) => a.iso < b.iso ? -1 : 1).map(p => `<tr><td class="d"><b>${esc(shortDay(p.iso))}</b><div class="b">${esc(p.bucket)}</div><div class="b">${esc(FORMAT_LABEL[p.format] || p.format)}</div><div class="b">${esc(STATUS[shown(p)].label)}</div></td>
+    <td class="g">${coverOf(p) ? `<img src="${location.origin + coverOf(p)}" alt="">` : '<div class="none">Graphic coming</div>'}</td>
+    <td class="t"><div class="h">${esc(p.title || p.hook)}</div>${p.description ? `<div class="s">${esc(p.description)}</div>` : ''}<div class="p">${esc(p.post).replace(/\n/g, '<br>')}</div>
+    ${p.format === 'carousel' && p.slides.length ? `<ol class="sl">${p.slides.map(s => `<li><b>${esc(s.title)}</b> ${esc(s.text)}</li>`).join('')}</ol>` : ''}</td></tr>`).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(c.full || c.name)}: ${MONTHS[ST.m]} ${ST.y} content calendar</title><meta name="robots" content="noindex">
+<style>body{font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#16202a;margin:32px}h1{font-size:22px;margin:0 0 4px}.sub{color:#5d6b73;margin:0 0 20px}
+.bar button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#0f7fbf;color:#fff;cursor:pointer;margin-bottom:16px}table{width:100%;border-collapse:collapse}tr{break-inside:avoid}
+td{vertical-align:top;padding:14px 10px;border-top:1px solid #dde3e6}td.d{width:120px}.b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#0f7fbf;margin-top:4px}
+td.g{width:230px}td.g img{width:210px;border-radius:6px}.none{width:210px;height:262px;border:2px dashed #cfd8dc;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#90a4ae}
+.h{font-weight:700;font-size:15px;margin-bottom:4px}.s{color:#5d6b73;margin-bottom:6px}.sl{padding-left:18px;color:#5d6b73}@media print{.bar{display:none}body{margin:12mm}}</style></head><body>
+<h1>${esc(c.full || c.name)}: ${MONTHS[ST.m]} ${ST.y} content calendar</h1><p class="sub">${m.data.posts.length} posts</p><div class="bar"><button onclick="print()">Save as PDF / Print</button></div><table>${rows}</table></body></html>`;
+  const url = URL.createObjectURL(new Blob([html], { type:'text/html' }));
+  window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// ---------- the post workspace ----------
+function findPost(id){ for (const m of Object.values(ST.months)) { const p = m.data.posts.find(x => x.id === id); if (p) return p; } return null; }
+function openPost(id){
+  const p = findPost(id); if (!p) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
+  ST.open = { id, slide: 0 };
+  if (postFromHash() !== id) history.pushState(null, '', location.pathname + location.search + '#post=' + id);
+  document.body.style.overflow = 'hidden';
+  renderWorkspace(true);
+}
+function closeWorkspace(fromHash){
+  ST.open = null; WS.frame = null; WS.ready = false;
+  $('#layer').replaceChildren(); document.body.style.overflow = '';
+  if (!fromHash && location.hash) history.pushState(null, '', location.pathname + location.search);
+  render();
+}
+const WS = { frame:null, ready:false, busy:'', note:'' };
+
+function renderWorkspace(fresh){
+  const p = ST.open && findPost(ST.open.id); if (!p) return closeWorkspace();
+  const a = account(), m = findMonth(p), st = shown(p);
+  const posts = m.data.posts.slice().sort((x, y) => x.iso < y.iso ? -1 : 1), at = posts.indexOf(p);
+  const field = (label, node, hint) => el('div', { class:'field' }, el('label', {}, label), node, hint ? el('p', { class:'hint' }, hint) : null);
+  const edit = fn => { fn(); touch(p); renderHeadOnly(); };
+  const text = (key, ph) => el('input', { type:'text', value: p[key] || '', placeholder: ph || '', oninput: e => edit(() => { p[key] = e.target.value; }) });
+  const area = (key, rows, ph) => el('textarea', { rows, value: p[key] || '', placeholder: ph || '', oninput: e => edit(() => { p[key] = e.target.value; }) });
+
+  // review
+  const decide = el('div', { class:'decide' },
+    el('button', { class:'btn ok', onclick: () => { setStatus(p, 'approved'); renderWorkspace(); render(); } }, icon('check'), p.status === 'approved' ? 'Approved' : 'Approve'),
+    el('button', { class:'btn warn', onclick: () => askNote(p, 'revision') }, 'Needs revision'),
+    el('button', { class:'btn no', onclick: () => askNote(p, 'rejected') }, 'Reject'));
+  const back = p.status !== 'review' ? el('button', { class:'btn link', onclick: () => { setStatus(p, 'review'); renderWorkspace(); render(); } }, 'Move back to Needs review') : null;
+  const noteBox = el('textarea', { rows:2, placeholder:'Feedback or creative direction for this post' });
+  const thread = (p.feedback || []).slice().reverse().filter(f => f.note).slice(0, 12);
+  const clientNotes = (p.clientComments || []).filter(c => c.note).slice(-6).reverse();
+
+  // content
+  const cats = categories();
+  const catSel = cats.length
+    ? el('select', { onchange: e => edit(() => { p.bucket = e.target.value; }) }, ...cats.map(k => el('option', { value: k.label, selected: catOf(p.bucket) === k }, k.label)),
+        p.bucket && !catOf(p.bucket) ? el('option', { value: p.bucket, selected: true }, p.bucket) : null)
+    : text('bucket', 'Category');
+  const fmtSel = el('select', { onchange: e => { p.format = e.target.value; if (p.format === 'carousel' && !p.slides.length) p.slides = [{ title: p.hook || p.title || '', text:'' }, { title:'', text:'' }, { title:'', text:'' }]; touch(p); renderWorkspace(); render(); } },
+    ...a.formats.concat(a.formats.includes(p.format) ? [] : [p.format]).map(f => el('option', { value: f, selected: p.format === f }, FORMAT_LABEL[f] || f)));
+  const date = el('input', { type:'date', value: p.iso, onchange: e => moveDate(p, e.target.value, e.target) });
+  const plats = a.platforms.length ? el('div', { class:'checks' }, ...a.platforms.map(pl => el('label', {}, el('input', { type:'checkbox', checked: p.platforms.includes(pl),
+    onchange: e => edit(() => { p.platforms = e.target.checked ? p.platforms.concat([pl]) : p.platforms.filter(x => x !== pl); }) }), pl))) : null;
+  const monthEvs = eventsIn(m.key);
+  const evInput = el('input', { type:'text', value: p.event || '', placeholder:'None', list:'evlist', oninput: e => edit(() => { p.event = e.target.value; }) });
+  const evList = el('datalist', { id:'evlist' }, ...monthEvs.map(e => el('option', { value: e.title })));
+
+  const slides = p.format === 'carousel' ? el('div', { class:'slides' }, ...p.slides.map((s, i) => el('div', { class:'slide' },
+      el('span', { class:'k' }, String(i + 1)),
+      el('div', { class:'f' },
+        el('input', { type:'text', value: s.title, placeholder:'Words on this slide', oninput: e => edit(() => { s.title = e.target.value; }) }),
+        el('textarea', { rows:2, value: s.text, placeholder:'Supporting line or notes', oninput: e => edit(() => { s.text = e.target.value; }) })),
+      el('div', { class:'ops' },
+        el('button', { title:'Move up', disabled: i === 0, onclick: () => { moveSlide(p, i, -1); } }, icon('up')),
+        el('button', { title:'Move down', disabled: i === p.slides.length - 1, onclick: () => { moveSlide(p, i, 1); } }, icon('down')),
+        el('button', { title:'Remove slide', onclick: () => { p.slides.splice(i, 1); if (p.slideGraphics) p.slideGraphics.splice(i, 1); touch(p); renderWorkspace(); } }, icon('trash'))))),
+    el('button', { class:'btn sm', onclick: () => { p.slides.push({ title:'', text:'' }); touch(p); renderWorkspace(); } }, icon('plus'), 'Add a slide')) : null;
+
+  const noHead = el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, el('input', { type:'checkbox', checked: !!p.noHead,
+    onchange: e => { p.noHead = e.target.checked; touch(p); renderWorkspace(); } }), 'No headline on the graphic (photo only)');
+  const regenHow = el('input', { type:'text', placeholder:'Optional: what to change (e.g. warmer, mention the open house)' });
+  const regen = el('button', { class:'btn sm', disabled: !(ST.ping && ST.ping.ai), onclick: () => regenerate(p, regenHow.value.trim(), regen) }, icon('redo'), 'Regenerate this post');
+
+  const left = el('div', { class:'ws-l' },
+    el('div', { class:'ws-sec' }, el('h3', {}, 'Review', el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)), decide, back,
+      el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); touch(p); renderWorkspace(); } }, 'Add note'))),
+      thread.length || clientNotes.length ? el('div', { class:'notes' },
+        ...clientNotes.map(c => el('div', { class:'cmt' }, el('small', {}, 'Client' + (c.name ? ', ' + c.name : '') + ' · ' + when(c.at)), c.note)),
+        ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
+      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
+    el('div', { class:'ws-sec' }, el('h3', {}, 'Content'),
+      field('Title / topic', text('title', 'What this post is about, in a few words')),
+      el('div', { class:'two' }, field('Date', date), field('Category', catSel)),
+      el('div', { class:'two' }, field('Format', fmtSel), field('Event or holiday', el('div', {}, evInput, evList))),
+      plats ? field('Platforms', plats) : null,
+      field('Description', area('description', 3, 'What the post is about and why it matters')),
+      field('Caption', area('post', 9, 'The full caption')),
+      slides ? field('Carousel slides', slides, 'Approve the slide outline with the post. Each slide becomes one graphic.') : null),
+    el('div', { class:'ws-sec' }, el('h3', {}, 'Graphic direction'),
+      field('Headline on the graphic', el('div', {}, el('input', { type:'text', value: p.hook || '', disabled: !!p.noHead, placeholder:'3 to 10 words', oninput: e => edit(() => { p.hook = e.target.value; }) }), noHead)),
+      field('Creative direction', area('notes', 3, 'What the graphic should show and feel like')),
+      field('Image instructions', area('photoIdea', 2, 'e.g. a child working on math at a desk'), 'Steers which photo from the library is chosen.'),
+      el('p', { class:'hint' }, 'Brand: ' + (client().full || client().name) + '’s colors, fonts, logo and borders come from its studio.')),
+    el('div', { class:'ws-sec' }, el('h3', {}, 'AI'),
+      regenHow, el('div', {}, regen),
+      el('p', { class:'hint' }, 'Writes a new version of this post only. The rest of the month stays as it is.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
+    el('div', { class:'ws-sec' }, el('div', {}, el('button', { class:'btn sm no', onclick: () => deletePost(p) }, icon('trash'), 'Delete post'))));
+
+  const head = el('div', { class:'ws-h' },
+    el('button', { class:'btn', onclick: () => closeWorkspace() }, icon('left'), 'Calendar'),
+    el('div', { class:'t' }, el('div', { class:'eyebrow', id:'wsEyebrow' }, longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format)),
+      el('h2', { id:'wsTitle' }, titleOf(p))),
+    el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
+    el('button', { class:'btn icon', title:'Previous post', disabled: at <= 0, onclick: () => openPost(posts[at - 1].id) }, icon('left')),
+    el('button', { class:'btn icon', title:'Next post', disabled: at >= posts.length - 1, onclick: () => openPost(posts[at + 1].id) }, icon('right')));
+
+  // keep the studio (and its unsaved canvas) when only the left side changes: moving an iframe
+  // in the page reloads it, so only the left panel and header are swapped
+  const keepFrame = !fresh && WS.frame && WS.frameFor === p.id && p.status === 'approved' && $('.ws-r');
+  const oldLeft = $('.ws-l'), scroll = oldLeft ? oldLeft.scrollTop : 0;
+  if (keepFrame) {
+    oldLeft.replaceWith(left); $('.ws-h').replaceWith(head);
+    left.scrollTop = scroll; updateGraphicBar(p); return;
+  }
+  $('#layer').replaceChildren(el('div', { class:'ws', role:'dialog', 'aria-modal':'true', 'aria-label':'Post workspace' }, head, el('div', { class:'ws-b' }, left, graphicSide(p))));
+  if (!fresh) $('.ws-l').scrollTop = scroll;
+}
+function renderHeadOnly(){
+  const p = ST.open && findPost(ST.open.id); if (!p) return;
+  const t = $('#wsTitle'); if (t) t.textContent = titleOf(p);
+  const e = $('#wsEyebrow'); if (e) e.textContent = longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format);
+}
+function askNote(p, status){
+  const why = prompt(status === 'rejected' ? 'Why reject it? (optional)' : 'What needs to change?');
+  if (why == null) return;
+  if (status === 'revision' && !why.trim()) { toast('Write what needs to change, so the next version gets it right'); return; }
+  setStatus(p, status, why.trim()); renderWorkspace(); render();
+}
+function moveSlide(p, i, d){
+  const j = i + d; [p.slides[i], p.slides[j]] = [p.slides[j], p.slides[i]];
+  if (p.slideGraphics) [p.slideGraphics[i], p.slideGraphics[j]] = [p.slideGraphics[j], p.slideGraphics[i]];
+  touch(p); renderWorkspace();
+}
+async function moveDate(p, v, input){
+  if (!v || v === p.iso) return;
+  const from = findMonth(p), key = v.slice(0, 7);
+  if (key === from.key) { p.iso = v; touch(p); renderWorkspace(); render(); return; }
+  // to another month: it moves to that month's calendar
+  try {
+    const to = await loadMonth(ST.slug, key);
+    from.data.posts = from.data.posts.filter(x => x !== p); from.deleted.add(p.id); from.needsSave = true;
+    p.iso = v; to.data.posts.push(p); touch(p);
+    ST.y = Number(key.slice(0, 4)); ST.m = Number(key.slice(5)) - 1;
+    go(); renderWorkspace(); toast('Moved to ' + longDay(v));
+  } catch (err) { input.value = p.iso; toast('Couldn’t move it: ' + err.message); }
+}
+function deletePost(p){
+  if (!confirm('Delete this post' + (p.title ? ' (“' + p.title + '”)' : '') + '? Its graphic is removed from the calendar too.')) return;
+  const m = findMonth(p); m.data.posts = m.data.posts.filter(x => x !== p); m.deleted.add(p.id); touch(); closeWorkspace();
+}
+async function regenerate(p, how, btn){
+  if (p.status === 'approved' && !confirm('This post is approved. Write a new version and send it back to Needs review?')) return;
+  btn.disabled = true; btn.lastChild.textContent = 'Writing…';
+  try {
+    const c = client(), a = account(), m = findMonth(p);
+    const examples = await pastExamples(m.key);
+    const j = await api('ai.regen', { client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
+      strategy: a.strategy, examples, instruction: how,
+      post: { iso: p.iso, title: p.title, description: p.description, bucket: p.bucket, format: p.format, hook: p.hook, post: p.post, feedback: p.feedback.filter(f => f.note) },
+      others: m.data.posts.filter(x => x !== p).map(x => ({ iso: x.iso, bucket: x.bucket, title: x.title, hook: x.hook })) });
+    const x = (j.posts || [])[0]; if (!x) throw new Error('Nothing came back');
+    p.previous = (p.previous || []).concat([{ title: p.title, post: p.post, at: new Date().toISOString() }]).slice(-5);
+    Object.assign(p, { title: x.title, description: x.description, bucket: x.bucket, format: a.formats.includes(x.format) ? x.format : p.format, platforms: x.platforms && x.platforms.length ? x.platforms : p.platforms,
+      event: x.event, hook: p.noHead ? '' : x.hook, post: x.post, slides: x.format === 'carousel' ? x.slides : [], notes: x.notes, photoIdea: x.photoIdea, status: 'review', approved: false });
+    p.feedback.push({ note: 'Regenerated' + (how ? ': ' + how : ''), name: reviewer(), at: new Date().toISOString(), decision:'review' });
+    touch(p); renderWorkspace(true); render(); toast('New version written. Review it before approving.');
+  } catch (err) { toast('Couldn’t regenerate: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Regenerate this post'; }
+}
+
+// ---------- 3. graphics: only for approved posts ----------
+function graphicSide(p){
+  WS.frame = null; WS.ready = false; WS.frameFor = null;
+  const wrap = el('div', { class:'ws-r' });
+  if (p.status !== 'approved') {
+    const cover = coverOf(p);
+    wrap.append(el('div', { class:'frame' }, el('div', { class:'lock' }, el('div', { class:'lockcard' },
+      el('div', { class:'eyebrow' }, icon('lock'), 'Graphic'),
+      el('h3', {}, cover ? 'Graphic on hold' : 'Graphics come after approval'),
+      el('p', {}, cover ? 'This post has a graphic, but its content is ' + STATUS[p.status].label.toLowerCase() + '. Approve it again to edit or regenerate the graphic.'
+        : 'Approve the post’s content first. That way no time goes into graphics for posts that change or get rejected.'),
+      cover ? el('img', { src: cover, alt:'', style:'width:200px;border-radius:10px;display:block;margin-bottom:12px' }) : null,
+      el('button', { class:'btn ok', onclick: () => { setStatus(p, 'approved'); renderWorkspace(true); render(); } }, icon('check'), 'Approve content'),
+      el('div', { class:'concept' }, el('div', { class:'lbl' }, 'The concept'),
+        el('div', { class:'hd' }, p.noHead ? 'Photo only, no headline' : (p.hook || p.title || 'No headline yet')),
+        p.format === 'carousel' && p.slides.length ? el('ol', { style:'margin:0;padding-left:18px' }, ...p.slides.map(s => el('li', {}, el('b', {}, s.title || 'Untitled slide'), s.text ? ' ' + s.text : ''))) : null,
+        p.notes ? el('p', { class:'hint' }, 'Direction: ' + p.notes) : null,
+        el('div', { class:'cap' }, p.post || ''))))));
+    return wrap;
+  }
+  const bar = el('div', { class:'gbar', id:'gbar' });
+  const strip = p.format === 'carousel' ? el('div', { class:'strip', id:'strip' }) : null;
+  const frame = el('div', { class:'frame' }, el('div', { class:'loading', id:'frameLoading' }, 'Opening the ' + (client().name) + ' studio…'));
+  const ifr = el('iframe', { src: '/' + ST.slug + '/?embed=1', title: client().name + ' graphic studio' });
+  frame.append(ifr);
+  WS.frame = ifr; WS.frameFor = p.id; WS.busy = 'open';
+  wrap.append(bar); if (strip) wrap.append(strip); wrap.append(frame);
+  setTimeout(() => updateGraphicBar(p), 0);
+  return wrap;
+}
+const slideOn = p => p.format === 'carousel' ? Math.min(ST.open.slide || 0, Math.max(0, p.slides.length - 1)) : null;
+function updateGraphicBar(p){
+  const bar = $('#gbar'); if (!bar) return;
+  const can = WS.ready && WS.canGenerate, sl = slideOn(p);
+  const has = p.format === 'carousel' ? (p.slideGraphics || []).some(g => g && g.graphic) : !!(p.graphic && p.graphic.id);
+  const status = WS.busy ? { open:'Opening the studio…', generate:'Building…', save:'Saving…' }[WS.busy] || 'Working…'
+    : p.graphicError ? 'Last try failed: ' + p.graphicError : WS.note || (has ? 'Saved graphic loaded. Edit it, then save.' : 'Generate a graphic, or design one in the studio below.');
+  bar.replaceChildren(...[
+    el('button', { class:'btn gfx sm', disabled: !can || !!WS.busy, title: can ? '' : 'This studio can’t build graphics on its own yet', onclick: () => studioDo('generate') },
+      icon('sparkle'), p.graphicError ? 'Retry' : has ? (p.format === 'carousel' ? 'Regenerate carousel' : 'Regenerate options') : (p.format === 'carousel' ? 'Generate carousel' : 'Generate graphic')),
+    el('button', { class:'btn primary sm', disabled: !WS.ready || !!WS.busy, onclick: () => studioDo('save') }, icon('check'), p.format === 'carousel' ? 'Save slide ' + (sl + 1) : 'Save graphic to post'),
+    has ? el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Put the saved graphic back on the canvas', onclick: () => studioDo('open') }, 'Reset to saved') : null,
+    el('span', { class:'grow' }, status)].filter(Boolean));
+  const strip = $('#strip');
+  if (strip) strip.replaceChildren(...p.slides.map((s, i) => { const g = (p.slideGraphics || [])[i];
+    return el('button', { 'aria-pressed': String(i === sl), title: s.title || 'Slide ' + (i + 1), onclick: () => { ST.open.slide = i; updateGraphicBar(p); studioDo('open'); } },
+      el('span', { class:'sq' }, g && g.graphic ? el('img', { src: g.graphic.url, alt:'' }) : String(i + 1)), 'Slide ' + (i + 1)); }));
+}
+function studioDo(type){
+  const p = ST.open && findPost(ST.open.id); if (!p || !WS.frame || !WS.ready) return;
+  if (p.status !== 'approved') { toast('Approve the post first'); return; }
+  WS.busy = type; WS.note = ''; updateGraphicBar(p);
+  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), slide: slideOn(p) }, location.origin);
+}
+function attachSaved(msg){
+  const p = findPost(msg.postId); if (!p) return;
+  if (msg.slide != null) {
+    p.slideGraphics = p.slideGraphics || [];
+    p.slideGraphics[msg.slide] = { graphic: msg.graphic, design: msg.design };
+    if (msg.slide === 0) { p.graphic = msg.graphic; p.design = msg.design; }
+  } else { p.graphic = msg.graphic; p.design = msg.design; }
+  delete p.graphicError;
+  touch(p);
+}
+function onStudioMessage(e){
+  if (e.origin !== location.origin || !e.data || e.data.from !== 'studio') return;
+  const msg = e.data;
+  if (BATCH.frame && e.source === BATCH.frame.contentWindow) return onBatchMessage(msg);
+  if (!WS.frame || e.source !== WS.frame.contentWindow) return;
+  const p = ST.open && findPost(ST.open.id); if (!p) return;
+  if (msg.type === 'ready') {
+    WS.ready = true; WS.canGenerate = msg.canGenerate; const l = $('#frameLoading'); if (l) l.remove();
+    studioDo('open');
+    return;
+  }
+  if (msg.type === 'opened') { WS.busy = ''; WS.note = msg.how === 'design' ? 'Saved graphic loaded. Edit it, then save.' : 'Headline placed. Generate a graphic or design it here, then save.'; }
+  if (msg.type === 'saved') { attachSaved(msg); if (msg.manual) { WS.busy = ''; WS.note = 'Saved to ' + shortDay(p.iso) + (msg.slide != null ? ', slide ' + (msg.slide + 1) : '') + '.'; toast('Graphic saved to the post'); render(); } }
+  if (msg.type === 'options') { WS.busy = ''; WS.note = msg.carousel ? msg.count + ' slides built and saved. Click a slide to adjust it, then save that slide.' : msg.count + ' options built. Pick one under Options on the right, adjust it, then Save graphic to post.'; render(); }
+  if (msg.type === 'error') { WS.busy = ''; if (msg.request === 'generate') { p.graphicError = msg.error; touch(p); } toast(msg.error); }
+  updateGraphicBar(p);
+}
+
+// Batch: every approved post in the month that needs a graphic, built and saved one after another
+const BATCH = { frame:null, rows:{}, dlg:null, running:false, done:0, failed:0 };
+function openGraphics(){
+  const m = cur(); if (!m) return;
+  const posts = m.data.posts.slice().sort((a, b) => a.iso < b.iso ? -1 : 1);
+  const approved = posts.filter(p => p.status === 'approved');
+  const todo = approved.filter(p => !hasGraphic(p));
+  const redoable = approved.filter(p => hasGraphic(p));
+  const skipped = posts.filter(p => p.status !== 'approved');
+  const redo = el('input', { type:'checkbox', onchange: () => listRows() });
+  const listBox = el('div', { class:'prog' });
+  const listRows = () => {
+    const set = todo.concat(redo.checked ? redoable : []);
+    BATCH.rows = {};
+    listBox.replaceChildren(...(set.length ? set.map(p => { const st = el('span', { class:'st wait' }, 'Waiting'); BATCH.rows[p.id] = st;
+      return el('div', { class:'r' }, el('span', { class:'pill s-' + shown(p) }, FORMAT_LABEL[p.format] || p.format), el('b', {}, shortDay(p.iso) + ': ' + titleOf(p)), st); })
+      : [el('p', { class:'hint' }, 'Every approved post already has its graphic.')]));
+    go.disabled = !set.length;
+    return set;
+  };
+  const go = el('button', { class:'btn gfx' }, icon('image'), 'Generate graphics');
+  const msg = el('span', { class:'grow' });
+  BATCH.dlg = dialog('Generate graphics for ' + MONTHS[ST.m], 'Built from each approved post: its topic, caption, description, category, format, creative direction and the client’s brand.', [
+    listBox,
+    redoable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, redo, 'Also regenerate the ' + redoable.length + ' that already have graphics') : null,
+    skipped.length ? el('div', { class:'box' }, el('h4', {}, skipped.length + ' post' + (skipped.length === 1 ? ' isn’t' : 's aren’t') + ' included'),
+      el('p', { class:'hint' }, 'Only approved posts get graphics. ' + ['draft','review','revision','rejected'].map(s => { const k = skipped.filter(p => p.status === s).length; return k ? k + ' ' + STATUS[s].label.toLowerCase() : null; }).filter(Boolean).join(', ') + '.')) : null],
+    [msg, go], 'wide');
+  listRows();
+  go.onclick = () => {
+    const set = todo.concat(redo.checked ? redoable : []);
+    if (!set.length) return;
+    go.disabled = true; BATCH.dlg.busy = true; BATCH.running = true; BATCH.done = 0; BATCH.failed = 0; BATCH.total = set.length; BATCH.msg = msg; BATCH.go = go;
+    msg.textContent = 'Opening the studio…';
+    if (BATCH.frame) BATCH.frame.remove();
+    BATCH.frame = el('iframe', { class:'batchframe', src: '/' + ST.slug + '/?embed=1', title:'Graphic builder', 'aria-hidden':'true' });
+    BATCH.set = set.map(p => clone(p));
+    document.body.append(BATCH.frame);
+  };
+}
+function onBatchMessage(msg){
+  const row = id => BATCH.rows[id];
+  if (msg.type === 'ready') {
+    if (!msg.canGenerate) { BATCH.msg.textContent = 'This client’s studio can’t build graphics on its own yet. Open each post to design it by hand.'; finishBatch(); return; }
+    BATCH.msg.textContent = 'Building…';
+    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set }, location.origin);
+  }
+  if (msg.type === 'progress') { const r = row(msg.postId); if (r) { r.className = 'st'; r.textContent = 'Building…'; } BATCH.msg.textContent = 'Post ' + (msg.index + 1) + ' of ' + msg.total; }
+  if (msg.type === 'saved') {
+    attachSaved(msg);
+    const p = findPost(msg.postId), r = row(msg.postId);
+    if (p && r && hasGraphic(p)) { r.className = 'st ok'; r.textContent = 'Done'; BATCH.done++; render(); }
+    else if (r && msg.slide != null) r.textContent = 'Slide ' + (msg.slide + 1) + ' saved';
+  }
+  if (msg.type === 'failed') {
+    const p = findPost(msg.postId); if (p) { p.graphicError = msg.error; touch(p); }
+    const r = row(msg.postId); if (r) { r.className = 'st no'; r.textContent = 'Failed: ' + msg.error; }
+    BATCH.failed++;
+  }
+  if (msg.type === 'error') { BATCH.msg.textContent = msg.error; finishBatch(); }
+  if (msg.type === 'batchDone') {
+    BATCH.msg.textContent = BATCH.done + ' done' + (BATCH.failed ? ', ' + BATCH.failed + ' failed. Open a failed post to retry it.' : '. Graphics are on the calendar.');
+    finishBatch(); render();
+  }
+}
+function finishBatch(){
+  BATCH.running = false; if (BATCH.dlg) BATCH.dlg.busy = false;
+  if (BATCH.go) { BATCH.go.disabled = false; BATCH.go.lastChild.textContent = 'Run again'; }
+  setTimeout(() => { if (!BATCH.running && BATCH.frame) { BATCH.frame.remove(); BATCH.frame = null; } }, 1000);
+}
+
+// ---------- dialogs ----------
+function dialog(title, sub, body, actions, size){
+  const ctl = { busy:false, close: () => { scrim.remove(); document.removeEventListener('keydown', onKey); } };
+  const onKey = e => { if (e.key === 'Escape' && !ctl.busy) ctl.close(); };
+  const scrim = el('div', { class:'scrim', onclick: e => { if (e.target === scrim && !ctl.busy) ctl.close(); } },
+    el('div', { class:'dlg' + (size ? ' ' + size : ''), role:'dialog', 'aria-modal':'true', 'aria-label': title },
+      el('div', { class:'dlg-h' }, el('div', {}, el('h2', {}, title), sub ? el('p', {}, sub) : null),
+        el('button', { class:'x', 'aria-label':'Close', onclick: () => { if (!ctl.busy) ctl.close(); } }, icon('x'))),
+      el('div', { class:'dlg-b' }, ...body),
+      el('div', { class:'dlg-f' }, ...actions)));
+  document.addEventListener('keydown', onKey);
+  $('#layer').append(scrim);
+  return ctl;
+}
+
+// ---------- the event calendar (any account; Spring Forth's school calendar first) ----------
+function openEvents(){
+  const c = client(); let list = clone(events());
+  const tbody = el('tbody');
+  const kinds = ['event','holiday','closure','deadline','other'];
+  const draw = () => {
+    list.sort((a, b) => a.date < b.date ? -1 : 1);
+    tbody.replaceChildren(...(list.length ? list.map((e, i) => el('tr', {},
+      el('td', {}, el('input', { type:'date', value: e.date, onchange: ev => { e.date = ev.target.value; } })),
+      el('td', {}, el('input', { type:'date', value: e.end || '', onchange: ev => { e.end = ev.target.value; } })),
+      el('td', {}, el('input', { type:'text', value: e.title, oninput: ev => { e.title = ev.target.value; } })),
+      el('td', {}, el('select', { onchange: ev => { e.kind = ev.target.value; } }, ...kinds.map(k => el('option', { value:k, selected: e.kind === k }, k)))),
+      el('td', {}, el('input', { type:'text', value: e.details || '', oninput: ev => { e.details = ev.target.value; } })),
+      el('td', {}, el('button', { class:'btn icon sm ghost', title:'Remove', onclick: () => { list.splice(i, 1); draw(); } }, icon('trash')))))
+      : [el('tr', {}, el('td', { colspan:6, class:'hint', style:'padding:16px 6px' }, 'No events yet. Import the school calendar or add events one at a time.'))]));
+  };
+  const file = el('input', { type:'file', accept:'.pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.ics,text/plain,text/csv,text/calendar,application/pdf,image/*', hidden:true });
+  const paste = el('textarea', { rows:3, placeholder:'Or paste the calendar text here (one event per line works best)' });
+  const msg = el('span', { class:'grow' });
+  const importBtn = el('button', { class:'btn sm', onclick: () => file.click() }, 'Upload a calendar file');
+  const pasteBtn = el('button', { class:'btn sm', onclick: () => importEvents({ text: paste.value.trim() }) }, 'Read pasted text');
+  async function importEvents(src){
+    try {
+      let found = [];
+      if (src.file && /\.ics$/i.test(src.file.name)) found = parseIcs(await src.file.text());
+      else if (src.file && /\.csv$/i.test(src.file.name)) found = parseCsvEvents(await src.file.text());
+      else {
+        if (!(ST.ping && ST.ping.ai)) throw new Error('Reading PDFs, images and pasted text needs AI, which isn’t set up. Use a .ics or .csv file.');
+        msg.textContent = 'Reading the calendar…'; importBtn.disabled = pasteBtn.disabled = true;
+        const body = { client: c.name, year: ST.y };
+        if (src.file) { body.name = src.file.name; body.mime = /pdf$/i.test(src.file.name) ? 'application/pdf' : src.file.type || 'text/plain';
+          if (/^(application\/pdf|image\/)/.test(body.mime)) body.data = await toB64(src.file); else body.text = await src.file.text(); }
+        else { if (!src.text) throw new Error('Paste some calendar text first'); body.text = src.text; }
+        found = (await api('ai.events', body)).events || [];
+      }
+      const fresh = found.filter(f => f.date && f.title && !list.some(e => e.date === f.date && e.title.toLowerCase() === f.title.toLowerCase()));
+      fresh.forEach(f => list.push({ date: f.date, end: f.end || '', title: f.title, details: f.details || '', kind: f.kind || 'event', id: newId() }));
+      draw(); msg.textContent = fresh.length ? fresh.length + ' events added below. Check them, then Save.' : 'No new events found.';
+    } catch (err) { msg.textContent = err.message; }
+    finally { importBtn.disabled = pasteBtn.disabled = false; file.value = ''; }
+  }
+  file.onchange = () => { if (file.files[0]) importEvents({ file: file.files[0] }); };
+  const save = el('button', { class:'btn primary' }, 'Save events');
+  const dlg = dialog('Event calendar: ' + (c.full || c.name), 'Planning uses these alongside the account’s strategy. Only events listed here are ever mentioned in posts.', [
+    el('div', { style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, importBtn, file,
+      el('button', { class:'btn sm', onclick: () => { list.push({ id: newId(), date: curKey() + '-01', end:'', title:'', details:'', kind:'event' }); draw(); } }, icon('plus'), 'Add an event'),
+      el('span', { class:'hint' }, 'PDF, image, text, .csv or .ics. Imported events are added for you to check before saving.')),
+    el('div', { style:'display:flex;flex-direction:column;gap:6px' }, paste, el('div', {}, pasteBtn)),
+    el('div', { style:'overflow:auto' }, el('table', { class:'evs' }, el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Ends'), el('th', {}, 'Event'), el('th', {}, 'Kind'), el('th', {}, 'Details'), el('th', {}, ''))), tbody))],
+    [msg, save], 'wide');
+  draw();
+  save.onclick = async () => {
+    const clean = list.filter(e => e.date && e.title.trim()).map(e => ({ id: e.id || newId(), date: e.date, end: e.end || '', title: e.title.trim(), details: (e.details || '').trim(), kind: e.kind || 'event' }));
+    save.disabled = true;
+    try { await api('settings.save', { client: c.name, key:'events', data: clean }); ST.settings[c.slug].events = clean; dlg.close(); render(); toast(clean.length + ' events saved'); }
+    catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; save.disabled = false; }
+  };
+}
+function toB64(file){ return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(file); }); }
+function parseIcs(text){
+  const out = [], lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+  let ev = null;
+  const day = v => { const m = String(v).match(/(\d{4})(\d{2})(\d{2})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : ''; };
+  for (const l of lines) {
+    if (l === 'BEGIN:VEVENT') ev = {};
+    else if (l === 'END:VEVENT') { if (ev && ev.date && ev.title) out.push(ev); ev = null; }
+    else if (ev) {
+      const [k, ...rest] = l.split(':'); const v = rest.join(':').replace(/\\,/g, ',').replace(/\\n/g, ' ').trim();
+      if (/^SUMMARY/.test(k)) ev.title = v;
+      else if (/^DTSTART/.test(k)) ev.date = day(v);
+      else if (/^DTEND/.test(k)) { const d = day(v); if (/VALUE=DATE/.test(k) && d) { const x = dateOf(d); x.setDate(x.getDate() - 1); ev.end = isoOf(x); } else ev.end = d; }
+      else if (/^DESCRIPTION/.test(k)) ev.details = v.slice(0, 300);
+    }
+  }
+  return out.map(e => Object.assign(e, { end: e.end && e.end !== e.date ? e.end : '', kind: /no school|closed|day off|(winter|spring|fall|summer|thanksgiving|christmas|holiday|mid-?winter) break/i.test(e.title) ? 'closure' : 'event' }));
+}
+function parseCsvEvents(text){
+  const rows = text.split(/\r?\n/).map(r => r.split(',').map(c => c.replace(/^"|"$/g, '').trim())).filter(r => r.length >= 2);
+  const toIso = s => { let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return s; m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (!m) return ''; const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return y + '-' + pad(m[1]) + '-' + pad(m[2]); };
+  return rows.map(r => ({ date: toIso(r[0]), title: r[1], details: r.slice(2).join(', '), kind: /no school|closed|day off|(winter|spring|fall|summer|thanksgiving|christmas|holiday|mid-?winter) break/i.test(r[1]) ? 'closure' : 'event' })).filter(e => e.date && e.title);
+}
+
+// ---------- account settings ----------
+function openSettings(){
+  const c = client(), a = account();
+  const allFormats = Object.keys(FORMAT_LABEL);
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => el('label', {}, el('input', { type:'checkbox', value:d, checked: a.postDays.includes(d) }), d));
+  const formats = allFormats.map(f => el('label', {}, el('input', { type:'checkbox', value:f, checked: a.formats.includes(f) }), FORMAT_LABEL[f]));
+  const platforms = el('input', { type:'text', value: a.platforms.join(', '), placeholder:'e.g. Facebook, Instagram' });
+  const strategy = el('textarea', { rows:6, value: a.strategy, placeholder:'Posting rhythm, goals, topics to lean into or avoid, recurring programs, anything the writer should know' });
+  const guideRow = el('div', { class:'hint' }, 'Checking…');
+  const guideFile = el('input', { type:'file', accept:'.pdf,.txt,.md,application/pdf,text/plain', hidden:true });
+  const showGuide = async () => {
+    let g = null; try { g = (await api('guide.get', { client: c.name })).guide; } catch {}
+    guideRow.replaceChildren(g ? el('a', { href: g.url, target:'_blank', rel:'noopener', class:'btn link' }, g.name) : el('span', {}, 'None yet. Planning follows recent posts for the voice. '),
+      ' ', el('button', { class:'btn sm', onclick: () => guideFile.click() }, g ? 'Replace' : 'Upload (PDF or text)'), guideFile);
+  };
+  guideFile.onchange = async () => {
+    const f = guideFile.files[0]; if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { toast('That file is too big (20 MB max)'); return; }
+    const mime = /pdf$/i.test(f.name) || f.type === 'application/pdf' ? 'application/pdf' : 'text/plain';
+    try { await api('guide.save', { client: c.name, name: f.name, mime, data: await toB64(f) }); toast('Messaging guide saved'); showGuide(); }
+    catch (err) { toast('Couldn’t save the guide: ' + err.message); }
+  };
+  showGuide();
+  const save = el('button', { class:'btn primary' }, 'Save settings');
+  const msg = el('span', { class:'grow' });
+  const dlg = dialog('Account settings: ' + (c.full || c.name), 'How this account’s calendar is planned. Categories come from its studio and stay as they are.', [
+    el('div', { class:'field' }, el('label', {}, 'Categories'), el('div', { class:'checks' }, ...(categories().length ? categories().map(k => el('span', { class:'chip', style:'--catText:' + k.color }, k.label)) : [el('span', { class:'hint' }, 'None set in this studio yet')]))),
+    el('div', { class:'field' }, el('label', {}, 'Posting days'), el('div', { class:'checks' }, ...days)),
+    el('div', { class:'field' }, el('label', {}, 'Post formats'), el('div', { class:'checks' }, ...formats), el('p', { class:'hint' }, 'Only these are proposed when the calendar is generated.')),
+    el('div', { class:'field' }, el('label', {}, 'Platforms'), platforms),
+    el('div', { class:'field' }, el('label', {}, 'Content strategy'), strategy),
+    el('div', { class:'field' }, el('label', {}, 'Messaging guide'), guideRow)],
+    [msg, save]);
+  save.onclick = async () => {
+    const data = { postDays: days.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value),
+      formats: formats.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value),
+      platforms: platforms.value.split(',').map(s => s.trim()).filter(Boolean), strategy: strategy.value.trim() };
+    if (!data.formats.length) { msg.textContent = 'Pick at least one format.'; return; }
+    if (!data.postDays.length) { msg.textContent = 'Pick at least one posting day.'; return; }
+    save.disabled = true;
+    try { await api('settings.save', { client: c.name, key:'account', data }); ST.settings[c.slug].account = data; dlg.close(); render(); toast('Settings saved'); }
+    catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; save.disabled = false; }
+  };
+}
+
+boot();
+</script>
+</body>
+</html>

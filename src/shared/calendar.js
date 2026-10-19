@@ -24,6 +24,7 @@ const CAL = { months:[], cur:null, view:null, state:'idle', note:'', probing:fal
 // time. A client with no calendar block simply doesn't get the panel.
 function calCfg(){
   if (typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT) return null;     // a client editing one graphic gets no calendar
+  if (typeof EMBED !== 'undefined' && EMBED) return null;                 // inside the dashboard, the dashboard is the calendar
   const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug);
   return (c && c.calendar) || null;
 }

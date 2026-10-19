@@ -18,21 +18,25 @@ async function storeInit(){
   return STORE.ready;
 }
 
+// Posts carry more than the studio edits (title, description, format, slides, status, feedback…,
+// set in the calendar dashboard); every field is kept as it is, so a save from here loses nothing.
 function postFromStore(x){
   const [y, mo, d] = x.iso.split('-').map(Number);
   const date = new Date(y, mo-1, d);
-  return { id: x.id || ('p' + Math.random().toString(36).slice(2, 9)), date, iso: x.iso, week: null, day: DAY_FULL[date.getDay()],
+  return { ...x, id: x.id || ('p' + Math.random().toString(36).slice(2, 9)), date, iso: x.iso, week: null, day: DAY_FULL[date.getDay()],
            bucket: x.bucket || '', hook: x.noHead ? '' : (x.hook || ''), noHead: !!x.noHead, post: x.post || '',
            photoIdea: x.photoIdea || '', approved: !!x.approved, graphic: x.graphic || null, design: x.design || null,
            client: x.client || null, clientComments: x.clientComments || [] };
 }
 function monthFromStore(data){
   const [y, mo] = data.month.split('-').map(Number), m = mo - 1;
-  return { y, m, key: monthKey(y, m), label: MONTHS[m] + ' ' + y, tab: 'generator calendar', source:'app',
+  const { month: _m, rev: _r, updatedAt: _u, approved: _a, clientApproved: _c, posts: _p, ...extra } = data;
+  return { y, m, key: monthKey(y, m), label: MONTHS[m] + ' ' + y, tab: 'generator calendar', source:'app', extra,
            rev: data.rev || 0, approved: !!data.approved, clientApproved: data.clientApproved || null, posts: (data.posts || []).map(postFromStore).sort((a,b) => a.date - b.date) };
 }
 function storeFromMonth(month){
-  return { approved: !!month.approved, clientApproved: month.clientApproved || null, posts: month.posts.map(p => ({ id:p.id, iso:p.iso, bucket:p.bucket, hook:p.hook, noHead:!!p.noHead,
+  const keep = p => { const { date, day, week, ...rest } = p; return rest; };
+  return { ...(month.extra || {}), approved: !!month.approved, clientApproved: month.clientApproved || null, posts: month.posts.map(p => ({ ...keep(p), id:p.id, iso:p.iso, bucket:p.bucket, hook:p.hook, noHead:!!p.noHead,
            post:p.post, photoIdea:p.photoIdea || '', approved:!!p.approved, graphic:p.graphic || null, design:p.design || null,
            client:p.client || null, clientComments:p.clientComments || [] })) };
 }
@@ -152,7 +156,7 @@ function calEditor(detail, p, month){
     const [y, mo] = v.split('-').map(Number); if (y !== month.y || mo-1 !== month.m) { toast('Keep the date inside ' + month.label); e.target.value = p.iso; return; }
     edit(()=>{ Object.assign(p, postFromStore(Object.assign({}, p, { iso:v }))); CAL.view = { kind:'day', iso:v }; }); renderCalendar(); }});
   const approved = h('label',{class:'ce-check'}, h('input',{type:'checkbox', checked:p.approved,
-    onchange:e=>edit(()=>{ p.approved = e.target.checked; renderCalendar(); })}), ' Approved');
+    onchange:e=>edit(()=>{ p.approved = e.target.checked; p.status = p.approved ? 'approved' : 'review'; renderCalendar(); })}), ' Approved');
   const graphic = p.graphic
     ? h('div',{class:'ce-graphic'},
         h('img',{src:graphicSrc(p.graphic, 400), alt:'Saved graphic', loading:'lazy'}),
@@ -299,7 +303,7 @@ async function rewritePost(p, month){
       buckets: bucketLabels(), examples, instruction: how,
       post: { iso:p.iso, bucket:p.bucket, hook:p.hook, post:p.post, photoIdea:p.photoIdea } }, false);
     const x = (j.posts || [])[0]; if (!x) throw new Error('nothing came back');
-    Object.assign(p, { bucket:x.bucket, hook: p.noHead ? '' : x.hook, post:x.post, photoIdea:x.photoIdea, approved:false });
+    Object.assign(p, { bucket:x.bucket, hook: p.noHead ? '' : x.hook, post:x.post, photoIdea:x.photoIdea, approved:false, status:'review' });
     touchMonth(month); renderCalendar(); toast('Rewritten. Have a look.');
   } catch (err) { toast('Couldn’t rewrite: ' + err.message); }
 }

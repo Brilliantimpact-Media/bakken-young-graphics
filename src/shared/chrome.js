@@ -98,6 +98,15 @@
     });
   }
 
-  function start(){ if (typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT) { icons(); return; } topBar(); railTabs(); toolbar(); icons(); }
+  // inside the dashboard there's no top bar, so Undo joins the editing tools
+  function embedTools(){
+    const tb = document.querySelector('.toolbar'), undo = document.getElementById('undoBtn');
+    if (tb && undo) { undo.classList.add('icon', 'sm'); undo.title = 'Undo (\u2318Z)'; undo.setAttribute('aria-label', 'Undo'); undo.textContent = ''; tb.prepend(undo); }
+  }
+  function start(){
+    if (typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT) { icons(); return; }
+    if (typeof EMBED !== 'undefined' && EMBED) { railTabs(); toolbar(); icons(); embedTools(); return; }
+    topBar(); railTabs(); toolbar(); icons();
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

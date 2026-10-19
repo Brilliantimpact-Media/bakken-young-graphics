@@ -39,6 +39,10 @@ window.BI_CLIENTS = [
       cols: { week:'B', day:'C', date:'J', bucket:'K', hook:'L', image:'M', post:'N' },
       // the days AI drafting posts on by default (it can be changed when drafting)
       postDays: ['Mon', 'Wed'],
+      // post formats this account uses (Spring Forth: single graphics and carousels only)
+      formats: ['static', 'carousel'],
+      // where its posts go (the calendar sheet's FACEBOOK and INSTAGRAM columns)
+      platforms: ['Facebook', 'Instagram'],
       // phase 2: an Apps Script web app that files the PNG in Drive and writes column M
       driveEndpoint: null
     }

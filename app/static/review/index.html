@@ -139,6 +139,10 @@ textarea{width:100%;min-height:76px;resize:vertical;border:1px solid var(--line)
 .cmt small{display:block;color:var(--muted);font-size:12px}
 .hint{font-size:12px;color:var(--muted);margin:0}
 .x{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;flex:none}
+.slides{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,420px)}
+.slides .sl{all:unset;cursor:pointer;width:56px;aspect-ratio:4/5;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--pend-soft);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.slides .sl:hover{border-color:var(--accent)}
+.slides .sl img{width:100%;height:100%;object-fit:cover;display:block}
 .pn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:min(100%,420px);font-size:13px;color:var(--muted)}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:500}
 .btn[disabled]{opacity:.4;cursor:default}
@@ -291,7 +295,8 @@ function rows(list){
       el('div', {},
         el('div', { class:'when' }, el('b', {}, longDay(p.iso)), p.bucket ? el('span', { class:'chip' }, p.bucket) : null, pill(p),
           (p.thread || []).length ? el('span', { class:'count' }, p.thread.length + ' note' + (p.thread.length === 1 ? '' : 's')) : null),
-        p.hook ? el('div', { class:'hook' }, p.hook) : el('div', { class:'hook muted' }, 'Photo only, no headline on the graphic'),
+        p.title ? el('div', { class:'hook' }, p.title) : p.hook ? el('div', { class:'hook' }, p.hook) : el('div', { class:'hook muted' }, 'Photo only, no headline on the graphic'),
+        p.format === 'carousel' && (p.slides || []).length ? el('div', { class:'count' }, 'Carousel \u00b7 ' + p.slides.length + ' slides') : null,
         el('div', { class:'copy' }, p.post || ''))));
   });
   return el('section', { class:'list' }, ...out);
@@ -331,6 +336,9 @@ function openPost(i, keep){
     el('div', { class:'dlg', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'dlgTitle' },
       el('div', { class:'left' },
         el('div', { class:'stage' }, media(p, true)),
+        p.format === 'carousel' && (p.slides || []).some(sl => sl.graphic) ? el('div', { class:'slides' }, ...p.slides.map((sl, i) => el('button', { class:'sl', title: sl.title || 'Slide ' + (i + 1),
+          onclick: () => { const img = $('.dlg .stage img'); if (img && sl.graphic) img.src = sl.graphic; } },
+          sl.graphic ? el('img', { src: sl.graphic, alt:'Slide ' + (i + 1) }) : el('span', {}, String(i + 1))))) : null,
         p.editable && DATA.slug ? el('a', { class:'go ghost edit-btn', href:'/review/studio/' + DATA.slug + '/?t=' + encodeURIComponent(T) + '&post=' + encodeURIComponent(p.id),
           title:'Change the headline, move things, or zoom the photo' }, '\u270e Edit this graphic') : null,
         el('div', { class:'pn' },
@@ -340,7 +348,7 @@ function openPost(i, keep){
       el('div', { class:'right' },
         el('div', { class:'top' },
           el('div', {}, el('div', { class:'eyebrow' }, longDay(p.iso)),
-            el('h3', { id:'dlgTitle' }, p.hook || 'Photo only, no headline')),
+            el('h3', { id:'dlgTitle' }, p.title || p.hook || 'Photo only, no headline')),
           el('button', { class:'x', onclick:closePost, 'aria-label':'Close' }, '✕')),
         el('div', { class:'chips' }, p.bucket ? el('span', { class:'chip' }, p.bucket) : null, pill(p)),
         el('div', { class:'caption' }, p.post || ''),
