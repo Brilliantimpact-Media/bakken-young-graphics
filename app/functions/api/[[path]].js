@@ -213,7 +213,7 @@ const ACTIONS = {
       '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + TEMPLATE_HINTS[t]).join('\n') +
       '\nBorders: ' + (b.frames || []).join(', ') + ', or none.\n\n' +
       (carousel
-        ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Use a different photo on every slide.'
+        ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.'
         : 'Give three different options, each with a different layout where it makes sense. Headlines: at most 7 words (a note card: at most 5), short enough to read on a phone, true to the hook and caption; you may tighten the hook but never change its meaning or add facts.') +
       ' Pick photos that really show what the post is about, with faces and action where possible; never pick a blurry or dark one. ' +
       (p.noHead ? 'This post has no words on the graphic: use photo or collage layouts with an empty headline. ' : '') +
@@ -222,6 +222,40 @@ const ACTIONS = {
       'You choose layouts, headlines and photos so each graphic supports its approved post at a glance, and looks like the brand’s own posts.' }];
     const out = await callClaude(env, { system, content, schema, maxTokens: 4000, effort: 'low' });
     return { ok: true, options: out.options || [], slides: out.slides || [] };
+  },
+
+  // ---------- QA for finished graphics, before anyone sees them ----------
+  // Claude looks at each rendered graphic and says whether it's ready to post; for one that
+  // isn't, a shorter headline or a rebuild. The studio applies the fix and checks again.
+  'ai.qa': async (env, b) => {
+    const items = (b.items || []).slice(0, 8), p = b.post || {};
+    if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY)
+      return { ok: true, fake: true, results: items.map((it, i) => ({ index: i, pass: i !== 1, score: i !== 1 ? 8 : 4, problems: i !== 1 ? [] : ['Sample: headline crowds the card'], shorterHeadline: i !== 1 ? '' : String(it.headline || '').split(' ').slice(0, 4).join(' '), rebuild: false })) };
+    const content = [];
+    items.forEach((it, i) => {
+      content.push({ type: 'text', text: 'Graphic ' + i + (it.label ? ' (' + it.label + ')' : '') + (it.headline ? ', headline: "' + it.headline + '"' : ', no headline') });
+      content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: it.image } });
+    });
+    content.push({ type: 'text', text:
+      'The post these are for: "' + (p.title || '') + '" (' + (p.bucket || '') + '). Hook: ' + (p.hook || '(none)') + '. Image idea: ' + (p.photoIdea || '') + '.\n\n' +
+      'Check each graphic as a designer would before it goes to the client. It passes only if ALL of these hold:\n' +
+      '- every piece of text is fully visible: nothing cut off by the edge, the borders or the card\n' +
+      '- no text overlaps other text, the logo, the tape on a note card, or a face\n' +
+      '- there is no stray, duplicate or placeholder text that does not belong to this post\n' +
+      '- the headline reads easily at phone size (strong contrast, not crammed, at most about 7 words)\n' +
+      '- the photo, if any, is clear, well lit and fits the post\n' +
+      '- spacing looks balanced and intentional, like a professional brand post\n' +
+      (b.carousel ? 'These are the slides of ONE carousel, in order. They must share one design, and each slide must show a visibly different photo: ' +
+        'if a slide\u2019s photo looks like the same moment or scene as an earlier slide (even a different crop or a near-identical shot), fail it with rebuild: true.\n' : '') +
+      'Score 1 to 10. For one that fails, give either a shorter headline (same meaning, no new facts, no em dashes) when length or ' +
+      'crowding is the problem, or rebuild: true when the layout or photo itself is wrong.' });
+    const schema = { type: 'object', properties: { results: { type: 'array', items: { type: 'object', properties: {
+      index: { type: 'integer' }, pass: { type: 'boolean' }, score: { type: 'integer' }, problems: { type: 'array', items: { type: 'string' } },
+      shorterHeadline: { type: 'string', description: 'empty unless a shorter headline would fix it' }, rebuild: { type: 'boolean' } },
+      required: ['index', 'pass', 'score', 'problems', 'shorterHeadline', 'rebuild'], additionalProperties: false } } }, required: ['results'], additionalProperties: false };
+    const system = [{ type: 'text', text: 'You are a strict design QA reviewer for ' + (b.clientFull || b.client) + '’s social graphics. You only pass graphics a professional designer would post as they are.' }];
+    const out = await callClaude(env, { system, content, schema, maxTokens: 3000, effort: 'low' });
+    return { ok: true, results: out.results || [] };
   },
 
   // kept for older studio pages: the same as regenerating with an instruction

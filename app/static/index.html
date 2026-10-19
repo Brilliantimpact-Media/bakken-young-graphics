@@ -1060,7 +1060,10 @@ function onStudioMessage(e){
   if (msg.type === 'options') {
     WS.busy = '';
     const how = msg.ai ? ' AI art direction picked the layout' + (msg.carousel ? ', headlines and photos.' : (msg.ai > 1 ? 's, headlines and photos.' : ', headline and photo for the first one.')) : msg.aiError ? ' (AI art direction didn\u2019t answer, so these are the studio\u2019s own picks.)' : '';
-    WS.note = (msg.carousel ? msg.count + ' slides built and saved. Click a slide to adjust it, then save that slide.' : msg.count + ' options built. Pick one under Options on the right, adjust it, then Save graphic to post.') + how;
+    const q = msg.qa;
+    const qaText = !q ? '' : !q.checked ? ' QA review didn\u2019t answer, so only the automatic cleanup ran.'
+      : ' QA checked ' + (msg.carousel ? 'every slide' : 'each option') + (q.fixed ? ' and fixed ' + q.fixed : '') + (q.failed ? '; ' + q.failed + ' may still need a touch.' : ', all passed.');
+    WS.note = (msg.carousel ? msg.count + ' slides built and saved. Click a slide to adjust it.' : msg.count + ' option' + (msg.count === 1 ? '' : 's') + ' ready. Pick one under Options on the right; it saves automatically.') + how + qaText;
     render();
   }
   if (msg.type === 'error') { WS.busy = ''; if (msg.request === 'generate') { p.graphicError = msg.error; touch(p); } if (msg.request === 'autosave') WS.note = 'Couldn\u2019t save automatically: ' + msg.error; toast(msg.error); if (WS.onFlushed) WS.onFlushed(); }

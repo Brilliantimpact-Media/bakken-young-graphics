@@ -1928,7 +1928,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       if (STUDIO.applyHeadline) STUDIO.applyHeadline(p.hook);
       else { layout(); const el = byId('headline'); if (el) el.text = p.hook; }
     } else layout();
-    uniqueIds(); currentDraftId = null;
+    tidy(); uniqueIds(); currentDraftId = null;
     renderQuickFields(); syncControls(); renderInspector(); renderResults(); fitCanvas(); render();
     return 'headline';
   }
@@ -1968,12 +1968,102 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     else if (S.bg.kind === 'photo') { IMG.bg = im; IMG.src = Object.assign({ kind:'lib' }, ph); }
   }
   const firstPhoto = specs => (specs.find(s => s.photo) || {}).photo || null;
+  // a photo from a shoot not used yet in this set (no two crops of the same moment)
+  const groupOf = id => (libPhoto(id) || {}).group || id;
+  function freshPhoto(post, i, offered){
+    const used = new Set([...offered].map(groupOf));
+    const specs = STUDIO.specsFor(postLike(post, i), offered);
+    for (const sp of specs) { for (const ph of [sp.photo].concat(sp.photos || [])) if (ph && !offered.has(ph.id) && !used.has(ph.group || ph.id)) return ph; }
+    const lib = typeof LIB !== 'undefined' ? LIB : [];
+    return lib.find(ph => !offered.has(ph.id) && !used.has(ph.group || ph.id) && !(ph.tags || []).includes('weak')) || firstPhoto(specs);
+  }
+
+  // ---------- QA: a cleanup pass, then a designer's look ----------
+  // Every generated graphic is tidied (one of each text piece, the headline on its card, text
+  // shrunk until nothing runs off the page, out of its card or onto other text). With AI on,
+  // Claude then looks at the rendered graphics; one that fails gets a shorter headline or a
+  // rebuild and is checked again, and failures are dropped when better options exist.
+  const MANAGED = /^(headline|sub|quote|attr|item-\d+|num-\d+)$/;
+  const overlaps = (a, b) => a.x + 4 < b.x + b.w && b.x + 4 < a.x + a.w && a.y + 4 < b.y + b.h && b.y + 4 < a.y + a.h;
+  function tidy(){
+    const note = S.els.find(e => e.type === 'note' && (e.kids || []).includes('headline'));
+    const inside = (e, box) => { const r = bbox(ctx, e), cx = r.x + r.w / 2, cy = r.y + r.h / 2; return cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h; };
+    const groups = {};
+    S.els.forEach(e => { if (e.type === 'text' && MANAGED.test(e.id)) (groups[e.id] = groups[e.id] || []).push(e); });
+    const keep = new Set(Object.entries(groups).map(([id, list]) => (id === 'headline' && note && list.find(e => inside(e, note))) || list[list.length - 1]));
+    S.els = S.els.filter(e => e.type !== 'text' || keep.has(e));
+    const W0 = W(), H0 = H(), texts = S.els.filter(e => e.type === 'text');
+    for (const el of texts) {
+      const onCard = note && el.id === 'headline';
+      const tape = onCard ? note.h * 0.14 : 0;
+      const box = onCard ? { x: note.x + note.w * 0.05, y: note.y + tape, w: note.w * 0.9, h: note.h - tape - note.h * 0.06 } : { x: 0, y: 0, w: W0, h: H0 };
+      for (let i = 0; i < 8; i++) {
+        const r = bbox(ctx, el);
+        const out = r.x < box.x - 2 || r.y < box.y - 2 || r.x + r.w > box.x + box.w + 2 || r.y + r.h > box.y + box.h + 2;
+        const clash = texts.some(o => o !== el && overlaps(r, bbox(ctx, o)));
+        if (!out && !clash) break;
+        el.size = Math.max(14, el.size * 0.9);
+        if (onCard) { const nb = bbox(ctx, el); el.y = box.y + (box.h - nb.h) / 2; }
+      }
+    }
+  }
+  function qaImage(){
+    const c = document.createElement('canvas'), k = 560 / Math.max(W(), H());
+    c.width = Math.round(W() * k); c.height = Math.round(H() * k);
+    const g = c.getContext('2d'); g.scale(k, k);
+    const sel = S.sel; S.sel = null; drawScene(g, W(), H(), true); S.sel = sel;
+    try { return c.toDataURL('image/jpeg', 0.8).split(',')[1]; } catch { return ''; }
+  }
+  // what's on the canvas now, tidied, as one built graphic
+  function capture(label, photos){
+    tidy(); uniqueIds();
+    return { label, state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(),
+             photos: photos || [], qaImg: qaImage(), headline: (byId('headline') || {}).text || '' };
+  }
+  async function buildClean(spec){ const b = await STUDIO.buildOption(spec); return capture(b.label, b.photos); }
+  async function aiQA(post, items){
+    const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
+    $('#loading').textContent = 'Checking the design…';
+    const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
+      action:'ai.qa', client: STUDIO.name, clientFull: c.full || STUDIO.name, carousel: post.format === 'carousel',
+      post: { title: post.title, bucket: post.bucket, hook: post.hook, photoIdea: post.photoIdea },
+      items: items.map(it => ({ label: it.label, headline: it.headline, image: it.qaImg })) }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'QA didn’t answer');
+    return items.map((_, i) => (j.results || []).find(x => x.index === i) || { pass: true, score: 7, problems: [] });
+  }
+  // a shorter headline in place (the photo re-sits under it), else a rebuild
+  async function fixOne(it, r, rebuild){
+    if (r.shorterHeadline && it.headline) {
+      useBuilt(it);
+      const el = byId('headline'); if (!el) return null;
+      el.text = r.shorterHeadline; layout();
+      const ph = byId('photo'); if (ph && ph.type === 'image' && IMG.lib[ph.src]) addPhoto({ url: ph.src, id: ph.libId }, IMG.lib[ph.src]);
+      return capture(it.label, it.photos);
+    }
+    if (r.rebuild && rebuild) return await rebuild(it);
+    return null;
+  }
+  async function qaRound(post, items, rebuild){
+    let results;
+    try { results = await aiQA(post, items); } catch (err) { return { items, checked: false, fixed: 0, failed: 0, note: String(err && err.message || err) }; }
+    const redo = [];
+    for (let i = 0; i < items.length; i++) {
+      if (results[i].pass) continue;
+      const nb = await fixOne(items[i], results[i], rebuild).catch(() => null);
+      if (nb) { items[i] = nb; redo.push(i); }
+    }
+    if (redo.length) { try { const again = await aiQA(post, redo.map(i => items[i])); redo.forEach((i, k) => { results[i] = again[k]; }); } catch {} }
+    items.forEach((it, i) => { it.qa = results[i]; });
+    return { items, checked: true, fixed: redo.length, failed: results.filter(r => !r.pass).length };
+  }
 
   // A carousel: every slide shares the first slide's layout, border and colours; each one gets
   // its own words and its own photo, so the set reads as one designed piece.
-  async function buildCarousel(post, plan){
+  async function buildCarousel(post, plan, offered){
+    offered = offered || new Set();
     const slides = (post.slides && post.slides.length) ? post.slides : [{ title: post.hook || post.title || '', text: '' }];
-    const offered = new Set(), built = [];
+    const built = [];
     const aiSlides = plan && plan.slides && plan.slides.length ? plan.slides : null;
     const headOf = i => (aiSlides && aiSlides[i] && aiSlides[i].headline) || slides[i].title || '';
     let base = null;
@@ -1985,10 +2075,11 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     if (!base) {
       const specs0 = STUDIO.specsFor(postLike(post, 0), offered);
       base = Object.assign({}, specs0.find(s => s.template === 'headline') || specs0.find(s => s.photo) || specs0[0]);
-      if (aiSlides) base.headline = headOf(0);
+      base.headline = headOf(0);
     }
     if (!base.frame) { const order = frameOrder(); if (order.length) base.frame = order[0]; }
-    const first = await STUDIO.buildOption(base);
+    const first = await buildClean(base);
+    first.label = 'Slide 1';
     first.photos.forEach(id => offered.add(id));
     built.push(first);
     for (let i = 1; i < slides.length; i++) {
@@ -1996,12 +2087,41 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       const el = byId('headline'); if (el) el.text = headOf(i);
       layout();
       const want = aiSlides && aiSlides[i] && libPhoto(aiSlides[i].photoId);
-      const ph = want && !offered.has(want.id) ? want : firstPhoto(STUDIO.specsFor(postLike(post, i), offered));
+      const usedGroups = new Set([...offered].map(groupOf));
+      const ph = want && !offered.has(want.id) && !usedGroups.has(want.group || want.id) ? want : freshPhoto(post, i, offered);
       if (ph) { offered.add(ph.id); await swapPhoto(ph); }
-      uniqueIds();
-      built.push({ label: 'Slide ' + (i + 1), state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(), photos: ph ? [ph.id] : [] });
+      built.push(capture('Slide ' + (i + 1), ph ? [ph.id] : []));
     }
     return built;
+  }
+  // a slide that fails QA for its photo gets the next best one, same design
+  const slideRebuild = (post, offered) => async it => {
+    useBuilt(it);
+    const i = Number(String(it.label).replace(/\D/g, '')) - 1;
+    const ph = freshPhoto(post, Math.max(0, i), offered);
+    if (!ph) return null;
+    offered.add(ph.id); await swapPhoto(ph);
+    return capture(it.label, [ph.id]);
+  };
+  async function carouselWithQA(post, plan, ai){
+    const offered = new Set();
+    let built = await buildCarousel(post, plan, offered), qa = null;
+    if (ai) { qa = await qaRound(post, built, slideRebuild(post, offered)); built = qa.items; }
+    return { built, qa };
+  }
+  // static: build the specs, check them, and put the passing ones first
+  async function staticWithQA(post, specs, spare, ai, offered){
+    let built = [];
+    for (const o of specs) { const b = await buildClean(o); b.photos.forEach(id => offered.add(id)); built.push(b); }
+    let qa = null;
+    if (ai && built.length) {
+      qa = await qaRound(post, built, async () => { const n = spare.shift(); return n ? buildClean(n) : null; });
+      built = qa.items;
+      const pass = built.filter(b => !b.qa || b.qa.pass).sort((x, y) => ((y.qa || {}).score || 0) - ((x.qa || {}).score || 0));
+      const fail = built.filter(b => b.qa && !b.qa.pass);
+      built = pass.length ? pass : fail.sort((x, y) => (y.qa.score || 0) - (x.qa.score || 0));
+    }
+    return { built, qa };
   }
 
   function useBuilt(b){
@@ -2026,24 +2146,25 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
              design: { state: JSON.parse(snapshot()), src: storableSrc(IMG.src) } };
   }
 
-  // One post's graphic(s), saved: the first option for a static post, every slide for a carousel.
+  // One post's graphic(s), checked and saved: the best option for a static post, every slide
+  // for a carousel.
   async function makeAndSave(post, offered, i, order, ai){
     let plan = null;
     if (ai && canAI()) { try { plan = await aiPlan(post, offered); } catch (err) { console.warn('art direction', err); } }
     if (post.format === 'carousel') {
-      const built = await buildCarousel(post, plan);
+      const { built } = await carouselWithQA(post, plan, ai);
       const out = [];
       for (let k = 0; k < built.length; k++) { useBuilt(built[k]); out.push(await upload(post, k)); tell(Object.assign({ type:'saved' }, out[k])); }
       return out;
     }
     const fromAI = plan ? (plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean) : [];
-    const specs = fromAI.length ? fromAI : STUDIO.specsFor(postLike(post), offered);
-    if (!specs.length) throw new Error('No layout fits this post yet');
-    const s = Object.assign({}, fromAI.length ? specs[0] : specs[i % Math.min(3, specs.length)]);
-    if (!s.frame && order.length) s.frame = order[i % order.length];
-    const b = await STUDIO.buildOption(s);
-    b.photos.forEach(id => offered.add(id));
-    useBuilt(b);
+    const own = STUDIO.specsFor(postLike(post), offered);
+    const all = fromAI.length ? fromAI.concat(own) : own.slice(i % Math.min(3, own.length || 1)).concat(own);
+    if (!all.length) throw new Error('No layout fits this post yet');
+    const first = Object.assign({}, all[0]);
+    if (!first.frame && order.length) first.frame = order[i % order.length];
+    const { built } = await staticWithQA(post, [first], all.slice(1), ai, offered);
+    useBuilt(built[0]);
     const saved = await upload(post, null);
     tell(Object.assign({ type:'saved' }, saved));
     return [saved];
@@ -2093,25 +2214,28 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         let plan = null, aiNote = '';
         if (msg.ai && canAI()) { try { plan = await aiPlan(post, post.format === 'carousel' ? new Set() : (CTX.iso === post.iso ? CTX.offered : new Set())); } catch (err) { aiNote = String(err && err.message || err); } }
         if (post.format === 'carousel') {
-          const built = await buildCarousel(post, plan);
+          const { built, qa } = await carouselWithQA(post, plan, !!msg.ai);
           const saved = [];
           for (let k = 0; k < built.length; k++) { useBuilt(built[k]); saved.push(await upload(post, k)); tell(Object.assign({ type:'saved' }, saved[k])); }
           useBuilt(built[msg.slide || 0] || built[0]);
           CUR = { post, slide: msg.slide || 0 }; markClean();
-          tell({ type:'options', postId: post.id, count: built.length, carousel: true, ai: !!(plan && plan.slides && plan.slides.length), aiError: aiNote });
+          tell({ type:'options', postId: post.id, count: built.length, carousel: true, ai: !!(plan && plan.slides && plan.slides.length), aiError: aiNote,
+                 qa: qa && { checked: qa.checked, fixed: qa.fixed, failed: qa.failed, note: qa.note || '' } });
         } else {
           // three options in the studio's Options panel, the first one on the canvas
           if (CTX.iso !== post.iso) { CTX.iso = post.iso; CTX.offered = new Set(); }
           // the art director's options first, then the studio's own to make three
           const fromAI = plan ? (plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean) : [];
-          const specs = fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered)).slice(0, 3);
+          const all = fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered));
+          const specs = all.slice(0, 3);
           assignFrames(specs);
-          CTX.options = [];
-          for (const o of specs) { const b = await STUDIO.buildOption(o); b.photos.forEach(id => CTX.offered.add(id)); uniqueIds(); b.state = JSON.parse(snapshot()); CTX.options.push(b); }
+          const { built, qa } = await staticWithQA(post, specs, all.slice(3), !!msg.ai, CTX.offered);
+          CTX.options = built;
           currentDraftId = null; applyOption(0, false); renderOptions();
           // the first option counts as a change, so it saves itself unless another is picked
           CUR = { post, slide: null }; cleanSnap = seenSnap = ''; changedAt = 0;
-          tell({ type:'options', postId: post.id, count: CTX.options.length, ai: fromAI.length, aiError: aiNote });
+          tell({ type:'options', postId: post.id, count: CTX.options.length, ai: fromAI.length, aiError: aiNote,
+                 qa: qa && { checked: qa.checked, fixed: qa.fixed, failed: qa.failed, note: qa.note || '' } });
         }
         break;
       }
@@ -3559,7 +3683,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191357"></script>
+<script src="../clients.js?v=202610191407"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
