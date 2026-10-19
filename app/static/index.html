@@ -517,7 +517,7 @@ async function saveMonth(m){
     render(); if (ST.open) renderWorkspace();
   }
 }
-window.addEventListener('beforeunload', e => { if (Object.values(ST.months).some(m => m.needsSave) || saving) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (Object.values(ST.months).some(m => m.needsSave) || saving || WS.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- start-up ----------
 async function boot(){
@@ -807,8 +807,20 @@ function openPost(id){
   document.body.style.overflow = 'hidden';
   renderWorkspace(true);
 }
-function closeWorkspace(fromHash){
-  ST.open = null; WS.frame = null; WS.ready = false;
+// Before the studio is closed or replaced, it saves anything not yet saved (waits up to 8s)
+function flushStudio(){
+  if (!WS.frame || !WS.ready || !WS.dirty) return Promise.resolve();
+  return new Promise(res => {
+    const t = setTimeout(done, 8000);
+    function done(){ clearTimeout(t); WS.onFlushed = null; res(); }
+    WS.onFlushed = done;
+    WS.frame.contentWindow.postMessage({ from:'dashboard', type:'flush' }, location.origin);
+  });
+}
+async function goToPost(id){ await flushStudio(); openPost(id); }
+async function closeWorkspace(fromHash){
+  await flushStudio();
+  ST.open = null; WS.frame = null; WS.ready = false; WS.dirty = false;
   $('#layer').replaceChildren(); document.body.style.overflow = '';
   if (!fromHash && location.hash) history.pushState(null, '', location.pathname + location.search);
   render();
@@ -896,8 +908,8 @@ function renderWorkspace(fresh){
       el('h2', { id:'wsTitle' }, titleOf(p))),
     el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
     el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
-    el('button', { class:'btn icon', title:'Previous post', disabled: at <= 0, onclick: () => openPost(posts[at - 1].id) }, icon('left')),
-    el('button', { class:'btn icon', title:'Next post', disabled: at >= posts.length - 1, onclick: () => openPost(posts[at + 1].id) }, icon('right')));
+    el('button', { class:'btn icon', title:'Previous post', disabled: at <= 0, onclick: () => goToPost(posts[at - 1].id) }, icon('left')),
+    el('button', { class:'btn icon', title:'Next post', disabled: at >= posts.length - 1, onclick: () => goToPost(posts[at + 1].id) }, icon('right')));
 
   // keep the studio (and its unsaved canvas) when only the left side changes: moving an iframe
   // in the page reloads it, so only the left panel and header are swapped
@@ -998,11 +1010,12 @@ function updateGraphicBar(p){
   const can = WS.ready && WS.canGenerate, sl = slideOn(p);
   const has = p.format === 'carousel' ? (p.slideGraphics || []).some(g => g && g.graphic) : !!(p.graphic && p.graphic.id);
   const status = WS.busy ? { open:'Opening the studio…', generate:'Building…', save:'Saving…' }[WS.busy] || 'Working…'
-    : p.graphicError ? 'Last try failed: ' + p.graphicError : WS.note || (has ? 'Saved graphic loaded. Edit it, then save.' : 'Generate a graphic, or design one in the studio below.');
+    : WS.dirty ? 'Unsaved changes. Saving automatically\u2026'
+    : p.graphicError ? 'Last try failed: ' + p.graphicError : WS.note || (has ? 'Saved graphic loaded. Changes save automatically.' : 'Generate a graphic, or design one in the studio below. Changes save automatically.');
   bar.replaceChildren(...[
     el('button', { class:'btn gfx sm', disabled: !can || !!WS.busy, title: can ? '' : 'This studio can’t build graphics on its own yet', onclick: () => studioDo('generate') },
       icon('sparkle'), p.graphicError ? 'Retry' : has ? (p.format === 'carousel' ? 'Regenerate carousel' : 'Regenerate options') : (p.format === 'carousel' ? 'Generate carousel' : 'Generate graphic')),
-    el('button', { class:'btn primary sm', disabled: !WS.ready || !!WS.busy, onclick: () => studioDo('save') }, icon('check'), p.format === 'carousel' ? 'Save slide ' + (sl + 1) : 'Save graphic to post'),
+    el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Changes save on their own; this saves right away', onclick: () => studioDo('save') }, icon('check'), 'Save now'),
     has ? el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Put the saved graphic back on the canvas', onclick: () => studioDo('open') }, 'Reset to saved') : null,
     el('span', { class:'grow' }, status)].filter(Boolean));
   const strip = $('#strip');
@@ -1037,15 +1050,20 @@ function onStudioMessage(e){
     studioDo('open');
     return;
   }
-  if (msg.type === 'opened') { WS.busy = ''; WS.note = msg.how === 'design' ? 'Saved graphic loaded. Edit it, then save.' : 'Headline placed. Generate a graphic or design it here, then save.'; }
-  if (msg.type === 'saved') { attachSaved(msg); if (msg.manual) { WS.busy = ''; WS.note = 'Saved to ' + shortDay(p.iso) + (msg.slide != null ? ', slide ' + (msg.slide + 1) : '') + '.'; toast('Graphic saved to the post'); render(); } }
+  if (msg.type === 'flushed') { WS.dirty = false; if (WS.onFlushed) WS.onFlushed(); }
+  if (msg.type === 'dirty') WS.dirty = true;
+  if (msg.type === 'opened') { WS.busy = ''; WS.dirty = false; WS.note = msg.how === 'design' ? 'Saved graphic loaded. Changes save automatically.' : 'Headline placed. Generate a graphic or design it here. Changes save automatically.'; }
+  if (msg.type === 'saved') {
+    attachSaved(msg);
+    if (msg.auto || msg.manual) { WS.busy = ''; WS.dirty = false; WS.note = 'All changes saved' + (msg.slide != null ? ' (slide ' + (msg.slide + 1) + ')' : '') + ' \u00b7 ' + new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }); render(); }
+  }
   if (msg.type === 'options') {
     WS.busy = '';
     const how = msg.ai ? ' AI art direction picked the layout' + (msg.carousel ? ', headlines and photos.' : (msg.ai > 1 ? 's, headlines and photos.' : ', headline and photo for the first one.')) : msg.aiError ? ' (AI art direction didn\u2019t answer, so these are the studio\u2019s own picks.)' : '';
     WS.note = (msg.carousel ? msg.count + ' slides built and saved. Click a slide to adjust it, then save that slide.' : msg.count + ' options built. Pick one under Options on the right, adjust it, then Save graphic to post.') + how;
     render();
   }
-  if (msg.type === 'error') { WS.busy = ''; if (msg.request === 'generate') { p.graphicError = msg.error; touch(p); } toast(msg.error); }
+  if (msg.type === 'error') { WS.busy = ''; if (msg.request === 'generate') { p.graphicError = msg.error; touch(p); } if (msg.request === 'autosave') WS.note = 'Couldn\u2019t save automatically: ' + msg.error; toast(msg.error); if (WS.onFlushed) WS.onFlushed(); }
   updateGraphicBar(p);
 }
 

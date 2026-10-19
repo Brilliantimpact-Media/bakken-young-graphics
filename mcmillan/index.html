@@ -2188,11 +2188,12 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     const [y, m] = String(post.iso).split('-').map(Number);
     const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
       action:'save', client: STUDIO.name, month: MONTHS[m - 1] + ' ' + y,
-      filename: STUDIO.filePrefix + '_' + post.iso + (slide != null ? '_slide' + (slide + 1) : '') + '_' + Date.now().toString(36) + '.png',
+      // one file per post (or slide), replaced by each save, so autosaves don't pile up
+      filename: STUDIO.filePrefix + '_' + post.iso + '_' + post.id + (slide != null ? '_slide' + (slide + 1) : '') + '.png',
       png: await blobToBase64(blob) }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'The graphic couldn’t be saved');
-    return { postId: post.id, slide, graphic: { id: j.id, url: j.url, savedAt: new Date().toISOString() },
+    return { postId: post.id, slide, graphic: { id: j.id, url: j.url + '?v=' + Date.now().toString(36), savedAt: new Date().toISOString() },
              design: { state: JSON.parse(snapshot()), src: storableSrc(IMG.src) } };
   }
 
@@ -2219,13 +2220,41 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     return [saved];
   }
 
+  // ---------- autosave ----------
+  // The post (or slide) on the canvas saves itself a couple of seconds after the last change,
+  // and before anything else replaces it on the canvas (another slide, another post, closing).
+  let CUR = null, cleanSnap = null, seenSnap = null, changedAt = 0, saving = false;
+  const markClean = () => { cleanSnap = seenSnap = snapshot(); };
+  async function autosave(){
+    if (!CUR || saving) return;
+    saving = true;
+    try { const out = await upload(CUR.post, CUR.slide); markClean(); tell(Object.assign({ type:'saved', auto: true }, out)); }
+    catch (err) { tell({ type:'error', request:'autosave', postId: CUR.post.id, error: String(err && err.message || err) }); }
+    finally { saving = false; }
+  }
+  async function flush(){ if (CUR && cleanSnap != null && snapshot() !== cleanSnap) await autosave(); }
+  setInterval(() => {
+    if (!CUR || busy || saving || cleanSnap == null) return;
+    const now = snapshot();
+    if (now === cleanSnap) return;
+    if (now !== seenSnap) { if (seenSnap === cleanSnap) tell({ type:'dirty', postId: CUR.post.id }); seenSnap = now; changedAt = Date.now(); return; }
+    if (Date.now() - changedAt >= 2000) autosave();
+  }, 600);
+
   // ---------- requests from the dashboard ----------
   let busy = false;
   async function handle(msg){
     const post = msg.post;
     switch (msg.type) {
+      case 'flush': {
+        await flush();
+        tell({ type:'flushed' });
+        break;
+      }
       case 'open': {
+        await flush();
         const how = await open(post, msg.slide);
+        CUR = { post, slide: msg.slide }; markClean();
         tell({ type:'opened', postId: post.id, slide: msg.slide, how });
         break;
       }
@@ -2239,6 +2268,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
           const saved = [];
           for (let k = 0; k < built.length; k++) { useBuilt(built[k]); saved.push(await upload(post, k)); tell(Object.assign({ type:'saved' }, saved[k])); }
           useBuilt(built[msg.slide || 0] || built[0]);
+          CUR = { post, slide: msg.slide || 0 }; markClean();
           tell({ type:'options', postId: post.id, count: built.length, carousel: true, ai: !!(plan && plan.slides && plan.slides.length), aiError: aiNote });
         } else {
           // three options in the studio's Options panel, the first one on the canvas
@@ -2250,12 +2280,16 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
           CTX.options = [];
           for (const o of specs) { const b = await STUDIO.buildOption(o); b.photos.forEach(id => CTX.offered.add(id)); uniqueIds(); b.state = JSON.parse(snapshot()); CTX.options.push(b); }
           currentDraftId = null; applyOption(0, false); renderOptions();
+          // the first option counts as a change, so it saves itself unless another is picked
+          CUR = { post, slide: null }; cleanSnap = seenSnap = ''; changedAt = 0;
           tell({ type:'options', postId: post.id, count: CTX.options.length, ai: fromAI.length, aiError: aiNote });
         }
         break;
       }
       case 'save': {
+        CUR = { post, slide: msg.slide };
         tell(Object.assign({ type:'saved', manual: true }, await upload(post, msg.slide)));
+        markClean();
         break;
       }
       case 'batch': {
@@ -2274,7 +2308,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   }
   window.addEventListener('message', async e => {
     if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
-    if (busy && e.data.type !== 'open') { tell({ type:'error', request: e.data.type, error:'Still working on the last request' }); return; }
+    if (busy && e.data.type !== 'open' && e.data.type !== 'flush') { tell({ type:'error', request: e.data.type, error:'Still working on the last request' }); return; }
     busy = true; $('#loading').classList.add('show');
     try { await handle(e.data); }
     catch (err) { console.error(err); tell({ type:'error', request: e.data.type, postId: e.data.post && e.data.post.id, error: String(err && err.message || err) }); }
@@ -3696,7 +3730,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191338"></script>
+<script src="../clients.js?v=202610191357"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
