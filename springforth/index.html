@@ -1632,7 +1632,7 @@ async function loadLibrary(){
     if (!r.ok) throw new Error('no manifest');
     const j = await r.json();
     LIB = (j.images || []).map(x => ({ id:x.file, file:x.file, kind:x.kind || 'other', tags:x.tags || [], group:x.group || x.file,
-      url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file) }));
+      url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '' }));
   } catch { LIB = []; }
   renderResults();
 }
@@ -2299,8 +2299,10 @@ const STUDIO = {
   buildOption: o => buildOption(o),
   // AI art direction (src/shared/embed.js): the layouts it may choose, the photos it may see,
   // and how its choice becomes one of the specs buildOption already knows how to build
-  aiTemplates: ['note', 'headline', 'photo', 'list', 'quote', 'collage', 'logo'],
-  aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 14),
+  aiTemplates: ['note', 'headline', 'photo', 'list', 'quote', 'collage', 'logo', 'illustrated'],
+  // the crayon doodles the art director can use on an illustrated graphic, with what each is about
+  aiStickers: () => (STICKERS || []).filter(d => d.themes && !/^badge-|^highlight-/.test(d.file)).map(d => ({ name: d.file.replace('.png', ''), themes: d.themes })),
+  aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 16),
   specFromAI: (o, p) => specFromAI(o, p),
 };
 
@@ -2322,6 +2324,12 @@ function specFromAI(o, p){
     s.quote = '“' + q + '”'; s.attr = 'A Spring Forth parent';
   }
   else if (o.template === 'note') { if (!head) return null; s.headline = head; }
+  else if (o.template === 'illustrated') {
+    // a note card with themed doodles around it, for posts no photo really shows
+    const names = (o.stickers || []).filter(n => IMG.stickers[n]).slice(0, 4);
+    if (!head || names.length < 2) return null;
+    Object.assign(s, { template: 'note', headline: head, stickers: names, label: 'AI: illustrated' });
+  }
   else return null;
   // enrollment posts keep their Now Enrolling badge on a full photo
   if (o.template === 'photo' && /enroll/i.test(String(p && p.bucket || ''))) { s.badge = true; s.frame = 'none'; }
@@ -2377,10 +2385,23 @@ function contextWants(p){
 }
 // Best match first, one photo per shoot (no two crops of the same moment). Photos already
 // offered for this post sink to the bottom rather than vanish, so a small library never runs dry.
+// Words a post and a photo's description share (from library/manifest.json "desc", written by
+// looking at each photo): "writing", "cards", "families", "map"... the strongest sign of a match.
+const STOP = new Set('a an and the of to in on at for with by from is are be or as it its this that their they them our we you your kids kid child children learners learner students student studio school spring forth academy photo image showing shows show while into over'.split(' '));
+// close enough to count as the same thing in a photo
+const SYN = { concentrat:'think', focus:'think', thinking:'think', think:'think', hard:'think', draw:'art', paint:'art', craft:'art', color:'art',
+  meal:'food', ingredient:'food', recipe:'food', cook:'food', mix:'food', bak:'food', famili:'family', parent:'family', mom:'family', dad:'family',
+  read:'book', book:'book', writ:'write', notebook:'write', card:'write', outdoor:'outside', outside:'outside', field:'outside', game:'play', play:'play' };
+const words = t => String(t || '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/(ing|ers|er|es|ies|s)$/, '')).map(w => SYN[w] || w);
+function descMatch(p, ph){
+  if (!ph.desc) return 0;
+  const want = new Set(words([p.photoIdea, p.photoIdea, p.hook, p.title, p.description].join(' ')));
+  return words(ph.desc).reduce((n, w) => n + (want.has(w) ? 1 : 0), 0);
+}
 function rankPhotos(p, offered){
   const want = contextWants(p);
   const scored = LIB.map(ph => {
-    let s = 0;
+    let s = 2.5 * descMatch(p, ph);
     for (const t of ph.tags) s += want[t] || 0;
     if (ph.tags.includes('weak')) s -= 4;
     if (photoMem.used[ph.id]) s -= 0.6;
@@ -2443,8 +2464,31 @@ async function buildOption(o){
   randomStyle();
   if (o.template === 'headline') { addPhoto(o.photo, await libImage(o.photo.url)); }
   if (o.badge) placeBadge('badge-now-enrolling');
+  if (o.stickers && o.stickers.length) placeStickers(o.stickers);
   return { label: o.label, state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(),
            photos: o.photo ? [o.photo.id] : (o.photos || []).map(x => x.id) };
+}
+
+// Doodles around the card: the first one biggest, each lapping a corner of the card, kept off
+// the headline and inside the frame.
+function placeStickers(names){
+  const w = W(), hh = H(), note = byId('note'), head = byId('headline');
+  const box = note ? { x:note.x, y:note.y, w:note.w, h:note.h } : { x:w*0.18, y:hh*0.3, w:w*0.64, h:hh*0.38 };
+  const top = (waveCeiling(0, 1) + 0.01)*hh, floor = (waveFloor(0, 1) - 0.01)*hh;
+  const spots = [[box.x + box.w - w*0.13, box.y + box.h - hh*0.05], [box.x - w*0.08, box.y - hh*0.06],
+                 [box.x + box.w - w*0.10, box.y - hh*0.09], [box.x - w*0.07, box.y + box.h - hh*0.07]];
+  const hb = head ? bbox(ctx, head) : null;
+  names.slice(0, 4).forEach((n, i) => {
+    const im = IMG.stickers[n]; if (!im) return;
+    const sw = w*(i === 0 ? 0.24 : 0.17), sh = sw*im.naturalHeight/im.naturalWidth;
+    let [x, y] = spots[i];
+    x = Math.max(w*0.03, Math.min(w*0.97 - sw, x));
+    y = Math.max(top, Math.min(floor - sh, y));
+    // never on the words: slide up or down past the headline
+    if (hb && x < hb.x + hb.w && x + sw > hb.x && y < hb.y + hb.h && y + sh > hb.y)
+      y = (y + sh/2 < hb.y + hb.h/2) ? Math.max(top, hb.y - sh - hh*0.01) : Math.min(floor - sh, hb.y + hb.h + hh*0.01);
+    S.els.push({ id:'sticker-' + i + '-' + Date.now().toString(36), type:'sticker', name:n, x, y, w:sw, rot:(Math.random() - 0.5)*0.26 });
+  });
 }
 
 // Their posts use several borders, not just the blue wave, so the three options each get a
@@ -2642,8 +2686,9 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       action:'ai.design', client: STUDIO.name, clientFull: c.full || STUDIO.name,
       post: { title: post.title, bucket: post.bucket, format: post.format, hook: post.hook, noHead: !!post.noHead, description: post.description,
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
-      candidates: cands.map((ph, i) => ({ id: ph.id, tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
-      templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name) }) });
+      candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
+      templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
+      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [] }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Art direction didn\u2019t answer');
     return j;
@@ -4386,7 +4431,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610191413"></script>
+<script src="../clients.js?v=202610191424"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

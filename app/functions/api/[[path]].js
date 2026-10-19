@@ -194,15 +194,17 @@ const ACTIONS = {
       const ids = cands.map(c => c.id), t = b.templates || ['headline'];
       const pickT = i => t[i % t.length];
       return { ok: true, fake: true, options: [0, 1, 2].map(i => ({ template: carousel ? 'headline' : pickT(i), headline: (p.hook || p.title || 'Sample headline').split(' ').slice(0, 6).join(' '),
-        items: pickT(i) === 'list' ? ['First idea', 'Second idea', 'Third idea'] : [], quote: '', photoIds: ids.slice(i * 4, i * 4 + 4), frame: (b.frames || ['none'])[i % (b.frames || ['none']).length], reason: 'sample' })),
+        items: pickT(i) === 'list' ? ['First idea', 'Second idea', 'Third idea'] : [], quote: '', photoIds: ids.slice(i * 4, i * 4 + 4), frame: (b.frames || ['none'])[i % (b.frames || ['none']).length],
+        stickers: i === 0 ? (b.stickers || []).slice(0, 3).map(x => x.name) : [], reason: 'sample' })).map((o, i) => i === 0 && (b.stickers || []).length ? Object.assign(o, { template: 'illustrated' }) : o),
         slides: carousel ? (p.slides || []).map((sl, i) => ({ headline: sl.title, photoId: ids[i] || ids[0] || '' })) : [] };
     }
     const templates = (b.templates || []).filter(t => TEMPLATE_HINTS[t]);
-    const schema = designSchema(templates, b.frames || [], cands.map(c => c.id));
+    const stickers = (b.stickers || []).filter(x => x && x.name);
+    const schema = designSchema(templates, b.frames || [], cands.map(c => c.id), stickers.map(x => x.name));
     const content = [];
     cands.forEach(c => {
       if (c.image) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.image } });
-      content.push({ type: 'text', text: 'Photo ' + c.id + ' (tags: ' + (c.tags || []).join(', ') + ')' });
+      content.push({ type: 'text', text: 'Photo ' + c.id + (c.desc ? ': ' + c.desc : '') + ' (tags: ' + (c.tags || []).join(', ') + ')' });
     });
     content.push({ type: 'text', text:
       'The approved post:\nTitle: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nFormat: ' + (p.format || 'static') +
@@ -211,11 +213,13 @@ const ACTIONS = {
       '\nCaption:\n' + String(p.post || '').slice(0, 1500) +
       (carousel ? '\n\nCarousel slides (keep their order and meaning):\n' + (p.slides || []).map((sl, i) => (i + 1) + '. ' + sl.title + (sl.text ? ' / ' + sl.text : '')).join('\n') : '') +
       '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + TEMPLATE_HINTS[t]).join('\n') +
-      '\nBorders: ' + (b.frames || []).join(', ') + ', or none.\n\n' +
+      '\nBorders: ' + (b.frames || []).join(', ') + ', or none.' +
+      (stickers.length ? '\nDoodle stickers for the illustrated layout: ' + stickers.map(x => x.name + ' (' + (x.themes || []).join(', ') + ')').join('; ') + '.' : '') + '\n\n' +
       (carousel
         ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.'
         : 'Give three different options. At least two must use a real photo (headline, photo or collage layout) that shows what the caption and image idea describe; ' +
           'use a note card only when the whole message is one to three words, and a list only for real tips or questions in the caption. ' +
+          'If none of the photos truly shows what the post is about (for example cooking, writing cards, a holiday), make one option illustrated, with doodles that fit the topic, and put it first. ' +
           'Headlines: at most 7 words (a note card: at most 3), short enough to read on a phone, true to the hook and caption; you may tighten the hook but never change its meaning or add facts.') +
       ' Pick photos that really show what the post is about, with faces and action where possible; never pick a blurry or dark one. ' +
       (p.noHead ? 'This post has no words on the graphic: use photo or collage layouts with an empty headline. ' : '') +
@@ -246,7 +250,8 @@ const ACTIONS = {
       '- there is no stray, duplicate or placeholder text that does not belong to this post\n' +
       '- the headline reads easily at phone size (strong contrast, not crammed, at most about 7 words)\n' +
       '- it visibly fits THIS post: the photo shows what the caption and image idea describe (for example kids writing, building, reading or with families). ' +
-        'A graphic with no photo passes only if the post is a short value phrase or a list of tips; a plain text card for a post about people or an activity fails with rebuild: true\n' +
+        'A graphic with no photo passes only if it is a short value phrase, a list of tips, or an illustrated card whose doodles clearly fit the topic; a plain text card for a post about people or an activity fails with rebuild: true\n' +
+      '- doodle stickers never cover the words\n' +
       '- the photo is clear, well lit, and not a near-duplicate of another graphic here\n' +
       '- spacing looks balanced and intentional, like a professional brand post\n' +
       (b.carousel ? 'These are the slides of ONE carousel, in order. They must share one design, and each slide must show a visibly different photo: ' +
@@ -376,8 +381,9 @@ const TEMPLATE_HINTS = {
   quote: 'a parent quote pinned on a cork board; only when the caption contains a real quote, copied exactly',
   collage: 'four photos in a grid with an optional short headline; for community, events and many moments',
   logo: 'one full photo with no words; for photo-only posts',
+  illustrated: 'a note card with the headline and 2 to 4 themed crayon doodle stickers around it (turkey, pumpkin, leaves, kids, books, flag...); for holidays and seasonal posts, and whenever no photo really shows the post',
 };
-function designSchema(templates, frames, ids) {
+function designSchema(templates, frames, ids, stickers) {
   const opt = { type: 'object', properties: {
     template: { type: 'string', enum: templates.length ? templates : ['headline'] },
     headline: { type: 'string' },
@@ -385,8 +391,9 @@ function designSchema(templates, frames, ids) {
     quote: { type: 'string', description: 'quote layout only: the parent quote copied from the caption; otherwise empty' },
     photoIds: { type: 'array', items: ids.length ? { type: 'string', enum: ids } : { type: 'string' }, description: 'one photo, or four for a collage; empty for note, list and quote' },
     frame: { type: 'string', enum: frames.concat(['none']) },
+    stickers: { type: 'array', items: stickers.length ? { type: 'string', enum: stickers } : { type: 'string' }, description: 'illustrated layout only: 2 to 4 doodles, most fitting first; otherwise empty' },
     reason: { type: 'string', description: 'one short line on why this fits the post' },
-  }, required: ['template', 'headline', 'items', 'quote', 'photoIds', 'frame', 'reason'], additionalProperties: false };
+  }, required: ['template', 'headline', 'items', 'quote', 'photoIds', 'frame', 'stickers', 'reason'], additionalProperties: false };
   return { type: 'object', properties: {
     options: { type: 'array', items: opt },
     slides: { type: 'array', description: 'carousel only, one per slide in order; otherwise empty', items: { type: 'object', properties: {

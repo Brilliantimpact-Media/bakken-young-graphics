@@ -88,8 +88,9 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       action:'ai.design', client: STUDIO.name, clientFull: c.full || STUDIO.name,
       post: { title: post.title, bucket: post.bucket, format: post.format, hook: post.hook, noHead: !!post.noHead, description: post.description,
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
-      candidates: cands.map((ph, i) => ({ id: ph.id, tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
-      templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name) }) });
+      candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
+      templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
+      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [] }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Art direction didn\u2019t answer');
     return j;

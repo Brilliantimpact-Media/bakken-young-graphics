@@ -1,1 +1,400 @@
-[{"file": "paper-plane.png", "w": 326, "h": 167}, {"file": "question.png", "w": 162, "h": 255}, {"file": "highlight-gold.png", "w": 267, "h": 213}, {"file": "highlight-sky.png", "w": 259, "h": 213}, {"file": "squiggle.png", "w": 226, "h": 238}, {"file": "highlight-blue.png", "w": 267, "h": 213}, {"file": "highlight-bronze.png", "w": 267, "h": 213}, {"file": "crown.png", "w": 255, "h": 253}, {"file": "star.png", "w": 214, "h": 224}, {"file": "heart-outline-1.png", "w": 127, "h": 151}, {"file": "heart-outline-2.png", "w": 131, "h": 144}, {"file": "arrow.png", "w": 209, "h": 265}, {"file": "smiley.png", "w": 207, "h": 198}, {"file": "figure-girl.png", "w": 177, "h": 255}, {"file": "star-sketch-1.png", "w": 95, "h": 113}, {"file": "bolt.png", "w": 170, "h": 318}, {"file": "emphasis.png", "w": 117, "h": 108}, {"file": "star-soft.png", "w": 181, "h": 179}, {"file": "star-sketch-2.png", "w": 88, "h": 97}, {"file": "star-sketch-3.png", "w": 81, "h": 95}, {"file": "badge-now-enrolling.png", "w": 635, "h": 419}]
+[
+ {
+  "file": "paper-plane.png",
+  "w": 326,
+  "h": 167,
+  "themes": [
+   "ideas",
+   "creativity",
+   "writing"
+  ]
+ },
+ {
+  "file": "question.png",
+  "w": 162,
+  "h": 255,
+  "themes": [
+   "questions",
+   "curiosity",
+   "socratic"
+  ]
+ },
+ {
+  "file": "highlight-gold.png",
+  "w": 267,
+  "h": 213
+ },
+ {
+  "file": "highlight-sky.png",
+  "w": 259,
+  "h": 213
+ },
+ {
+  "file": "squiggle.png",
+  "w": 226,
+  "h": 238,
+  "themes": [
+   "fun"
+  ]
+ },
+ {
+  "file": "highlight-blue.png",
+  "w": 267,
+  "h": 213
+ },
+ {
+  "file": "highlight-bronze.png",
+  "w": 267,
+  "h": 213
+ },
+ {
+  "file": "crown.png",
+  "w": 255,
+  "h": 253,
+  "themes": [
+   "leadership",
+   "hero",
+   "success"
+  ]
+ },
+ {
+  "file": "star.png",
+  "w": 214,
+  "h": 224,
+  "themes": [
+   "celebration",
+   "success",
+   "stars"
+  ]
+ },
+ {
+  "file": "heart-outline-1.png",
+  "w": 127,
+  "h": 151,
+  "themes": [
+   "kindness",
+   "love",
+   "gratitude",
+   "family"
+  ]
+ },
+ {
+  "file": "heart-outline-2.png",
+  "w": 131,
+  "h": 144,
+  "themes": [
+   "kindness",
+   "love",
+   "gratitude"
+  ]
+ },
+ {
+  "file": "arrow.png",
+  "w": 209,
+  "h": 265,
+  "themes": [
+   "pointing"
+  ]
+ },
+ {
+  "file": "smiley.png",
+  "w": 207,
+  "h": 198,
+  "themes": [
+   "joy",
+   "happy",
+   "kids"
+  ]
+ },
+ {
+  "file": "figure-girl.png",
+  "w": 177,
+  "h": 255,
+  "themes": [
+   "kids",
+   "girl"
+  ]
+ },
+ {
+  "file": "star-sketch-1.png",
+  "w": 95,
+  "h": 113
+ },
+ {
+  "file": "bolt.png",
+  "w": 170,
+  "h": 318,
+  "themes": [
+   "energy",
+   "courage"
+  ]
+ },
+ {
+  "file": "emphasis.png",
+  "w": 117,
+  "h": 108,
+  "themes": [
+   "emphasis"
+  ]
+ },
+ {
+  "file": "star-soft.png",
+  "w": 181,
+  "h": 179,
+  "themes": [
+   "celebration",
+   "stars"
+  ]
+ },
+ {
+  "file": "star-sketch-2.png",
+  "w": 88,
+  "h": 97
+ },
+ {
+  "file": "star-sketch-3.png",
+  "w": 81,
+  "h": 95
+ },
+ {
+  "file": "badge-now-enrolling.png",
+  "w": 635,
+  "h": 419
+ },
+ {
+  "file": "turkey.png",
+  "w": 300,
+  "h": 297,
+  "themes": [
+   "fall",
+   "thanksgiving",
+   "gratitude",
+   "november"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "pumpkin.png",
+  "w": 268,
+  "h": 260,
+  "themes": [
+   "fall",
+   "thanksgiving",
+   "harvest",
+   "october",
+   "november"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "leaf-gold.png",
+  "w": 276,
+  "h": 299,
+  "themes": [
+   "fall",
+   "autumn",
+   "leaves",
+   "october",
+   "november",
+   "nature"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "leaf-bronze.png",
+  "w": 274,
+  "h": 296,
+  "themes": [
+   "fall",
+   "autumn",
+   "leaves",
+   "october",
+   "november",
+   "nature"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "acorn.png",
+  "w": 165,
+  "h": 182,
+  "themes": [
+   "fall",
+   "autumn",
+   "nature",
+   "growth"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "apple.png",
+  "w": 196,
+  "h": 225,
+  "themes": [
+   "school",
+   "teacher",
+   "fall",
+   "learning"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "book.png",
+  "w": 277,
+  "h": 183,
+  "themes": [
+   "reading",
+   "school",
+   "learning",
+   "library",
+   "stories"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "pencil.png",
+  "w": 272,
+  "h": 272,
+  "themes": [
+   "school",
+   "writing",
+   "learning",
+   "homework"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "lightbulb.png",
+  "w": 246,
+  "h": 272,
+  "themes": [
+   "ideas",
+   "thinking",
+   "curiosity",
+   "learning",
+   "creativity"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "snowflake.png",
+  "w": 272,
+  "h": 258,
+  "themes": [
+   "winter",
+   "december",
+   "january",
+   "snow",
+   "holidays"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "gift.png",
+  "w": 213,
+  "h": 218,
+  "themes": [
+   "holidays",
+   "christmas",
+   "december",
+   "celebration",
+   "thank you"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "thank-you-card.png",
+  "w": 245,
+  "h": 166,
+  "themes": [
+   "thank you",
+   "gratitude",
+   "cards",
+   "writing",
+   "veterans",
+   "kindness"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "flag.png",
+  "w": 241,
+  "h": 268,
+  "themes": [
+   "veterans",
+   "veterans day",
+   "patriotic",
+   "memorial",
+   "america",
+   "november"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "kid-reading.png",
+  "w": 94,
+  "h": 195,
+  "themes": [
+   "reading",
+   "books",
+   "learning",
+   "kids",
+   "library"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "kids-holding-hands.png",
+  "w": 178,
+  "h": 196,
+  "themes": [
+   "friends",
+   "community",
+   "together",
+   "kindness",
+   "family",
+   "partnership"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "kid-cheering.png",
+  "w": 204,
+  "h": 218,
+  "themes": [
+   "celebration",
+   "success",
+   "confidence",
+   "growth",
+   "joy",
+   "kids"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "sun.png",
+  "w": 258,
+  "h": 260,
+  "themes": [
+   "summer",
+   "outdoors",
+   "spring",
+   "sunshine",
+   "joy"
+  ],
+  "set": "illustrated"
+ },
+ {
+  "file": "puzzle.png",
+  "w": 236,
+  "h": 237,
+  "themes": [
+   "problem solving",
+   "thinking",
+   "teamwork",
+   "learning",
+   "challenge"
+  ],
+  "set": "illustrated"
+ }
+]

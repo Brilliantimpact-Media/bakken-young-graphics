@@ -11,7 +11,8 @@
     "exhibition",
     "weak"
    ],
-   "group": "2026-02-25"
+   "group": "2026-02-25",
+   "desc": "Dim event hall with a stage and paper star decorations, people far away"
   },
   {
    "file": "page-2026-03-02-a.jpg",
@@ -24,7 +25,8 @@
     "together",
     "focus"
    ],
-   "group": "2026-03-02"
+   "group": "2026-03-02",
+   "desc": "Older boy reading a picture book to two younger kids by a teepee"
   },
   {
    "file": "page-2026-04-09-a.jpg",
@@ -38,7 +40,8 @@
     "focus",
     "younger"
    ],
-   "group": "2026-04-09"
+   "group": "scene-tray-table",
+   "desc": "Young boys working with a learning tray and cards at a classroom table"
   },
   {
    "file": "page-2026-04-15-a.jpg",
@@ -51,7 +54,8 @@
     "together",
     "younger"
    ],
-   "group": "2026-04-15"
+   "group": "2026-04-15",
+   "desc": "Colorful handprints from many kids painted on paper"
   },
   {
    "file": "page-2026-04-23-a.jpg",
@@ -63,7 +67,8 @@
     "movement",
     "challenge"
    ],
-   "group": "2026-04-23"
+   "group": "scene-floor-game",
+   "desc": "Boy in a cap crouching to play a floor game while a friend watches"
   },
   {
    "file": "page-2026-04-29-a.jpg",
@@ -74,7 +79,8 @@
     "group",
     "weak"
    ],
-   "group": "2026-04-29"
+   "group": "2026-04-29",
+   "desc": "Kids crouching on a rug, mostly legs, Spring Forth logo in corner"
   },
   {
    "file": "page-2026-05-06-a.jpg",
@@ -88,7 +94,8 @@
     "project",
     "hands-on"
    ],
-   "group": "2026-05-06"
+   "group": "scene-cardboard-dad",
+   "desc": "Teen boy, a dad and kids building with a cardboard box at a table"
   },
   {
    "file": "page-2026-06-19-a.jpg",
@@ -102,7 +109,8 @@
     "focus",
     "math"
    ],
-   "group": "2026-06-19"
+   "group": "2026-06-19",
+   "desc": "Boy writing and thinking at a desk with art supplies"
   },
   {
    "file": "page-2026-06-20-a.jpg",
@@ -117,7 +125,8 @@
     "proud",
     "younger"
    ],
-   "group": "2026-06-20"
+   "group": "2026-06-20",
+   "desc": "Smiling boy doing a picture puzzle at a classroom table"
   },
   {
    "file": "page-2026-06-27-a.jpg",
@@ -130,7 +139,8 @@
     "younger",
     "weak"
    ],
-   "group": "2026-06-27"
+   "group": "2026-06-27",
+   "desc": "Backs of kids sitting on a floor mat"
   },
   {
    "file": "page-2026-07-16-a.jpg",
@@ -143,7 +153,8 @@
     "friends",
     "fun"
    ],
-   "group": "2026-07-16"
+   "group": "scene-gokarts",
+   "desc": "Group of teens and older kids smiling at a go-kart track"
   },
   {
    "file": "page-2026-07-21-a.jpg",
@@ -157,7 +168,8 @@
     "project",
     "teamwork"
    ],
-   "group": "2026-07-21"
+   "group": "scene-tree-ropes",
+   "desc": "Kids outdoors tying ropes to a tree trunk, building a shelter"
   },
   {
    "file": "page-2026-07-23-a.jpg",
@@ -171,7 +183,8 @@
     "community",
     "project"
    ],
-   "group": "2026-07-23"
+   "group": "2026-07-23",
+   "desc": "Girls and moms gathered around a project table at an exhibition"
   },
   {
    "file": "page-65-a.jpg",
@@ -184,7 +197,8 @@
     "project",
     "hands-on"
    ],
-   "group": "65"
+   "group": "scene-cardboard-dad",
+   "desc": "Teen boy, a dad and kids building with a cardboard box at a table"
   },
   {
    "file": "page-70-a.jpg",
@@ -196,7 +210,8 @@
     "together",
     "community"
    ],
-   "group": "70"
+   "group": "70",
+   "desc": "Big group of younger kids in a huddle in the gym"
   },
   {
    "file": "page-73-a.jpg",
@@ -209,7 +224,8 @@
     "outdoor",
     "event"
    ],
-   "group": "73"
+   "group": "73",
+   "desc": "Smiling families and a girl posing together outdoors at an event"
   },
   {
    "file": "page-2026-02-02-b0.jpg",
@@ -223,7 +239,8 @@
     "thinking",
     "older"
    ],
-   "group": "2026-02-02"
+   "group": "2026-02-02",
+   "desc": "Girl thinking hard over a chess board"
   },
   {
    "file": "page-2026-02-11-b0.jpg",
@@ -236,7 +253,8 @@
     "focus",
     "thinking"
    ],
-   "group": "2026-02-11"
+   "group": "2026-02-11",
+   "desc": "Boys playing a large floor chess set in the studio"
   },
   {
    "file": "page-2026-02-16-b0.jpg",
@@ -250,7 +268,8 @@
     "focus",
     "younger"
    ],
-   "group": "2026-02-16"
+   "group": "scene-tray-table",
+   "desc": "Young boys working with a learning tray and cards at a classroom table"
   },
   {
    "file": "page-2026-02-18-b0.jpg",
@@ -264,7 +283,8 @@
     "building",
     "presenting"
    ],
-   "group": "2026-02-18"
+   "group": "2026-02-18",
+   "desc": "Kids showing a model city project to adults at an exhibition"
   },
   {
    "file": "page-2026-02-23-b0.jpg",
@@ -277,7 +297,8 @@
     "hands-on",
     "focus"
    ],
-   "group": "2026-02-23"
+   "group": "2026-02-23",
+   "desc": "Boy sitting on the floor building a cardboard project"
   },
   {
    "file": "page-2026-03-04-1-b0.jpg",
@@ -290,7 +311,8 @@
     "group",
     "event"
    ],
-   "group": "2026-03-04-1"
+   "group": "scene-chess-event",
+   "desc": "Crowd of families watching kids at a giant chess board event"
   },
   {
    "file": "page-2026-03-04-1-b1.jpg",
@@ -303,7 +325,8 @@
     "leadership",
     "parents"
    ],
-   "group": "2026-03-04-1"
+   "group": "scene-chess-audience",
+   "desc": "Audience of families in chairs at a chess exhibition"
   },
   {
    "file": "page-2026-03-04-2-b0.jpg",
@@ -315,7 +338,8 @@
     "games",
     "group"
    ],
-   "group": "2026-03-04-2"
+   "group": "2026-03-04-2",
+   "desc": "Kids playing human chess on a big checkered rug"
   },
   {
    "file": "page-2026-03-04-2-b1.jpg",
@@ -327,7 +351,8 @@
     "games",
     "group"
    ],
-   "group": "2026-03-04-2"
+   "group": "2026-03-04-2",
+   "desc": "Kids wearing name tags at an event in the studio"
   },
   {
    "file": "page-2026-03-04-3-b0.jpg",
@@ -340,7 +365,8 @@
     "parents",
     "thinking"
    ],
-   "group": "2026-03-04-3"
+   "group": "scene-dad-chess",
+   "desc": "Dad playing chess against a kid at a table"
   },
   {
    "file": "page-2026-03-04-3-b1.jpg",
@@ -353,7 +379,8 @@
     "exhibition",
     "parents"
    ],
-   "group": "2026-03-04-3"
+   "group": "2026-03-04-3",
+   "desc": "Kids and families looking at a cardboard castle project"
   },
   {
    "file": "page-2026-03-04-4-b0.jpg",
@@ -366,7 +393,8 @@
     "presenting",
     "parents"
    ],
-   "group": "2026-03-04-4"
+   "group": "scene-exhibit-table",
+   "desc": "Kids and parents gathered around exhibition tables with projects"
   },
   {
    "file": "page-2026-03-09-b0.jpg",
@@ -378,7 +406,8 @@
     "hands-on",
     "experiment"
    ],
-   "group": "2026-03-09"
+   "group": "2026-03-09",
+   "desc": "Close-up of a pan of whipped white foam for an experiment"
   },
   {
    "file": "page-2026-03-16-b0.jpg",
@@ -391,7 +420,8 @@
     "experiment",
     "younger"
    ],
-   "group": "2026-03-16"
+   "group": "2026-03-16",
+   "desc": "Young boys mixing ingredients in a metal bowl"
   },
   {
    "file": "page-2026-03-23-b0.jpg",
@@ -403,7 +433,8 @@
     "group",
     "community"
    ],
-   "group": "2026-03-23"
+   "group": "2026-03-23",
+   "desc": "Kids standing in a circle game in the studio"
   },
   {
    "file": "page-2026-03-25-b0.jpg",
@@ -416,7 +447,8 @@
     "friends",
     "younger"
    ],
-   "group": "2026-03-25"
+   "group": "2026-03-25",
+   "desc": "Younger boy helping a friend zip a jacket"
   },
   {
    "file": "page-2026-03-30-b0.jpg",
@@ -428,7 +460,8 @@
     "growth",
     "weak"
    ],
-   "group": "2026-03-30"
+   "group": "2026-03-30",
+   "desc": "Hand-written poster explaining two kinds of feedback"
   },
   {
    "file": "page-2026-04-06-b0.jpg",
@@ -441,7 +474,8 @@
     "creative",
     "younger"
    ],
-   "group": "2026-04-06"
+   "group": "2026-04-06",
+   "desc": "Kids painting with watercolors at a long table"
   },
   {
    "file": "page-2026-05-04-b0.jpg",
@@ -454,7 +488,8 @@
     "guides",
     "older"
    ],
-   "group": "2026-05-04"
+   "group": "2026-05-04",
+   "desc": "Boy with a guide working on a hands-on project"
   },
   {
    "file": "page-2026-05-11-b0.jpg",
@@ -466,7 +501,8 @@
     "focus",
     "younger"
    ],
-   "group": "2026-05-11"
+   "group": "2026-05-11",
+   "desc": "Little boy reading a book by a whiteboard"
   },
   {
    "file": "page-2026-06-18-b0.jpg",
@@ -478,7 +514,8 @@
     "movement",
     "fun"
    ],
-   "group": "2026-06-18"
+   "group": "2026-06-18",
+   "desc": "Older boy pulling a laughing younger kid across the floor"
   },
   {
    "file": "page-2026-06-22-b0.jpg",
@@ -491,7 +528,8 @@
     "friends",
     "younger"
    ],
-   "group": "2026-06-22"
+   "group": "2026-06-22",
+   "desc": "Young girls walking together outside on the playground"
   },
   {
    "file": "page-2026-06-22-b1.jpg",
@@ -504,7 +542,8 @@
     "younger",
     "together"
    ],
-   "group": "2026-06-22"
+   "group": "2026-06-22",
+   "desc": "Little kids sitting in a circle on the gym floor"
   },
   {
    "file": "page-2026-06-30-b0.jpg",
@@ -517,7 +556,8 @@
     "thinking",
     "younger"
    ],
-   "group": "2026-06-30"
+   "group": "2026-06-30",
+   "desc": "Young boys at a small table in a cozy classroom"
   },
   {
    "file": "page-2026-07-01-b0.jpg",
@@ -529,7 +569,8 @@
     "nature",
     "weak"
    ],
-   "group": "2026-07-01"
+   "group": "2026-07-01",
+   "desc": "Close-up of the ground and legs outdoors"
   },
   {
    "file": "page-2026-07-01-b1.jpg",
@@ -539,9 +580,11 @@
     "2026-07-01",
     "outdoor",
     "play",
-    "movement"
+    "movement",
+    "weak"
    ],
-   "group": "2026-07-01"
+   "group": "2026-07-01",
+   "desc": "Grass field with cones and the top of a boy's head"
   },
   {
    "file": "page-2026-07-05-b0.jpg",
@@ -553,7 +596,8 @@
     "nature",
     "group"
    ],
-   "group": "2026-07-05"
+   "group": "2026-07-05",
+   "desc": "Kids sitting on the grass in a big field outdoors"
   },
   {
    "file": "page-2026-07-27-b0.jpg",
@@ -566,7 +610,8 @@
     "friends",
     "fun"
    ],
-   "group": "2026-07-27"
+   "group": "scene-gokarts",
+   "desc": "Kids smiling at a go-kart track on an outing"
   },
   {
    "file": "page-67-b0.jpg",
@@ -578,7 +623,8 @@
     "group",
     "event"
    ],
-   "group": "67"
+   "group": "scene-chess-event",
+   "desc": "Crowd of families watching kids at a giant chess board event"
   },
   {
    "file": "page-67-b1.jpg",
@@ -590,7 +636,8 @@
     "leadership",
     "parents"
    ],
-   "group": "67"
+   "group": "scene-chess-audience",
+   "desc": "Audience of families in chairs at a chess exhibition"
   },
   {
    "file": "page-68-b0.jpg",
@@ -602,7 +649,8 @@
     "parents",
     "thinking"
    ],
-   "group": "68"
+   "group": "scene-dad-chess",
+   "desc": "Dad playing chess against a kid at a table"
   },
   {
    "file": "page-68-b1.jpg",
@@ -614,7 +662,8 @@
     "presenting",
     "parents"
    ],
-   "group": "68"
+   "group": "scene-exhibit-table",
+   "desc": "Kids and parents gathered around exhibition tables with projects"
   },
   {
    "file": "page-74-b2.jpg",
@@ -627,7 +676,8 @@
     "focus",
     "younger"
    ],
-   "group": "74"
+   "group": "scene-tray-table",
+   "desc": "Young boys working with a learning tray and cards at a classroom table"
   },
   {
    "file": "page-75-b0.jpg",
@@ -640,7 +690,8 @@
     "growth",
     "younger"
    ],
-   "group": "75"
+   "group": "scene-heros-journey",
+   "desc": "Excited kids giving thumbs up by a hero's journey poster"
   },
   {
    "file": "group-69.jpg",
@@ -655,7 +706,8 @@
     "welcome",
     "guides"
    ],
-   "group": "school-photo-2026"
+   "group": "scene-school-photo",
+   "desc": "Whole school group photo outdoors with the Acton Academy banner"
   },
   {
    "file": "group-70.jpg",
@@ -670,7 +722,8 @@
     "welcome",
     "guides"
    ],
-   "group": "school-photo-2026"
+   "group": "scene-school-photo",
+   "desc": "Whole school group photo, black and white"
   },
   {
    "file": "group-71.jpg",
@@ -685,7 +738,8 @@
     "welcome",
     "guides"
    ],
-   "group": "school-photo-2026"
+   "group": "scene-school-photo",
+   "desc": "Whole school group photo outdoors, kids being silly"
   },
   {
    "file": "group-72.jpg",
@@ -700,7 +754,8 @@
     "welcome",
     "guides"
    ],
-   "group": "school-photo-2026"
+   "group": "scene-school-photo",
+   "desc": "Whole school group photo, black and white, silly"
   },
   {
    "file": "group-91.jpg",
@@ -715,7 +770,8 @@
     "welcome",
     "guides"
    ],
-   "group": "school-photo-2026"
+   "group": "scene-school-photo",
+   "desc": "Whole school group photo outdoors with the banner"
   },
   {
    "file": "group-92.jpg",
@@ -730,7 +786,8 @@
     "welcome",
     "guides"
    ],
-   "group": "school-photo-2026"
+   "group": "scene-school-photo",
+   "desc": "Whole school group photo outdoors, silly, with logo"
   },
   {
    "file": "oct-2026-1.jpg",
@@ -745,7 +802,8 @@
     "younger",
     "together"
    ],
-   "group": "oct-2026-1"
+   "group": "scene-heros-journey",
+   "desc": "Kids cheering and waving on a world map rug by the hero's journey poster"
   },
   {
    "file": "oct-2026-2a.jpg",
@@ -759,7 +817,8 @@
     "together",
     "focus"
    ],
-   "group": "oct-2026-2a"
+   "group": "oct-2026-2a",
+   "desc": "Young kids sitting on a world map rug listening to a guide"
   },
   {
    "file": "oct-2026-2b.jpg",
@@ -772,7 +831,8 @@
     "focus",
     "older"
    ],
-   "group": "oct-2026-2b"
+   "group": "oct-2026-2b",
+   "desc": "Boy with glasses concentrating on reading in a chair"
   },
   {
    "file": "oct-2026-3.jpg",
@@ -784,7 +844,8 @@
     "focus",
     "older"
    ],
-   "group": "oct-2026-3"
+   "group": "oct-2026-3",
+   "desc": "Two girls reading books on the floor with balloons"
   },
   {
    "file": "oct-2026-4.jpg",
@@ -797,7 +858,8 @@
     "schoolwork",
     "focus"
    ],
-   "group": "oct-2026-4"
+   "group": "oct-2026-4",
+   "desc": "Boy writing a big sign with a pencil"
   },
   {
    "file": "oct-2026-5.jpg",
@@ -811,7 +873,8 @@
     "friends",
     "older"
    ],
-   "group": "oct-2026-5"
+   "group": "oct-2026-5",
+   "desc": "Kids walking down a school hallway"
   },
   {
    "file": "oct-2026-7.jpg",
@@ -824,7 +887,8 @@
     "younger",
     "discussion"
    ],
-   "group": "oct-2026-7"
+   "group": "oct-2026-7",
+   "desc": "Young kids working together on a world map puzzle"
   },
   {
    "file": "oct-2026-8.jpg",
@@ -839,7 +903,8 @@
     "friends",
     "older"
    ],
-   "group": "oct-2026-8"
+   "group": "oct-2026-8",
+   "desc": "Boys sorting objects in a big plastic bin"
   },
   {
    "file": "oct-2026-9.jpg",
@@ -853,7 +918,8 @@
     "focus",
     "younger"
    ],
-   "group": "oct-2026-9"
+   "group": "oct-2026-9",
+   "desc": "Boy holding up a model at his desk"
   },
   {
    "file": "oct-2026-10.jpg",
@@ -865,7 +931,8 @@
     "focus",
     "younger"
    ],
-   "group": "oct-2026-10"
+   "group": "oct-2026-10",
+   "desc": "Girl reading on the floor by a bookshelf"
   },
   {
    "file": "oct-2026-11.jpg",
@@ -878,7 +945,8 @@
     "together",
     "younger"
    ],
-   "group": "oct-2026-11"
+   "group": "oct-2026-11",
+   "desc": "Kids playing a board game together around a small table"
   },
   {
    "file": "sfa-00.jpg",
@@ -890,7 +958,8 @@
     "younger",
     "focus"
    ],
-   "group": "sfa-00"
+   "group": "sfa-00",
+   "desc": "Kids working with maps and materials on the floor"
   },
   {
    "file": "sfa-01.jpg",
@@ -901,7 +970,8 @@
     "hands-on",
     "younger"
    ],
-   "group": "sfa-01"
+   "group": "sfa-01",
+   "desc": "Little kids working with number materials on a map rug"
   },
   {
    "file": "sfa-02.jpg",
@@ -915,7 +985,8 @@
     "helping",
     "kindness"
    ],
-   "group": "sfa-02"
+   "group": "sfa-02",
+   "desc": "Girl drawing on a dad's shirt during a project"
   },
   {
    "file": "sfa-03.jpg",
@@ -926,7 +997,8 @@
     "fun",
     "weak"
    ],
-   "group": "sfa-03"
+   "group": "sfa-03",
+   "desc": "Kids playing arcade games on an outing"
   },
   {
    "file": "sfa-04.jpg",
@@ -939,7 +1011,8 @@
     "together",
     "focus"
    ],
-   "group": "sfa-04"
+   "group": "sfa-04",
+   "desc": "Young boys doing a picture puzzle at a classroom table"
   },
   {
    "file": "sfa-05.jpg",
@@ -952,7 +1025,8 @@
     "community",
     "field-trip"
    ],
-   "group": "sfa-05"
+   "group": "sfa-05",
+   "desc": "Group of kids outdoors on a hill listening to a guide"
   },
   {
    "file": "sfa-06.jpg",
@@ -964,7 +1038,8 @@
     "older",
     "friends"
    ],
-   "group": "sfa-06"
+   "group": "sfa-06",
+   "desc": "Two boys playing an arcade game"
   },
   {
    "file": "sfa-07.jpg",
@@ -976,7 +1051,8 @@
     "movement",
     "fun"
    ],
-   "group": "sfa-07"
+   "group": "sfa-07",
+   "desc": "Boy throwing a ball at a trampoline park"
   },
   {
    "file": "sfa-08.jpg",
@@ -988,7 +1064,8 @@
     "younger",
     "together"
    ],
-   "group": "sfa-08"
+   "group": "sfa-08",
+   "desc": "Boy reading a book at a desk while a friend reads nearby"
   },
   {
    "file": "sfa-09.jpg",
@@ -1000,7 +1077,8 @@
     "focus",
     "older"
    ],
-   "group": "sfa-09"
+   "group": "scene-string-boy",
+   "desc": "Older kid in a hoodie with headphones doing a string experiment"
   },
   {
    "file": "sfa-10.jpg",
@@ -1012,7 +1090,8 @@
     "older",
     "hands-on"
    ],
-   "group": "sfa-10"
+   "group": "scene-string-boy",
+   "desc": "Older kid in a hoodie doing a string project at a laptop"
   },
   {
    "file": "sfa-11.jpg",
@@ -1024,7 +1103,8 @@
     "friends",
     "fun"
    ],
-   "group": "sfa-11"
+   "group": "sfa-11",
+   "desc": "Older kids relaxing inside a tent outdoors"
   },
   {
    "file": "sfa-12.jpg",
@@ -1036,7 +1116,8 @@
     "movement",
     "fun"
    ],
-   "group": "sfa-12"
+   "group": "sfa-12",
+   "desc": "Kid playing dodgeball at a trampoline park"
   },
   {
    "file": "sfa-13.jpg",
@@ -1048,7 +1129,8 @@
     "younger",
     "together"
    ],
-   "group": "sfa-13"
+   "group": "sfa-13",
+   "desc": "Young kids working on colorful materials on the floor"
   },
   {
    "file": "sfa-15.jpg",
@@ -1061,7 +1143,8 @@
     "proud",
     "smiling"
    ],
-   "group": "sfa-15"
+   "group": "sfa-15",
+   "desc": "Smiling girl holding a clay snail she made"
   },
   {
    "file": "sfa-16.jpg",
@@ -1073,7 +1156,8 @@
     "younger",
     "fun"
    ],
-   "group": "sfa-16"
+   "group": "sfa-16",
+   "desc": "Boy doing a floor exercise while friends watch in the studio"
   },
   {
    "file": "sfa-17.jpg",
@@ -1085,7 +1169,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-17"
+   "group": "sfa-17",
+   "desc": "Boy kneeling to write a name card at a low table"
   },
   {
    "file": "sfa-18.jpg",
@@ -1098,7 +1183,8 @@
     "together",
     "younger"
    ],
-   "group": "sfa-18"
+   "group": "sfa-18",
+   "desc": "Kids writing in notebooks on the floor"
   },
   {
    "file": "sfa-19.jpg",
@@ -1110,7 +1196,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-19"
+   "group": "sfa-19",
+   "desc": "Little girl writing carefully with a pencil"
   },
   {
    "file": "sfa-20.jpg",
@@ -1123,7 +1210,8 @@
     "science",
     "real-world"
    ],
-   "group": "sfa-20"
+   "group": "sfa-20",
+   "desc": "Kids touring a greenhouse with plants growing"
   },
   {
    "file": "sfa-21.jpg",
@@ -1137,7 +1225,8 @@
     "older",
     "celebration"
    ],
-   "group": "sfa-21"
+   "group": "sfa-21",
+   "desc": "Big group hug of smiling kids"
   },
   {
    "file": "sfa-24.jpg",
@@ -1150,7 +1239,8 @@
     "hands-on",
     "older"
    ],
-   "group": "sfa-24"
+   "group": "sfa-24",
+   "desc": "Boys building with paper at a wooden table"
   },
   {
    "file": "sfa-26.jpg",
@@ -1162,7 +1252,8 @@
     "hands-on",
     "together"
    ],
-   "group": "sfa-26"
+   "group": "sfa-26",
+   "desc": "Boys making paper crafts at a table by a snowy window"
   },
   {
    "file": "sfa-27.jpg",
@@ -1175,7 +1266,8 @@
     "science",
     "younger"
    ],
-   "group": "sfa-27"
+   "group": "sfa-27",
+   "desc": "Little boy doing a space puzzle on the floor"
   },
   {
    "file": "sfa-28.jpg",
@@ -1188,7 +1280,8 @@
     "younger",
     "together"
    ],
-   "group": "sfa-28"
+   "group": "sfa-28",
+   "desc": "Kids sitting in chairs listening to a guide"
   },
   {
    "file": "sfa-29.jpg",
@@ -1200,7 +1293,8 @@
     "hands-on",
     "focus"
    ],
-   "group": "sfa-29"
+   "group": "sfa-29",
+   "desc": "Boy cutting and gluing colorful paper for a craft"
   },
   {
    "file": "sfa-30.jpg",
@@ -1213,7 +1307,8 @@
     "art",
     "presenting"
    ],
-   "group": "sfa-30"
+   "group": "sfa-30",
+   "desc": "Kids proudly holding up their art projects with a guide"
   },
   {
    "file": "sfa-32.jpg",
@@ -1224,7 +1319,8 @@
     "creative",
     "focus"
    ],
-   "group": "sfa-32"
+   "group": "sfa-32",
+   "desc": "Boy gluing a paper leaf craft"
   },
   {
    "file": "sfa-33.jpg",
@@ -1236,7 +1332,8 @@
     "focus",
     "older"
    ],
-   "group": "sfa-33"
+   "group": "sfa-33",
+   "desc": "Boy making a paper snowflake craft"
   },
   {
    "file": "sfa-34.jpg",
@@ -1249,7 +1346,8 @@
     "presenting",
     "guides"
    ],
-   "group": "sfa-34"
+   "group": "sfa-34",
+   "desc": "Smiling group of kids with a guide holding up awards"
   },
   {
    "file": "sfa-35.jpg",
@@ -1261,7 +1359,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-35"
+   "group": "sfa-35",
+   "desc": "Boy working with letter tiles at a classroom table"
   },
   {
    "file": "sfa-36.jpg",
@@ -1274,7 +1373,8 @@
     "science",
     "younger"
    ],
-   "group": "sfa-36"
+   "group": "sfa-36",
+   "desc": "Kids digging in the dirt outside"
   },
   {
    "file": "sfa-37.jpg",
@@ -1287,7 +1387,8 @@
     "cook",
     "real-world"
    ],
-   "group": "sfa-37"
+   "group": "sfa-37",
+   "desc": "Kids doing an experiment with balloons in a kitchen"
   },
   {
    "file": "sfa-38.jpg",
@@ -1297,7 +1398,8 @@
     "discussion",
     "weak"
    ],
-   "group": "sfa-38"
+   "group": "sfa-38",
+   "desc": "Two kids writing at a long table"
   },
   {
    "file": "sfa-39.jpg",
@@ -1308,7 +1410,8 @@
     "movement",
     "group"
    ],
-   "group": "sfa-39"
+   "group": "sfa-39",
+   "desc": "Kids in a line holding hands in the gym"
   },
   {
    "file": "sfa-40.jpg",
@@ -1321,7 +1424,8 @@
     "science",
     "smiling"
    ],
-   "group": "sfa-40"
+   "group": "sfa-40",
+   "desc": "Smiling boy mixing a recipe in a kitchen"
   },
   {
    "file": "sfa-41.jpg",
@@ -1334,7 +1438,8 @@
     "project",
     "older"
    ],
-   "group": "sfa-41"
+   "group": "sfa-41",
+   "desc": "Kids in lab coats doing a science dissection"
   },
   {
    "file": "sfa-42.jpg",
@@ -1346,7 +1451,8 @@
     "focus",
     "older"
    ],
-   "group": "sfa-42"
+   "group": "sfa-42",
+   "desc": "Boy in a cap writing at a table"
   },
   {
    "file": "sfa-43.jpg",
@@ -1359,7 +1465,8 @@
     "younger",
     "focus"
    ],
-   "group": "sfa-43"
+   "group": "sfa-43",
+   "desc": "Kids lying on the floor working on worksheets together"
   },
   {
    "file": "sfa-44.jpg",
@@ -1371,7 +1478,8 @@
     "leadership",
     "older"
    ],
-   "group": "sfa-44"
+   "group": "sfa-44",
+   "desc": "Kids watching a guide at the front of a room"
   },
   {
    "file": "sfa-45.jpg",
@@ -1384,7 +1492,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-45"
+   "group": "sfa-45",
+   "desc": "Two boys working in binders at a table"
   },
   {
    "file": "sfa-46.jpg",
@@ -1395,7 +1504,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-46"
+   "group": "sfa-46",
+   "desc": "Kids reading books lying on a world map rug"
   },
   {
    "file": "sfa-47.jpg",
@@ -1406,7 +1516,8 @@
     "younger",
     "together"
    ],
-   "group": "sfa-47"
+   "group": "sfa-47",
+   "desc": "Kids studying a map lying on a world map rug"
   },
   {
    "file": "sfa-48.jpg",
@@ -1419,7 +1530,8 @@
     "younger",
     "hands-on"
    ],
-   "group": "sfa-48"
+   "group": "sfa-48",
+   "desc": "Boy reading at his desk in a sunny classroom"
   },
   {
    "file": "sfa-49.jpg",
@@ -1430,7 +1542,8 @@
     "guides",
     "community"
    ],
-   "group": "sfa-49"
+   "group": "sfa-49",
+   "desc": "Group of moms talking together in the studio"
   },
   {
    "file": "sfa-50.jpg",
@@ -1442,7 +1555,8 @@
     "community",
     "weak"
    ],
-   "group": "sfa-50"
+   "group": "sfa-50",
+   "desc": "Wide view of the studio with families at tables"
   },
   {
    "file": "sfa-52.jpg",
@@ -1453,7 +1567,8 @@
     "play",
     "fun"
    ],
-   "group": "sfa-52"
+   "group": "sfa-52",
+   "desc": "Boys playing dodgeball at a trampoline park"
   },
   {
    "file": "sfa-54.jpg",
@@ -1465,7 +1580,8 @@
     "real-world",
     "teamwork"
    ],
-   "group": "sfa-54"
+   "group": "sfa-54",
+   "desc": "Kids crouching in the grass doing an outdoor activity"
   },
   {
    "file": "sfa-55.jpg",
@@ -1477,7 +1593,8 @@
     "focus",
     "older"
    ],
-   "group": "sfa-55"
+   "group": "sfa-55",
+   "desc": "Boy in a cap writing at a laptop desk"
   },
   {
    "file": "sfa-56.jpg",
@@ -1488,7 +1605,8 @@
     "together",
     "younger"
    ],
-   "group": "sfa-56"
+   "group": "sfa-56",
+   "desc": "Young kids reading on a world map rug"
   },
   {
    "file": "sfa-58.jpg",
@@ -1500,7 +1618,8 @@
     "group",
     "weak"
    ],
-   "group": "sfa-58"
+   "group": "sfa-58",
+   "desc": "Kids playing a game in the gym"
   },
   {
    "file": "sfa-59.jpg",
@@ -1512,7 +1631,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-59"
+   "group": "sfa-59",
+   "desc": "Boy writing while lying on a world map rug"
   },
   {
    "file": "sfa-60.jpg",
@@ -1524,7 +1644,8 @@
     "project",
     "nature"
    ],
-   "group": "sfa-60"
+   "group": "scene-tree-ropes",
+   "desc": "Boy measuring with a string by a tree outdoors"
   },
   {
    "file": "sfa-61.jpg",
@@ -1536,7 +1657,8 @@
     "younger",
     "presenting"
    ],
-   "group": "sfa-61"
+   "group": "sfa-61",
+   "desc": "Young kids sitting on a rug in a classroom"
   },
   {
    "file": "sfa-63.jpg",
@@ -1547,7 +1669,8 @@
     "movement",
     "weak"
    ],
-   "group": "sfa-63"
+   "group": "sfa-63",
+   "desc": "Two boys in the gym with flag belts"
   },
   {
    "file": "sfa-64.jpg",
@@ -1559,7 +1682,8 @@
     "focus",
     "older"
    ],
-   "group": "sfa-64"
+   "group": "sfa-64",
+   "desc": "Teen with headphones writing at a laptop"
   },
   {
    "file": "sfa-66.jpg",
@@ -1571,7 +1695,8 @@
     "friends",
     "younger"
    ],
-   "group": "sfa-66"
+   "group": "sfa-66",
+   "desc": "Kids playing arcade games on an outing"
   },
   {
    "file": "sfa-67.jpg",
@@ -1583,7 +1708,8 @@
     "fun",
     "younger"
    ],
-   "group": "sfa-67"
+   "group": "sfa-67",
+   "desc": "Boy holding two balls at a trampoline park"
   },
   {
    "file": "sfa-68.jpg",
@@ -1595,7 +1721,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-68"
+   "group": "sfa-68",
+   "desc": "Boys working on worksheets at a classroom table"
   },
   {
    "file": "sfa-69.jpg",
@@ -1606,7 +1733,8 @@
     "movement",
     "weak"
    ],
-   "group": "sfa-69"
+   "group": "sfa-69",
+   "desc": "Kids playing flag tag in the gym"
   },
   {
    "file": "sfa-70.jpg",
@@ -1618,7 +1746,8 @@
     "group",
     "weak"
    ],
-   "group": "sfa-70"
+   "group": "sfa-70",
+   "desc": "Kids playing flag tag in the gym"
   },
   {
    "file": "sfa-71.jpg",
@@ -1631,7 +1760,8 @@
     "younger",
     "hands-on"
    ],
-   "group": "sfa-71"
+   "group": "sfa-71",
+   "desc": "Boy working with a bead material at a table"
   },
   {
    "file": "sfa-73.jpg",
@@ -1642,7 +1772,8 @@
     "focus",
     "younger"
    ],
-   "group": "sfa-73"
+   "group": "sfa-73",
+   "desc": "Boy working on a puzzle on a world map rug"
   },
   {
    "file": "sfa-74.jpg",
@@ -1654,7 +1785,8 @@
     "older",
     "hands-on"
    ],
-   "group": "sfa-74"
+   "group": "sfa-74",
+   "desc": "Older boys working at laptops with string"
   },
   {
    "file": "sfa-75.jpg",
@@ -1665,7 +1797,8 @@
     "together",
     "younger"
    ],
-   "group": "sfa-75"
+   "group": "sfa-75",
+   "desc": "Young boys at a small table in a classroom"
   },
   {
    "file": "sfa-65.jpg",
@@ -1678,7 +1811,8 @@
     "project",
     "teamwork"
    ],
-   "group": "2026-07-21"
+   "group": "scene-tree-ropes",
+   "desc": "Kids outdoors tying ropes to a tree trunk, building a shelter"
   }
  ]
 }
