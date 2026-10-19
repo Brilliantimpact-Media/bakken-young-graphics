@@ -273,6 +273,7 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
     <div class="head-actions">
       <span class="saving" id="saving" aria-live="polite"></span>
       <button class="btn primary" id="genCal"><svg class="i"><use href="#i-sparkle"/></svg>Generate Content Calendar</button>
+      <button class="btn ok" id="approveAllBtn" hidden><svg class="i"><use href="#i-check"/></svg>Approve all</button>
       <button class="btn gfx" id="genGfx" disabled><svg class="i"><use href="#i-image"/></svg>Generate Graphics</button>
       <div class="menu-wrap">
         <button class="btn icon" id="moreBtn" aria-haspopup="menu" aria-expanded="false" title="More"><svg class="i"><use href="#i-more"/></svg></button>
@@ -532,7 +533,8 @@ async function boot(){
   $('#vCal').onclick = () => { ST.view = 'cal'; store.set('cal-view', 'cal'); render(); };
   $('#vList').onclick = () => { ST.view = 'list'; store.set('cal-view', 'list'); render(); };
   $('#genCal').onclick = openGenerate;
-  $('#genGfx').onclick = openGraphics;
+  $('#genGfx').onclick = () => openGraphics();
+  $('#approveAllBtn').onclick = approveAll;
   const more = $('#moreBtn'), menu = $('#moreMenu');
   more.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', String(!menu.hidden)); };
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
@@ -583,6 +585,9 @@ function render(){
   $('#legend').replaceChildren(...STATUS_ORDER.map(s => el('span', { class:'s-' + s }, el('span', { class:'dot' }), n[s] + ' ' + STATUS[s].label.toLowerCase())));
   $('#filters').replaceChildren(...[['all', 'All']].concat(STATUS_ORDER.map(s => [s, STATUS[s].label])).filter(([k]) => k === 'all' || n[k] || ST.filter === k)
     .map(([k, label]) => el('button', { 'aria-pressed': String(ST.filter === k), onclick: () => { ST.filter = k; render(); } }, label + (k === 'all' ? '' : ' ' + n[k]))));
+  const waiting = n.draft + n.review;
+  $('#approveAllBtn').hidden = !waiting;
+  $('#approveAllBtn').lastChild.textContent = 'Approve all (' + waiting + ')';
   const ready = n.approved;
   $('#genGfx').disabled = !ready;
   $('#genGfx').lastChild.textContent = 'Generate Graphics' + (ready ? ' (' + ready + ')' : '');
@@ -766,9 +771,19 @@ function approveAll(){
   const todo = m.data.posts.filter(p => p.status === 'draft' || p.status === 'review');
   const held = m.data.posts.filter(p => p.status === 'revision' || p.status === 'rejected');
   if (!todo.length) { toast(held.length ? 'Nothing left to approve. ' + held.length + ' post' + (held.length === 1 ? ' needs' : 's need') + ' revision or ' + (held.length === 1 ? 'was' : 'were') + ' rejected.' : 'Nothing to approve this month.'); return; }
-  if (!confirm('Approve all ' + todo.length + ' post' + (todo.length === 1 ? '' : 's') + ' waiting for review in ' + MONTHS[ST.m] + '?' + (held.length ? '\n\n' + held.length + ' marked Needs revision or Rejected will stay as they are.' : ''))) return;
-  todo.forEach(p => { p.status = 'approved'; p.approved = true; p.feedback.push({ note: 'Approved with the whole month', name: reviewer(), at: new Date().toISOString(), decision:'approved' }); m.dirty.add(p.id); });
-  touch(); render(); toast(todo.length + ' posts approved. Generate Graphics is ready.');
+  const approve = () => {
+    todo.forEach(p => { p.status = 'approved'; p.approved = true; p.feedback.push({ note: 'Approved with the whole month', name: reviewer(), at: new Date().toISOString(), decision:'approved' }); m.dirty.add(p.id); });
+    touch(); render();
+  };
+  const only = el('button', { class:'btn' }, 'Approve only');
+  const both = el('button', { class:'btn gfx' }, icon('image'), 'Approve and generate graphics');
+  const dlg = dialog('Approve ' + todo.length + ' post' + (todo.length === 1 ? '' : 's') + ' in ' + MONTHS[ST.m] + '?', 'Approving means the words are final and the post is ready for its graphic.', [
+    el('div', { class:'box' }, el('h4', {}, 'Approving'), el('ul', {}, ...todo.slice(0, 14).map(p => el('li', {}, shortDay(p.iso) + ': ' + titleOf(p))),
+      todo.length > 14 ? el('li', {}, 'and ' + (todo.length - 14) + ' more') : null)),
+    held.length ? el('p', { class:'hint' }, held.length + ' post' + (held.length === 1 ? ' marked Needs revision or Rejected stays' : 's marked Needs revision or Rejected stay') + ' as ' + (held.length === 1 ? 'it is' : 'they are') + ' and won\u2019t get graphics.') : null],
+    [el('span', { class:'grow' }), only, both]);
+  only.onclick = () => { approve(); dlg.close(); toast(todo.length + ' posts approved. Generate Graphics is ready.'); };
+  both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(true); };
 }
 async function reviewLink(){
   const m = cur(); if (!m || !m.data.posts.length) { toast('No posts this month to send yet'); return; }
@@ -1080,7 +1095,7 @@ function onStudioMessage(e){
 
 // Batch: every approved post in the month that needs a graphic, built and saved one after another
 const BATCH = { frame:null, rows:{}, dlg:null, running:false, done:0, failed:0 };
-function openGraphics(){
+function openGraphics(autoStart){
   const m = cur(); if (!m) return;
   const posts = m.data.posts.slice().sort((a, b) => a.iso < b.iso ? -1 : 1);
   const approved = posts.filter(p => p.status === 'approved');
@@ -1117,6 +1132,7 @@ function openGraphics(){
     BATCH.set = set.map(p => clone(p));
     document.body.append(BATCH.frame);
   };
+  if (autoStart && !go.disabled) go.onclick();
 }
 function onBatchMessage(msg){
   const row = id => BATCH.rows[id];
