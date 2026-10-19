@@ -16,6 +16,13 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   // nothing from one post (or from someone's own work in the studio) leaks onto another.
   persist = function(){};
 
+  // Its own cover over the canvas while anything is being built or loaded, so nobody watches a
+  // graphic assemble piece by piece (the studio's own small loading pill comes and goes mid-build).
+  const cover = document.createElement('div');
+  cover.id = 'buildCover'; cover.setAttribute('role', 'status'); cover.append(document.createElement('span'));
+  (document.querySelector('.canvas-wrap') || document.body).append(cover);
+  const coverText = t => { cover.firstChild.textContent = t; };
+
   // Two pieces with the same name confuse selection (the handles land on the other one), so
   // any repeat gets a name of its own and becomes a separate, editable piece.
   function uniqueIds(){
@@ -41,12 +48,11 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     pushUndo();
     Object.assign(S, clone(d.state)); S.sel = null;
     IMG.bg = null; IMG.src = d.src ? clone(d.src) : null;
-    $('#loading').classList.add('show');
     try {
       if (d.src && d.src.kind === 'lib') IMG.bg = await libImage(d.src.url);
       await Promise.all(S.els.filter(e => e.type === 'image').map(e => libImage(e.src).catch(() => null)));
       if (S.bg.cells) await Promise.all(S.bg.cells.map(c => libImage(c.url).catch(() => null)));
-    } finally { $('#loading').classList.remove('show'); }
+    } finally {}
     uniqueIds(); hideWelcome(); currentDraftId = null;
     syncControls(); renderInspector(); renderResults(); renderQuickFields(); fitCanvas();
     return true;
@@ -81,7 +87,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   async function aiPlan(post, offered){
     const pl = postLike(post), cands = STUDIO.aiCandidates(pl, offered);
     if (!cands.length) throw new Error('No photos to choose from');
-    $('#loading').textContent = 'Art direction\u2026';
+    coverText('Choosing the layout and photos\u2026');
     const imgs = await Promise.all(cands.map(thumbB64));
     const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
     const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
@@ -152,16 +158,29 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     const sel = S.sel; S.sel = null; drawScene(g, W(), H(), true); S.sel = sel;
     try { return c.toDataURL('image/jpeg', 0.8).split(',')[1]; } catch { return ''; }
   }
+  // A headline on the busy paper or a photo gets a soft fade behind it so it reads at a glance:
+  // white behind the blue writing on paper, dark behind the white writing on a photo. Words on a
+  // note card don't need one, and a fade someone already chose is left alone.
+  function shadeText(){
+    const note = S.els.find(e => e.type === 'note' && (e.kids || []).includes('headline'));
+    const onPhoto = S.bg.kind === 'photo';
+    for (const el of S.els) {
+      if (el.type !== 'text' || !['headline', 'sub'].includes(el.id) || !el.text) continue;
+      if (note && el.id === 'headline') continue;
+      if (el.shade && el.shade.style && el.shade.style !== 'none') continue;
+      el.shade = onPhoto ? { style:'glow', color:'#000000', alpha:0.45, size:0.55 } : { style:'glow', color:'#ffffff', alpha:0.85, size:0.5 };
+    }
+  }
   // what's on the canvas now, tidied, as one built graphic
   function capture(label, photos){
-    tidy(); uniqueIds();
+    tidy(); shadeText(); uniqueIds();
     return { label, state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(),
              photos: photos || [], qaImg: qaImage(), headline: (byId('headline') || {}).text || '' };
   }
   async function buildClean(spec){ const b = await STUDIO.buildOption(spec); return capture(b.label, b.photos); }
   async function aiQA(post, items){
     const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
-    $('#loading').textContent = 'Checking the design…';
+    coverText('Checking the design\u2026');
     const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
       action:'ai.qa', client: STUDIO.name, clientFull: c.full || STUDIO.name, carousel: post.format === 'carousel',
       post: { title: post.title, bucket: post.bucket, hook: post.hook, photoIdea: post.photoIdea },
@@ -408,10 +427,10 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   // that's been overtaken by a newer one is skipped.
   let queue = Promise.resolve(), openSeq = 0;
   async function run(msg){
-    busy = true; $('#loading').classList.add('show');
+    busy = true; cover.classList.add('show'); coverText(msg.type === 'generate' ? 'Building the graphic\u2026' : msg.type === 'batch' ? 'Building graphics\u2026' : 'Loading\u2026');
     try { await handle(msg); }
     catch (err) { console.error(err); tell({ type:'error', request: msg.type, postId: msg.post && msg.post.id, error: String(err && err.message || err) }); }
-    finally { busy = false; $('#loading').classList.remove('show'); $('#loading').textContent = 'Loading photo\u2026'; }
+    finally { busy = false; cover.classList.remove('show'); }
   }
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
