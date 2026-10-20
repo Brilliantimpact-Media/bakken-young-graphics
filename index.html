@@ -6,7 +6,7 @@
 <meta name="description" content="Brilliant Impact client graphics studio">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231ea4e2'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='28' fill='white' text-anchor='middle'%3EBI%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brilliant Impact Graphics</title>
+<title>Brilliant Impact Graphic Generator</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700&family=Caveat:wght@700&display=swap">
 <style>
 :root{
@@ -31,7 +31,7 @@ a{color:inherit}
 .top .who{font:600 13px/1 "Exo 2",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--magenta)}
 
 main{max-width:1080px;margin:0 auto;padding:clamp(28px,6vh,80px) 16px 120px;text-align:center}
-h1{margin:0;font:800 clamp(38px,7.2vw,88px)/1.02 "Exo 2",sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:var(--blue);text-wrap:balance}
+h1{margin:0;font:800 clamp(32px,5.4vw,68px)/1.04 "Exo 2",sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:var(--blue);text-wrap:balance}
 h1 .mark{position:relative;display:inline-block;font:700 1.05em/1 "Caveat",cursive;text-transform:none;color:var(--purple);padding:0 .12em;margin:0 .06em;transform:rotate(-2deg)}
 h1 .mark::before{content:"";position:absolute;left:-.04em;right:-.04em;top:.28em;bottom:-.02em;background:var(--cyan);opacity:.85;border-radius:.08em;transform:skew(-6deg) rotate(1.5deg);z-index:-1}
 .lede{margin:22px auto 0;max-width:640px;font:700 clamp(17px,2.2vw,24px)/1.3 "Exo 2",sans-serif;text-transform:uppercase;letter-spacing:.01em;color:var(--ink)}
@@ -102,7 +102,7 @@ h1 .mark::before{content:"";position:absolute;left:-.04em;right:-.04em;top:.28em
 </header>
 
 <main>
-  <h1>Welcome, <span class="mark">Brilliant</span> Impact</h1>
+  <h1>Welcome to <span class="mark">Brilliant</span> Impact Graphic Generator</h1>
   <p class="lede">Which client are we making graphics for today?<small>Each client has its own templates, logo, colors and rules. Pick one to open its studio.</small></p>
 
   <div class="grid" id="grid"></div>
@@ -110,7 +110,7 @@ h1 .mark::before{content:"";position:absolute;left:-.04em;right:-.04em;top:.28em
   <p class="foot">Need a new client set up? Send Alexia the logo, brand colors and a link to their past posts.</p>
 </main>
 
-<script src="clients.js?v=202610191707"></script>
+<script src="clients.js?v=202610201703"></script>
 <script>
 (() => {
   const grid = document.getElementById('grid');
