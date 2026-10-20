@@ -68,6 +68,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* header */
 .head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;padding:26px 0 16px}
 .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.eyebrow .home{color:inherit;text-decoration:none}
+.eyebrow .home:hover{color:var(--accent);text-decoration:underline}
 .clientpick{display:flex;align-items:center;gap:10px;margin-top:4px}
 .clientpick select{width:auto;font-family:var(--display);font-size:clamp(24px,3.6vw,36px);font-weight:700;line-height:1.1;border:0;background:transparent;padding:2px 34px 2px 0;
   -webkit-appearance:none;appearance:none;cursor:pointer;max-width:100%;
@@ -269,7 +271,7 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
 <div class="wrap">
   <header class="head">
     <div>
-      <div class="eyebrow">Brilliant Impact &middot; Content calendar</div>
+      <div class="eyebrow"><a class="home" href="/" title="All clients">&larr; All clients</a> &middot; Content calendar</div>
       <div class="clientpick"><img class="logo" id="logo" alt="" hidden><select id="client" aria-label="Client account"></select></div>
     </div>
     <div class="head-actions">
@@ -344,7 +346,7 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
   </defs>
 </svg>
 
-<script src="clients.js"></script>
+<script src="/clients.js"></script>
 <script>
 'use strict';
 // ---------- basics ----------

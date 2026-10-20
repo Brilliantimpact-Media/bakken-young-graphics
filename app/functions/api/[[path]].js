@@ -315,7 +315,7 @@ async function alertTeam(env, r, subject, lines) {
   const label = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const who = (CLIENT_NAMES[r.client] || r.client) + ', ' + label;
   const site = env.APP_URL || 'https://greenlit.brilliantimpact.com';
-  const text = lines.filter(Boolean).join('\n') + '\n\nOpen the calendar: ' + site + '/?client=' + (CLIENT_SLUGS[r.client] || '') + '&month=' + r.month;
+  const text = lines.filter(Boolean).join('\n') + '\n\nOpen the calendar: ' + site + '/calendar/?client=' + (CLIENT_SLUGS[r.client] || '') + '&month=' + r.month;
   try {
     await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: env.ALERT_EMAIL_FROM, to: String(env.ALERT_EMAIL_TO).split(',').map(x => x.trim()).filter(Boolean), subject: subject + ' (' + who + ')', text }) });

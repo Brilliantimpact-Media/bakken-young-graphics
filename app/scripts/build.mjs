@@ -20,6 +20,21 @@ for (const d of ['bakken-young', 'mcmillan', 'springforth']) {
   if (existsSync(join(root, d))) cpSync(join(root, d), join(out, d), { recursive: true, filter: src => !skip(src) });
 }
 cpSync(join(app, 'static'), out, { recursive: true });
+// The welcome page with the client cards stays the front door; the calendar lives at /calendar/
+// and each card opens that client's calendar there.
+mkdirSync(join(out, 'calendar'), { recursive: true });
+cpSync(join(out, 'index.html'), join(out, 'calendar', 'index.html'));
+let welcome = readFileSync(join(root, 'index.html'), 'utf8');
+const swap = (from, to) => { if (!welcome.includes(from)) throw new Error('welcome page changed: ' + from); welcome = welcome.split(from).join(to); };
+swap("a.href = c.slug + '/';", "a.href = 'calendar/?client=' + c.slug;");
+swap('Open studio <svg', 'Open calendar <svg');
+swap("${c.tagline || 'Social graphics'}", 'Content calendar');
+swap("<span class=\"who\">Client graphics</span>", "<span class=\"who\">Content calendars</span>");
+swap('Which client are we making graphics for today?<small>Each client has its own templates, logo, colors and rules. Pick one to open its studio.</small>',
+     'Which client are we planning for today?<small>Pick a client to open their content calendar: posts, approvals and graphics in one place.</small>');
+// old links (bookmarks, earlier alert emails) went to /?client=…: send them on to the calendar
+swap('<script src="clients.js', '<script>if (/[?&]client=/.test(location.search)) location.replace(\'calendar/\' + location.search + location.hash);</script>\n<script src="clients.js');
+writeFileSync(join(out, 'index.html'), welcome);
 
 // Every client gets the app's calendar, AI drafting, saving and review links.
 // Each studio's content categories, read from its adapter (src/<slug>/studio.js, STUDIO.buckets),
