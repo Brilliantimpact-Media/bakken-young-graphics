@@ -35,7 +35,7 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.hidden = true; });
       const wrap = h('div', { class:'menu-wrap' }, more, menu);
       const undo = document.getElementById('undoBtn');
-      if (undo) { undo.classList.add('icon'); undo.title = 'Undo (⌘Z)'; undo.setAttribute('aria-label', 'Undo'); undo.textContent = ''; undo.after(h('span', { class:'sep' }), wrap); }
+      if (undo) { undo.classList.add('icon'); undo.title = 'Undo (⌘Z)'; undo.setAttribute('aria-label', 'Undo'); undo.textContent = ''; undo.after(h('span', { class:'sep' }), wrap); redoBeside(undo, false); }
       else acts.prepend(wrap);
     }
   }
@@ -99,9 +99,16 @@
   }
 
   // inside the dashboard there's no top bar, so Undo joins the editing tools
+  // Redo (added by editing.js) sits right after Undo, drawn the same way
+  function redoBeside(undo, small){
+    const redo = document.getElementById('redoBtn'); if (!undo || !redo) return;
+    redo.className = undo.className; redo.classList.add('has-i'); if (small) redo.classList.add('sm');
+    redo.title = 'Redo (\u21e7\u2318Z)'; redo.setAttribute('aria-label', 'Redo'); redo.textContent = ''; undo.after(redo);
+  }
   function embedTools(){
     const tb = document.querySelector('.toolbar'), undo = document.getElementById('undoBtn');
     if (tb && undo) { undo.classList.add('icon', 'sm'); undo.title = 'Undo (\u2318Z)'; undo.setAttribute('aria-label', 'Undo'); undo.textContent = ''; tb.prepend(undo); }
+    redoBeside(undo, true);
   }
   function start(){
     if (typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT) { icons(); return; }
