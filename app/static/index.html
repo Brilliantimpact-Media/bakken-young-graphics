@@ -122,7 +122,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .day .n{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .day .n .wd{display:none}
 .day.today .n{color:var(--accent-ink);background:var(--accent);border-radius:99px;padding:0 8px}
-.add{border:1px dashed transparent;background:none;color:var(--muted);border-radius:7px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;opacity:0;transition:opacity .12s}
+.add{border:1px dashed transparent;background:none;color:var(--muted);border-radius:7px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;opacity:.45;transition:opacity .12s}
 .day:hover .add,.add:focus-visible,.day.free .add{opacity:1}
 .day.free .add{border-color:var(--line-2)}
 .add:hover{color:var(--accent);border-color:var(--accent)}
@@ -162,7 +162,13 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .row .desc{color:var(--muted);font-size:14px;margin:0 0 6px}
 .row .idea{margin:8px 0 0;font-size:13px;color:var(--muted)}
 .row .idea b{color:var(--ink);font-weight:700}
-.row .copy{margin:0;white-space:pre-line;max-width:70ch;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.row .copy{margin:0;white-space:pre-line;max-width:70ch;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.55;color:var(--ink)}
+.row .copy.muted{color:var(--muted);font-style:italic}
+.row .k{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.topicline{margin:10px 0 0}
+.topicline .v{font-family:var(--display);font-weight:700;font-size:17px;line-height:1.3}
+.topicline .v.muted{color:var(--muted)}
+.capline{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
 .empty{padding:48px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;margin-top:14px}
 .empty h3{font-family:var(--display);color:var(--ink);font-size:20px;margin:0 0 6px}
 .empty .btn{margin-top:14px}
@@ -247,12 +253,70 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
 .concept .hd{font-family:var(--display);font-weight:700;font-size:18px}
 .concept .cap{white-space:pre-line;font-size:14px;max-height:220px;overflow:auto}
 .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.ws-b.solo{display:flex;flex-direction:column;min-height:0}
+.ws-b.solo .ws-r{flex:1}
+.modes button{padding:7px 14px}
+.ce{display:grid;grid-template-columns:minmax(320px,460px) minmax(0,1fr);min-height:0}
+.ce-prev{overflow:auto;background:var(--surface-2);border-right:1px solid var(--line);padding:18px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.pv-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;max-width:420px;width:100%;margin:0 auto}
+.fb{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;max-width:420px;width:100%;margin:0 auto;flex:none}
+.fb-h{display:flex;gap:10px;align-items:center;padding:12px 14px}
+.fb-h>div{min-width:0;flex:1}
+.fb-h b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb-h small{display:block;color:var(--muted);font-size:12px}
+.fb-av{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-weight:700}
+.fb-av img{width:78%;height:78%;object-fit:contain}
+.fb-more{color:var(--muted);display:inline-flex}
+.fb-media{position:relative;aspect-ratio:4/5;background:var(--pend-soft);display:flex;align-items:center;justify-content:center;max-width:100%}
+.fb-media img{width:100%;height:100%;object-fit:contain;display:block}
+.fb-empty{text-align:center;color:var(--muted);padding:24px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;max-width:280px}
+.fb-empty b{color:var(--ink);font-size:15px}
+.fb-empty .i{width:30px;height:30px;stroke-width:1.5}
+.fb-count{position:absolute;top:10px;right:10px;background:rgba(10,14,16,.68);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums}
+.fb-nav{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#16202a;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0}
+.fb-nav.l{left:8px} .fb-nav.r{right:8px}
+.fb-dots{display:flex;justify-content:center;gap:4px;padding:8px 0 0}
+.fb-dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}
+.fb-dots i.on{background:var(--accent)}
+.fb-acts{display:flex;gap:18px;padding:10px 14px 2px;color:var(--muted);font-size:13px;font-weight:700}
+.fb-cap{padding:6px 14px 16px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.fb-cap .tag{color:var(--accent)}
+.fb-cap.empty{color:var(--muted);font-style:italic}
+.gtools{max-width:420px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.gtools .row2{display:flex;flex-wrap:wrap;gap:8px}
+.gstate{font-size:13px;color:var(--muted);min-height:20px}
+.gstate b{color:var(--ink)}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.hist figure{margin:0;display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);min-width:0}
+.hist img,.hist .none{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--pend-soft)}
+.hist .none{display:flex;align-items:center;justify-content:center}
+.ce-ed{overflow:auto;padding:20px clamp(16px,3vw,36px) 60px;min-width:0}
+.ce-ed .inner{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-h h3{margin:0;font-size:14px;font-weight:700}
+.lbl-lg{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:.01em}
+.topic input{font-family:var(--display);font-size:19px;font-weight:700;padding:10px 12px}
+.capfield{font-size:16px;line-height:1.6;min-height:300px;padding:14px 16px;background:var(--surface);overflow:hidden;resize:none}
+.capmeta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+details.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+details.sec>summary{cursor:pointer;list-style:none;padding:13px 18px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px);transition:transform .15s;flex:none}
+details.sec[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+details.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.sec[open]>summary{border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
+details.sec .in{padding:14px 18px 16px;display:flex;flex-direction:column;gap:12px}
+details.sec.small>summary{padding:10px 14px;font-size:13px}
+details.sec.small .in{padding:12px 14px}
+.danger-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:6px 2px}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .batchframe{position:fixed;left:-20000px;top:0;width:1400px;height:900px;border:0;visibility:hidden}
 
 @media (max-width:1100px){ .ws-b{grid-template-columns:1fr;overflow:auto} .ws-l{border-right:0;border-bottom:1px solid var(--line);overflow:visible} .ws-r{min-height:760px} }
+@media (max-width:960px){ .ce{grid-template-columns:minmax(0,1fr);overflow:auto} .ce-prev{border-right:0;border-bottom:1px solid var(--line);overflow:visible} .ce-ed{overflow:visible} .ws-h .t{flex-basis:100%;order:-1} }
 @media (max-width:760px){
   .dow{display:none}
   .grid{display:flex;flex-direction:column;gap:10px}
@@ -340,6 +404,7 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
     <symbol id="i-signout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
@@ -517,6 +582,28 @@ function mergeClient(was, p) {
   if (was.graphic && was.graphic.by === 'client' && (was.graphic.savedAt || '') > since) ['graphic', 'design', 'graphicOriginal', 'hook'].forEach(f => { if (f in was) p[f] = was[f]; });
   return p;
 }
+// Two people on the team changing the same post: the words and the graphic are kept apart, and
+// each side keeps whichever was changed more recently, so a caption edit and a graphic upload
+// made at the same time both survive. Earlier graphics from both sides are kept.
+const TEXT_FIELDS = ['title', 'description', 'hook', 'post', 'notes', 'photoIdea', 'event', 'platforms', 'noHead', 'bucket'];
+const GFX_FIELDS = ['graphic', 'design', 'slideGraphics', 'graphicError'];
+function mergeTeam(theirs, local){
+  const hist = (theirs.graphicHistory || []).concat(local.graphicHistory || []);
+  const seen = new Set(), keyOfH = h => h.at + '|' + ((h.graphic && h.graphic.id) || ((h.slideGraphics || []).find(s => s && s.graphic) || {}).graphic?.id || '');
+  if (hist.length) local.graphicHistory = hist.filter(h => { const k = keyOfH(h); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.at < b.at ? -1 : 1).slice(-HISTORY_MAX);
+  if ((theirs.graphicSetAt || '') > (local.graphicSetAt || '')) {
+    GFX_FIELDS.forEach(f => { if (f in theirs) local[f] = theirs[f]; else delete local[f]; });
+    local.graphicSetAt = theirs.graphicSetAt;
+  }
+  if ((theirs.textAt || '') > (local.textAt || '')) {
+    TEXT_FIELDS.forEach(f => { if (f in theirs) local[f] = theirs[f]; });
+    // slide words come along only when both sides have the same slides in the same order
+    const ids = x => (x.slides || []).map(sl => sl.id).join(',');
+    if (ids(theirs) === ids(local)) local.slides = theirs.slides;
+    local.textAt = theirs.textAt;
+  }
+  return local;
+}
 const clientAt = p => [p && p.client && p.client.at].concat((p && p.clientComments || []).map(c => c.at), (p && p.previous || []).filter(v => v.by && v.by !== 'team').map(v => v.at)).filter(Boolean).sort().pop() || '';
 async function saveMonth(m){
   const c = CLIENTS.find(x => x.slug === m.slug);
@@ -538,7 +625,7 @@ async function saveMonth(m){
       const local = mine.get(p.id); if (!local) return norm(p);
       mine.delete(p.id);
       // the client's newer answer or edit wins for the fields a client can change; the team's other edits stay
-      return norm(mergeClient(p, local));
+      return norm(mergeClient(p, mergeTeam(p, local)));
     });
     mine.forEach(p => merged.push(p));
     const extra = Object.assign({}, theirs); delete extra.posts; delete extra.rev; delete extra.month; delete extra.updatedAt;
@@ -558,7 +645,7 @@ async function signOut(){
   ST.signingOut = true;
   location.href = '/cdn-cgi/access/logout';
 }
-window.addEventListener('beforeunload', e => { if (ST.signingOut) return; if (Object.values(ST.months).some(m => m.needsSave) || saving || WS.dirty) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (ST.signingOut) return; if (Object.values(ST.months).some(m => m.needsSave) || saving || WS.dirty || WS.uploading) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- start-up ----------
 async function boot(){
@@ -662,7 +749,7 @@ function renderNotice(m){
 function tile(p){
   const k = catOf(p.bucket), st = shown(p), cover = coverOf(p);
   return el('button', { class:'tile', style: k ? '--cat:' + k.color : null, onclick: () => openPost(p.id),
-      'aria-label': titleOf(p) + ', ' + STATUS[st].label },
+      'aria-label': 'Topic: ' + titleOf(p) + ', ' + STATUS[st].label },
     cover ? el('img', { class:'thumb', src: cover, alt:'', loading:'lazy' }) : null,
     el('span', { class:'body' },
       el('span', { class:'meta' }, el('span', { class:'cat', style: k ? '--catText:' + k.color : null }, p.bucket || 'No category'), fmtBadge(p)),
@@ -704,15 +791,16 @@ function listView(list){
     if (mon.toDateString() !== wk) { wk = mon.toDateString(); out.push(el('div', { class:'week' }, 'Week of ' + mon.toLocaleDateString('en-US', { month:'long', day:'numeric' }))); }
     const k = catOf(p.bucket), st = shown(p), cover = coverOf(p);
     out.push(el('button', { class:'row', style: k ? '--cat:' + k.color : null, onclick: () => openPost(p.id) },
-      el('div', { class:'media' }, cover ? el('img', { src: cover, alt:'', loading:'lazy' }) : (p.status === 'approved' ? 'Ready for a graphic' : 'Graphic after approval')),
+      el('div', { class:'media' }, cover ? el('img', { src: cover, alt:'', loading:'lazy' }) : 'No graphic yet'),
       el('div', {},
         el('div', { class:'when' }, el('b', {}, longDay(p.iso)), p.bucket ? el('span', { class:'chip', style: k ? '--catText:' + k.color : null }, p.bucket) : null,
           el('span', { class:'chip' }, (FORMAT_LABEL[p.format] || p.format) + (p.format === 'carousel' ? ' · ' + p.slides.length : '')),
           el('span', { class:'pill s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
           p.event ? el('span', { class:'chip' }, p.event) : null),
-        el('h3', {}, titleOf(p)),
-        p.description ? el('p', { class:'desc' }, p.description) : null,
-        el('p', { class:'copy' }, p.post || ''),
+        el('div', { class:'topicline' }, el('span', { class:'k' }, 'Topic'), el('span', { class:'v' + (p.title ? '' : ' muted') }, p.title || titleOf(p))),
+        el('div', { class:'capline' }, el('span', { class:'k' }, 'Caption'),
+          p.post ? el('p', { class:'copy' }, p.post) : el('p', { class:'copy muted' }, 'No caption yet')),
+        p.description ? el('p', { class:'idea' }, el('b', {}, 'Description: '), p.description) : null,
         p.photoIdea || p.notes ? el('p', { class:'idea' }, el('b', {}, 'Image idea: '), [p.photoIdea, p.notes].filter(Boolean).join('. ')) : null,
         p.format === 'carousel' && p.slides.length ? el('p', { class:'idea' }, el('b', {}, 'Slides: '), p.slides.map((sl, i) => (i + 1) + '. ' + (sl.title || 'Untitled')).join('  ')) : null)));
   });
@@ -867,6 +955,8 @@ function findPost(id){ for (const m of Object.values(ST.months)) { const p = m.d
 function openPost(id){
   const p = findPost(id); if (!p) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
   ST.open = { id, slide: 0 };
+  // every post opens in the Content Editor; the studio opens only when someone switches to it
+  WS.mode = 'content'; WS.pv = 0; WS.pending = null;
   if (postFromHash() !== id) history.pushState(null, '', location.pathname + location.search + '#post=' + id);
   document.body.style.overflow = 'hidden';
   renderWorkspace(true);
@@ -884,21 +974,145 @@ function flushStudio(){
 async function goToPost(id){ await flushStudio(); openPost(id); }
 async function closeWorkspace(fromHash){
   await flushStudio();
-  ST.open = null; WS.frame = null; WS.ready = false; WS.dirty = false;
+  ST.open = null; WS.frame = null; WS.ready = false; WS.dirty = false; WS.mode = 'content'; WS.pending = null;
   $('#layer').replaceChildren(); document.body.style.overflow = '';
   if (!fromHash && location.hash) history.pushState(null, '', location.pathname + location.search);
   render();
 }
-const WS = { frame:null, ready:false, busy:'', note:'' };
+const WS = { frame:null, ready:false, busy:'', note:'', mode:'content', pv:0, gbusy:'', uploading:0 };
 
+// The workspace has two modes. The Content Editor (the default) shows the post as it will
+// look in the feed on the left and its words on the right; nothing here builds or changes a
+// graphic unless someone asks. The Graphic Editor is the client's studio, opened on purpose.
 function renderWorkspace(fresh){
   const p = ST.open && findPost(ST.open.id); if (!p) return closeWorkspace();
-  const a = account(), m = findMonth(p), st = shown(p);
+  const head = wsHead(p);
+  if (WS.mode === 'graphic') {
+    // keep the studio (and its unsaved canvas) when only the header changes: moving an iframe
+    // in the page reloads it
+    if (!fresh && WS.frame && WS.frameFor === p.id && $('.ws-r')) { $('.ws-h').replaceWith(head); updateGraphicBar(p); return; }
+    $('#layer').replaceChildren(el('div', { class:'ws', role:'dialog', 'aria-modal':'true', 'aria-label':'Graphic editor' }, head, el('div', { class:'ws-b solo' }, graphicSide(p))));
+    return;
+  }
+  // re-drawing the editor keeps the cursor where it was (a save can arrive mid-sentence)
+  const act = document.activeElement, key = act && act.dataset ? act.dataset.k : null;
+  const sel = key && 'selectionStart' in act ? [act.selectionStart, act.selectionEnd] : null;
+  const oldEd = $('.ce-ed'), scroll = oldEd ? oldEd.scrollTop : 0, oldPrev = $('.ce-prev'), pscroll = oldPrev ? oldPrev.scrollTop : 0;
+  WS.frame = null; WS.ready = false; WS.frameFor = null;
+  $('#layer').replaceChildren(el('div', { class:'ws', role:'dialog', 'aria-modal':'true', 'aria-label':'Post editor' }, head,
+    el('div', { class:'ce' }, previewSide(p), editorSide(p))));
+  if (!fresh) { $('.ce-ed').scrollTop = scroll; $('.ce-prev').scrollTop = pscroll; }
+  if (key) { const n = $('.ce-ed [data-k="' + key + '"]'); if (n) { n.focus(); if (sel && n.setSelectionRange) try { n.setSelectionRange(sel[0], sel[1]); } catch {} } }
+  sizeCaption();
+  // a brand-new post starts with the cursor in Topic
+  if (fresh && p.source === 'manual' && !p.title && !p.post) { const t = $('.ce-ed [data-k="title"]'); if (t) t.focus(); }
+}
+function wsHead(p){
+  const m = findMonth(p), st = shown(p);
   const posts = m.data.posts.slice().sort((x, y) => x.iso < y.iso ? -1 : 1), at = posts.indexOf(p);
+  const mode = (k, label) => el('button', { 'aria-pressed': String(WS.mode === k), onclick: () => setMode(k) }, label);
+  return el('div', { class:'ws-h' },
+    el('button', { class:'btn', onclick: () => closeWorkspace() }, icon('left'), 'Calendar'),
+    el('div', { class:'t' }, el('div', { class:'eyebrow', id:'wsEyebrow' }, longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format)),
+      el('h2', { id:'wsTitle' }, titleOf(p))),
+    el('div', { class:'seg modes', role:'group', 'aria-label':'Editor' }, mode('content', 'Content Editor'), mode('graphic', 'Graphic Editor')),
+    el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
+    el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
+    el('button', { class:'btn icon', title:'Previous post', 'aria-label':'Previous post', disabled: at <= 0, onclick: () => goToPost(posts[at - 1].id) }, icon('left')),
+    el('button', { class:'btn icon', title:'Next post', 'aria-label':'Next post', disabled: at >= posts.length - 1, onclick: () => goToPost(posts[at + 1].id) }, icon('right')));
+}
+// Switching modes saves what the studio has first, so nothing is lost on the way out
+async function setMode(mode, then){
+  if (WS.mode === mode && !then) return;
+  if (WS.mode === 'graphic') await flushStudio();
+  WS.mode = mode; WS.pending = then || null;
+  renderWorkspace(true);
+}
+function renderHeadOnly(){
+  const p = ST.open && findPost(ST.open.id); if (!p) return;
+  const t = $('#wsTitle'); if (t) t.textContent = titleOf(p);
+  const e = $('#wsEyebrow'); if (e) e.textContent = longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format);
+  const c = $('#pvCap'); if (c) fillCaption(c, p.post);
+  const n = $('#capCount'); if (n) n.textContent = capCount(p.post);
+}
+const capCount = t => { const n = String(t || '').length; return n.toLocaleString('en-US') + ' character' + (n === 1 ? '' : 's'); };
+function sizeCaption(){ const t = $('.ce-ed [data-k="post"]'); if (t) { t.style.height = 'auto'; t.style.height = Math.max(300, t.scrollHeight + 4) + 'px'; } }
+function fillCaption(node, text){
+  const s = String(text || '');
+  node.classList.toggle('empty', !s.trim());
+  if (!s.trim()) { node.textContent = 'No caption yet. Write it on the right.'; return; }
+  node.replaceChildren(...s.split(/(#[\p{L}\p{N}_]+)/u).map((part, i) => i % 2 ? el('span', { class:'tag' }, part) : part));
+}
+
+// ---------- the feed preview, and what can be done with the graphic ----------
+function previewSide(p){
+  const c = client(), n = p.format === 'carousel' ? Math.max(1, p.slides.length) : 1;
+  WS.pv = Math.min(WS.pv || 0, n - 1);
+  const g = p.format === 'carousel' ? ((p.slideGraphics || [])[WS.pv] || {}).graphic : p.graphic;
+  const media = el('div', { class:'fb-media' },
+    g && g.url ? el('img', { src: g.url, alt:'The post’s graphic' + (n > 1 ? ', slide ' + (WS.pv + 1) : '') })
+      : el('div', { class:'fb-empty' }, icon('image'), el('b', {}, n > 1 ? 'Slide ' + (WS.pv + 1) + ': no graphic yet' : 'No graphic added yet'),
+          el('span', {}, p.status === 'approved' ? 'Upload a finished design, or make one in the Graphic Editor.' : 'You can upload a finished design any time.')),
+    n > 1 ? el('span', { class:'fb-count' }, (WS.pv + 1) + '/' + n) : null,
+    n > 1 && WS.pv > 0 ? el('button', { class:'fb-nav l', 'aria-label':'Previous slide', onclick: () => { WS.pv--; renderWorkspace(); } }, icon('left')) : null,
+    n > 1 && WS.pv < n - 1 ? el('button', { class:'fb-nav r', 'aria-label':'Next slide', onclick: () => { WS.pv++; renderWorkspace(); } }, icon('right')) : null);
+  const cap = el('div', { class:'fb-cap', id:'pvCap' }); fillCaption(cap, p.post);
+  const card = el('article', { class:'fb', 'aria-label':'Feed preview' },
+    el('div', { class:'fb-h' },
+      el('span', { class:'fb-av', style:'background:' + (c.accent || 'var(--accent)') }, c.logo ? el('img', { src:'/' + c.logo, alt:'' }) : (c.name || '?').slice(0, 1)),
+      el('div', {}, el('b', {}, c.full || c.name), el('small', {}, 'Scheduled for ' + shortDay(p.iso) + (p.platforms && p.platforms.length ? ' · ' + p.platforms.join(', ') : ''))),
+      el('span', { class:'fb-more', 'aria-hidden':'true' }, icon('more'))),
+    media,
+    n > 1 ? el('div', { class:'fb-dots', 'aria-hidden':'true' }, ...Array.from({ length: n }, (_, i) => el('i', { class: i === WS.pv ? 'on' : '' }))) : null,
+    el('div', { class:'fb-acts', 'aria-hidden':'true' }, el('span', {}, 'Like'), el('span', {}, 'Comment'), el('span', {}, 'Share')),
+    cap);
+  return el('div', { class:'ce-prev' }, el('div', { class:'pv-lbl' }, 'Preview'), card, graphicTools(p));
+}
+function graphicTools(p){
+  const has = anyGraphic(p), up = activeUpload(p), c = client(), carousel = p.format === 'carousel';
+  const canAI = c.autoGraphics && ST.ping && ST.ping.ai;
+  const src = has ? gfxSource(p.graphic || ((p.slideGraphics || []).find(s => s && s.graphic) || {}).graphic) : null;
+  const what = !has ? (p.status === 'approved' ? el('span', {}, el('b', {}, 'Content approved.'), ' No graphic yet.') : el('span', {}, 'No graphic yet.'))
+    : el('span', {}, el('b', {}, { upload:'Uploaded design', client:'Edited by the client', studio:'Made in the studio' }[src] || 'Graphic'),
+        carousel ? ' · ' + (p.slideGraphics || []).filter(s => s && s.graphic).length + ' of ' + Math.max(1, p.slides.length) + ' slides' : '',
+        up && (p.graphic || {}).name ? ' · ' + p.graphic.name : '');
+  const busy = !!WS.gbusy;
+  const tools = el('div', { class:'gtools' },
+    el('div', { class:'gstate', role:'status' }, WS.gbusy ? el('b', {}, WS.gbusy) : what),
+    el('div', { class:'row2' },
+      el('button', { class:'btn sm primary', disabled: busy, onclick: () => pickUpload(p) }, icon('upload'), has ? 'Upload new graphic' : 'Upload graphic'),
+      has ? el('button', { class:'btn sm', disabled: busy, onclick: () => removeGraphic(p) }, icon('trash'), 'Remove graphic') : null,
+      has ? el('button', { class:'btn sm', disabled: busy, onclick: () => downloadPost(p) }, icon('down'), 'Download') : null),
+    el('div', { class:'row2' },
+      canAI ? el('button', { class:'btn sm gfx', disabled: busy || p.status !== 'approved', title: p.status === 'approved' ? '' : 'AI graphics unlock once the content is approved',
+        onclick: () => setMode('graphic', 'generate') }, icon('sparkle'), has ? 'Regenerate with AI' : 'Generate with AI') : null,
+      el('button', { class:'btn sm', disabled: busy, onclick: () => setMode('graphic') }, icon('open'), 'Open Graphic Editor')),
+    el('p', { class:'hint' }, carousel ? 'For a carousel, select one image per slide (PNG, JPEG or WebP). They fill the slides in file-name order.'
+      : 'PNG, JPEG or WebP, 1080 × 1350 px (4:5). Uploads are kept exactly as they are, never cropped.'),
+    canAI && p.status !== 'approved' ? el('p', { class:'hint' }, 'AI graphics unlock once the content is approved.') : null);
+  const hist = (p.graphicHistory || []).slice().reverse();
+  if (hist.length) tools.append(el('details', { class:'sec small', open: store.get('ws-open-hist') === '1' || null, ontoggle: e => store.set('ws-open-hist', e.target.open ? '1' : '') },
+    el('summary', {}, 'Earlier graphics (' + hist.length + ')'),
+    el('div', { class:'in' }, el('div', { class:'hist' }, ...hist.map(h => { const g = h.graphic || ((h.slideGraphics || []).find(s => s && s.graphic) || {}).graphic;
+      return el('figure', {}, g ? el('img', { src: g.url, alt:'' }) : el('div', { class:'none' }, 'No image'),
+        el('figcaption', {}, when(h.at) + (h.why ? ' · ' + h.why : '')),
+        el('button', { class:'btn sm', disabled: busy, onclick: () => restoreGraphic(p, h) }, icon('redo'), 'Use this')); })))));
+  return tools;
+}
+
+// ---------- the words ----------
+function editorSide(p){
+  const a = account(), m = findMonth(p), st = shown(p);
   const field = (label, node, hint) => el('div', { class:'field' }, el('label', {}, label), node, hint ? el('p', { class:'hint' }, hint) : null);
-  const edit = fn => { fn(); touch(p); renderHeadOnly(); };
-  const text = (key, ph) => el('input', { type:'text', value: p[key] || '', placeholder: ph || '', oninput: e => edit(() => { p[key] = e.target.value; }) });
-  const area = (key, rows, ph) => el('textarea', { rows, value: p[key] || '', placeholder: ph || '', oninput: e => edit(() => { p[key] = e.target.value; }) });
+  const edit = fn => { fn(); p.textAt = new Date().toISOString(); touch(p); renderHeadOnly(); };
+  const text = (k, ph, extra) => el('input', Object.assign({ type:'text', value: p[k] || '', placeholder: ph || '', 'data-k': k, oninput: e => edit(() => { p[k] = e.target.value; }) }, extra || {}));
+  const area = (k, rows, ph) => el('textarea', { rows, value: p[k] || '', placeholder: ph || '', 'data-k': k, oninput: e => edit(() => { p[k] = e.target.value; }) });
+  const section = (id, title, open, ...kids) => el('details', { class:'sec', open: (store.get('ws-open-' + id) || (open ? '1' : '')) === '1' || null,
+    ontoggle: e => store.set('ws-open-' + id, e.target.open ? '1' : '0') }, el('summary', {}, title), el('div', { class:'in' }, ...kids));
+
+  // the caption is the main thing on the page
+  const cap = el('textarea', { class:'capfield', value: p.post || '', 'data-k':'post', placeholder:'Write the caption exactly as it should be posted, emoji and hashtags included.',
+    'aria-describedby':'capCount', oninput: e => { edit(() => { p.post = e.target.value; }); sizeCaption(); } });
 
   // review
   const decide = el('div', { class:'decide' },
@@ -906,96 +1120,198 @@ function renderWorkspace(fresh){
     el('button', { class:'btn warn', onclick: () => askNote(p, 'revision') }, 'Needs revision'),
     el('button', { class:'btn no', onclick: () => askNote(p, 'rejected') }, 'Reject'));
   const back = p.status !== 'review' ? el('button', { class:'btn link', onclick: () => { setStatus(p, 'review'); renderWorkspace(); render(); } }, 'Move back to Needs review') : null;
-  const noteBox = el('textarea', { rows:2, placeholder:'Feedback or creative direction for this post' });
+  const noteBox = el('textarea', { rows:2, placeholder:'Feedback or creative direction for this post', 'data-k':'_note' });
   const thread = (p.feedback || []).slice().reverse().filter(f => f.note).slice(0, 12);
   const clientNotes = (p.clientComments || []).filter(c => c.note).slice(-6).reverse();
 
-  // content
+  // schedule and format
   const cats = categories();
   const catSel = cats.length
-    ? el('select', { onchange: e => edit(() => { p.bucket = e.target.value; }) }, ...cats.map(k => el('option', { value: k.label, selected: catOf(p.bucket) === k }, k.label)),
+    ? el('select', { 'data-k':'bucket', onchange: e => edit(() => { p.bucket = e.target.value; }) }, ...cats.map(k => el('option', { value: k.label, selected: catOf(p.bucket) === k }, k.label)),
         p.bucket && !catOf(p.bucket) ? el('option', { value: p.bucket, selected: true }, p.bucket) : null)
     : text('bucket', 'Category');
-  const fmtSel = el('select', { onchange: e => { p.format = e.target.value; if (p.format === 'carousel' && !p.slides.length) p.slides = [{ title: p.hook || p.title || '', text:'' }, { title:'', text:'' }, { title:'', text:'' }]; touch(p); renderWorkspace(); render(); } },
+  const fmtSel = el('select', { 'data-k':'format', onchange: e => { p.format = e.target.value; if (p.format === 'carousel' && !p.slides.length) p.slides = [{ title: p.hook || p.title || '', text:'' }, { title:'', text:'' }, { title:'', text:'' }].map(s => Object.assign({ id: 'sl' + Math.random().toString(36).slice(2, 9) }, s)); p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); render(); } },
     ...a.formats.concat(a.formats.includes(p.format) ? [] : [p.format]).map(f => el('option', { value: f, selected: p.format === f }, FORMAT_LABEL[f] || f)));
-  const date = el('input', { type:'date', value: p.iso, onchange: e => moveDate(p, e.target.value, e.target) });
+  const date = el('input', { type:'date', value: p.iso, 'data-k':'iso', onchange: e => moveDate(p, e.target.value, e.target) });
   const plats = a.platforms.length ? el('div', { class:'checks' }, ...a.platforms.map(pl => el('label', {}, el('input', { type:'checkbox', checked: p.platforms.includes(pl),
     onchange: e => edit(() => { p.platforms = e.target.checked ? p.platforms.concat([pl]) : p.platforms.filter(x => x !== pl); }) }), pl))) : null;
   const monthEvs = eventsIn(m.key);
-  const evInput = el('input', { type:'text', value: p.event || '', placeholder:'None', list:'evlist', oninput: e => edit(() => { p.event = e.target.value; }) });
+  const evInput = text('event', 'None', { list:'evlist' });
   const evList = el('datalist', { id:'evlist' }, ...monthEvs.map(e => el('option', { value: e.title })));
 
   const slides = p.format === 'carousel' ? el('div', { class:'slides' }, ...p.slides.map((s, i) => el('div', { class:'slide' },
       el('span', { class:'k' }, String(i + 1)),
       el('div', { class:'f' },
-        el('input', { type:'text', value: s.title, placeholder:'Words on this slide', oninput: e => edit(() => { s.title = e.target.value; }) }),
-        el('textarea', { rows:2, value: s.text, placeholder:'Supporting line or notes', oninput: e => edit(() => { s.text = e.target.value; }) })),
+        el('input', { type:'text', value: s.title, placeholder:'Words on this slide', 'data-k':'sl-t-' + s.id, oninput: e => edit(() => { s.title = e.target.value; }) }),
+        el('textarea', { rows:2, value: s.text, placeholder:'Supporting line or notes', 'data-k':'sl-x-' + s.id, oninput: e => edit(() => { s.text = e.target.value; }) })),
       el('div', { class:'ops' },
-        el('button', { title:'Move up', disabled: i === 0, onclick: () => { moveSlide(p, i, -1); } }, icon('up')),
-        el('button', { title:'Move down', disabled: i === p.slides.length - 1, onclick: () => { moveSlide(p, i, 1); } }, icon('down')),
-        el('button', { title:'Remove slide', onclick: () => { p.slides.splice(i, 1); if (p.slideGraphics) p.slideGraphics.splice(i, 1); if (ST.open.slide >= p.slides.length) ST.open.slide = Math.max(0, p.slides.length - 1); touch(p); renderWorkspace(); slidesChanged(p); } }, icon('trash'))))),
-    el('button', { class:'btn sm', onclick: () => { p.slides.push({ id: 'sl' + Math.random().toString(36).slice(2, 9), title:'', text:'' }); touch(p); renderWorkspace(); } }, icon('plus'), 'Add a slide')) : null;
+        el('button', { title:'Move up', 'aria-label':'Move slide ' + (i + 1) + ' up', disabled: i === 0, onclick: () => { moveSlide(p, i, -1); } }, icon('up')),
+        el('button', { title:'Move down', 'aria-label':'Move slide ' + (i + 1) + ' down', disabled: i === p.slides.length - 1, onclick: () => { moveSlide(p, i, 1); } }, icon('down')),
+        el('button', { title:'Remove slide', 'aria-label':'Remove slide ' + (i + 1), onclick: () => { p.slides.splice(i, 1); if (p.slideGraphics) p.slideGraphics.splice(i, 1); if (ST.open.slide >= p.slides.length) ST.open.slide = Math.max(0, p.slides.length - 1); p.textAt = p.graphicSetAt = new Date().toISOString(); touch(p); renderWorkspace(); slidesChanged(p); } }, icon('trash'))))),
+    el('button', { class:'btn sm', onclick: () => { p.slides.push({ id: 'sl' + Math.random().toString(36).slice(2, 9), title:'', text:'' }); p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); } }, icon('plus'), 'Add a slide')) : null;
 
   const noHead = el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, el('input', { type:'checkbox', checked: !!p.noHead,
-    onchange: e => { p.noHead = e.target.checked; touch(p); renderWorkspace(); } }), 'No headline on the graphic (photo only)');
-  const regenHow = el('input', { type:'text', placeholder:'Optional: what to change (e.g. warmer, mention the open house)' });
-  const regen = el('button', { class:'btn sm', disabled: !(ST.ping && ST.ping.ai), onclick: () => regenerate(p, regenHow.value.trim(), regen) }, icon('redo'), 'Regenerate this post');
+    onchange: e => { p.noHead = e.target.checked; p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); } }), 'No headline on the graphic (photo only)');
+  const regenHow = el('input', { type:'text', placeholder:'Optional: what to change (e.g. warmer, mention the open house)', 'data-k':'_regen' });
+  const regen = el('button', { class:'btn sm', disabled: !(ST.ping && ST.ping.ai), onclick: () => regenerate(p, regenHow.value.trim(), regen) }, icon('redo'), 'Rewrite this post');
 
-  const left = el('div', { class:'ws-l' },
-    el('div', { class:'ws-sec' }, el('h3', {}, 'Content'),
-      field('Title / topic', text('title', 'What this post is about, in a few words')),
-      el('div', { class:'two' }, field('Date', date), field('Category', catSel)),
-      el('div', { class:'two' }, field('Format', fmtSel), field('Event or holiday', el('div', {}, evInput, evList))),
-      plats ? field('Platforms', plats) : null,
-      field('Description', area('description', 3, 'What the post is about and why it matters')),
-      field('Caption', area('post', 9, 'The full caption')),
-      slides ? field('Carousel slides', slides, 'Approve the slide outline with the post. Each slide becomes one graphic.') : null),
-    el('div', { class:'ws-sec' }, el('h3', {}, 'Review', el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)), decide, back,
+  return el('div', { class:'ce-ed' }, el('div', { class:'inner' },
+    el('div', { class:'card main' },
+      el('div', { class:'field topic' }, el('label', { class:'lbl-lg' }, 'Topic'), text('title', 'What this post is about, in a few words'),
+        el('p', { class:'hint' }, 'For planning. It isn’t posted.')),
+      el('div', { class:'field capbox' }, el('label', { class:'lbl-lg' }, 'Caption'), cap,
+        el('div', { class:'capmeta' }, el('span', { id:'capCount' }, capCount(p.post)), el('span', {}, 'Saves automatically')))),
+    el('div', { class:'card' }, el('div', { class:'card-h' }, el('h3', {}, 'Review'), el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)),
+      decide, back,
       el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); touch(p); renderWorkspace(); } }, 'Add note'))),
       thread.length || clientNotes.length ? el('div', { class:'notes' },
         ...clientNotes.map(c => el('div', { class:'cmt' }, el('small', {}, 'Client' + (c.name ? ', ' + c.name : '') + ' · ' + when(c.at)), c.note)),
         ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
-      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
-    el('div', { class:'ws-sec' }, el('h3', {}, 'Graphic direction'),
-      field('Headline on the graphic', el('div', {}, el('input', { type:'text', value: p.hook || '', disabled: !!p.noHead, placeholder:'3 to 10 words', oninput: e => edit(() => { p.hook = e.target.value; }) }), noHead)),
-      field('Creative direction', area('notes', 3, 'What the graphic should show and feel like')),
-      field('Image instructions', area('photoIdea', 2, 'e.g. a child working on math at a desk'), 'Steers which photo from the library is chosen.'),
-      el('p', { class:'hint' }, 'Brand: ' + (client().full || client().name) + '’s colors, fonts, logo and borders come from its studio.')),
-    (p.previous || []).length ? el('div', { class:'ws-sec' }, el('h3', {}, 'Earlier versions'),
+      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', 'data-k':'_who', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
+    slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic.')) : null,
+    section('sched', 'Date, category and format', true,
+      el('div', { class:'two' }, field('Scheduled date', date), field('Category', catSel)),
+      el('div', { class:'two' }, field('Format', fmtSel), field('Event or holiday', el('div', {}, evInput, evList))),
+      plats ? field('Platforms', plats) : null),
+    section('plan', 'Description and graphic direction', false,
+      field('Description', area('description', 3, 'What the post is about and why it matters')),
+      field('Headline on the graphic', el('div', {}, text('hook', '3 to 10 words', { disabled: !!p.noHead }), noHead)),
+      field('Image idea', area('photoIdea', 2, 'e.g. a child working on math at a desk'), 'Steers which photo the studio picks.'),
+      field('Creative direction', area('notes', 3, 'What the graphic should show and feel like'))),
+    (p.previous || []).length ? section('words', 'Earlier wording (' + p.previous.length + ')', false,
       ...p.previous.slice().reverse().map(v => el('div', { class:'cmt' },
-        el('small', {}, when(v.at) + ' \u00b7 ' + (v.by && v.by !== 'team' ? v.by + ' (client)' : 'team')),
-        el('b', {}, v.title || v.hook || 'Untitled'), '\n' + String(v.post || '').slice(0, 160) + (String(v.post || '').length > 160 ? '\u2026' : ''),
+        el('small', {}, when(v.at) + ' · ' + (v.by && v.by !== 'team' ? v.by + ' (client)' : 'team')),
+        el('b', {}, v.title || v.hook || 'Untitled'), '\n' + String(v.post || '').slice(0, 160) + (String(v.post || '').length > 160 ? '…' : ''),
         el('div', { style:'margin-top:6px' }, el('button', { class:'btn sm', onclick: () => restoreVersion(p, v) }, icon('redo'), 'Restore this version'))))) : null,
-    el('div', { class:'ws-sec' }, el('h3', {}, 'AI'),
-      regenHow, el('div', {}, regen),
-      el('p', { class:'hint' }, 'Writes a new version of this post only. The rest of the month stays as it is.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
-    el('div', { class:'ws-sec' }, el('div', {}, el('button', { class:'btn sm no', onclick: () => deletePost(p) }, icon('trash'), 'Delete post'))));
-
-  const head = el('div', { class:'ws-h' },
-    el('button', { class:'btn', onclick: () => closeWorkspace() }, icon('left'), 'Calendar'),
-    el('div', { class:'t' }, el('div', { class:'eyebrow', id:'wsEyebrow' }, longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format)),
-      el('h2', { id:'wsTitle' }, titleOf(p))),
-    el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
-    el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
-    anyGraphic(p) ? el('button', { class:'btn sm', title:'Download this post\u2019s graphic' + (p.format === 'carousel' ? 's' : '') + ' and caption', onclick: () => downloadPost(p) }, icon('down'), 'Download') : null,
-    el('button', { class:'btn icon', title:'Previous post', disabled: at <= 0, onclick: () => goToPost(posts[at - 1].id) }, icon('left')),
-    el('button', { class:'btn icon', title:'Next post', disabled: at >= posts.length - 1, onclick: () => goToPost(posts[at + 1].id) }, icon('right')));
-
-  // keep the studio (and its unsaved canvas) when only the left side changes: moving an iframe
-  // in the page reloads it, so only the left panel and header are swapped
-  const keepFrame = !fresh && WS.frame && WS.frameFor === p.id && p.status === 'approved' && $('.ws-r');
-  const oldLeft = $('.ws-l'), scroll = oldLeft ? oldLeft.scrollTop : 0;
-  if (keepFrame) {
-    oldLeft.replaceWith(left); $('.ws-h').replaceWith(head);
-    left.scrollTop = scroll; updateGraphicBar(p); return;
-  }
-  $('#layer').replaceChildren(el('div', { class:'ws', role:'dialog', 'aria-modal':'true', 'aria-label':'Post workspace' }, head, el('div', { class:'ws-b' }, left, graphicSide(p))));
-  if (!fresh) $('.ws-l').scrollTop = scroll;
+    section('ai', 'Rewrite with AI', false, regenHow, el('div', {}, regen),
+      el('p', { class:'hint' }, 'Writes a new version of this post only. The current wording is kept under Earlier wording.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
+    el('div', { class:'danger-row' }, el('span', {}, 'Removes only this post. Other posts and months aren’t touched.'),
+      el('button', { class:'btn sm no', onclick: () => deletePost(p) }, icon('trash'), 'Delete post'))));
 }
-function renderHeadOnly(){
-  const p = ST.open && findPost(ST.open.id); if (!p) return;
-  const t = $('#wsTitle'); if (t) t.textContent = titleOf(p);
-  const e = $('#wsEyebrow'); if (e) e.textContent = longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format);
+
+// ---------- graphics: upload, remove, earlier versions ----------
+const gfxSource = g => !g || !g.id ? null : g.source || (g.by === 'client' ? 'client' : 'studio');
+const activeUpload = p => gfxSource(p.graphic) === 'upload' || (p.slideGraphics || []).some(s => s && gfxSource(s.graphic) === 'upload');
+// A file of its own for a graphic being put aside: the studio keeps re-saving the same file
+async function keepCopy(g){
+  if (!g || !g.id) return null;
+  if (g.source === 'upload' || g.kept) return clone(g);
+  const j = await api('graphic.keep', { client: client().name, id: g.id });
+  return Object.assign(clone(g), { id: j.id, url: j.url, kept: true });
+}
+const HISTORY_MAX = 10, HISTORY_DESIGNS = 3;
+function pushHistory(p, entry){
+  p.graphicHistory = (p.graphicHistory || []).concat([entry]).slice(-HISTORY_MAX);
+  // only the newest few keep their editable design, so the month stays a manageable size
+  p.graphicHistory.forEach((h, i, all) => { if (i < all.length - HISTORY_DESIGNS) { delete h.design; (h.slideGraphics || []).forEach(s => { if (s) delete s.design; }); } });
+}
+// Puts the current graphic aside under Earlier graphics. Resolves to the post (re-found, in case a
+// save swapped its object while the copies were made).
+async function snapshotGraphic(p, why){
+  if (!anyGraphic(p)) return p;
+  const carousel = p.format === 'carousel';
+  const entry = { at: new Date().toISOString(), by: reviewer() || 'team', why,
+    graphic: carousel ? null : await keepCopy(p.graphic), design: !carousel && p.design ? clone(p.design) : null,
+    slideGraphics: carousel ? await Promise.all((p.slideGraphics || []).map(async s => s && s.graphic ? { graphic: await keepCopy(s.graphic), design: s.design ? clone(s.design) : null } : null)) : null };
+  const q = findPost(p.id) || p;
+  pushHistory(q, entry); q.graphicSetAt = entry.at;
+  return q;
+}
+function pickUpload(p){
+  const input = el('input', { type:'file', accept:'image/png,image/jpeg,image/webp', multiple: p.format === 'carousel' });
+  input.onchange = () => { if (input.files.length) uploadGraphics(p.id, Array.from(input.files)); };
+  input.click();
+}
+function imageSize(file){
+  return new Promise(res => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { res({ w: im.naturalWidth, h: im.naturalHeight }); URL.revokeObjectURL(u); };
+    im.onerror = () => { res(null); URL.revokeObjectURL(u); }; im.src = u; });
+}
+const UPLOAD_OK = ['image/png', 'image/jpeg', 'image/webp'];
+async function uploadGraphics(id, files){
+  let p = findPost(id); if (!p) return;
+  const carousel = p.format === 'carousel';
+  if (!carousel) files = files.slice(0, 1);
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const wrong = files.find(f => !UPLOAD_OK.includes(f.type)); if (wrong) { toast(wrong.name + ' isn’t a PNG, JPEG or WebP image.'); return; }
+  const big = files.find(f => f.size > 15 * 1024 * 1024); if (big) { toast(big.name + ' is larger than 15 MB. Export it smaller and try again.'); return; }
+  const sizes = await Promise.all(files.map(imageSize));
+  const broken = files.find((f, i) => !sizes[i]); if (broken) { toast(broken.name + ' couldn’t be read as an image.'); return; }
+  // the feed's shape is 4:5; anything else is stored as it is, never cropped, after a warning
+  const offShape = files.filter((f, i) => Math.abs(sizes[i].w / sizes[i].h - 0.8) > 0.01);
+  if (offShape.length && !confirm(offShape.map(f => { const s = sizes[files.indexOf(f)]; return f.name + ' is ' + s.w + ' × ' + s.h + ' px'; }).join('\n')
+    + '\n\nThe feed uses the 4:5 shape (1080 × 1350 px). The file is kept exactly as it is, not cropped or stretched, so the platform may crop it when it’s posted. Upload anyway?')) return;
+  if (carousel && files.length > p.slides.length && !confirm(files.length + ' images for ' + p.slides.length + ' slides. Add ' + (files.length - p.slides.length) + ' more slide' + (files.length - p.slides.length === 1 ? '' : 's') + '?')) return;
+  const c = client(), [y, mo] = p.iso.split('-').map(Number), label = MONTHS[mo - 1] + ' ' + y;
+  WS.uploading = (WS.uploading || 0) + 1; WS.gbusy = 'Uploading ' + (files.length > 1 ? files.length + ' images' : files[0].name) + '…';
+  if (ST.open && ST.open.id === id) renderWorkspace();
+  try {
+    if (carousel) while (p.slides.length < files.length) p.slides.push({ id: 'sl' + Math.random().toString(36).slice(2, 9), title:'', text:'' });
+    const done = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const j = await api('graphic.upload', { client: c.name, month: label, postId: p.id, slideId: carousel ? p.slides[i].id : null, prefix: c.filePrefix || '', mime: f.type, data: await toB64(f) });
+      done.push({ id: j.id, url: j.url, savedAt: new Date().toISOString(), by: reviewer() || 'team', source:'upload', name: f.name, mime: f.type, w: sizes[i].w, h: sizes[i].h });
+    }
+    p = findPost(id); if (!p) throw new Error('The post was deleted while the upload ran');
+    p = await snapshotGraphic(p, 'Replaced by an upload');
+    if (carousel) {
+      p.slideGraphics = p.slideGraphics || [];
+      done.forEach((g, i) => { p.slideGraphics[i] = { graphic: g, design: null }; });
+      const first = (p.slideGraphics.find(s => s && s.graphic) || {});
+      p.graphic = first.graphic || null; p.design = first.design || null;
+    } else { p.graphic = done[0]; p.design = null; }
+    delete p.graphicError; p.graphicSetAt = new Date().toISOString();
+    touch(p);
+    toast((done.length > 1 ? done.length + ' images uploaded' : 'Graphic uploaded') + (p.graphicHistory && p.graphicHistory.length ? '. The one it replaced is under Earlier graphics.' : '.')
+      + (carousel && done.length < p.slides.length ? ' Slides ' + (done.length + 1) + ' to ' + p.slides.length + ' kept what they had.' : ''));
+  } catch (err) { toast('Couldn’t upload: ' + err.message); }
+  finally {
+    WS.uploading--; if (!WS.uploading) WS.gbusy = '';
+    if (ST.open && ST.open.id === id && WS.mode === 'content') renderWorkspace();
+    render();
+  }
+}
+async function removeGraphic(p){
+  if (!confirm('Remove this post’s graphic? The caption, date and approval stay as they are. The graphic can be brought back under Earlier graphics.')) return;
+  const id = p.id;
+  WS.gbusy = 'Removing…'; renderWorkspace();
+  try {
+    p = await snapshotGraphic(p, 'Removed');
+    p.graphic = null; p.design = null; p.slideGraphics = [];
+    delete p.graphicError; p.graphicSetAt = new Date().toISOString();
+    touch(p);
+    toast('Graphic removed. The content is still ' + STATUS[p.status].label.toLowerCase() + '.');
+  } catch (err) { toast('Couldn’t remove the graphic: ' + err.message); }
+  finally { WS.gbusy = ''; if (ST.open && ST.open.id === id) renderWorkspace(); render(); }
+}
+async function restoreGraphic(p, h){
+  if (!confirm('Use this earlier graphic again?' + (anyGraphic(p) ? ' The current one is kept under Earlier graphics.' : ''))) return;
+  const id = p.id;
+  WS.gbusy = 'Restoring…'; renderWorkspace();
+  try {
+    p = await snapshotGraphic(p, 'Replaced by an earlier graphic');
+    if (h.slideGraphics) {
+      p.slideGraphics = clone(h.slideGraphics);
+      const first = p.slideGraphics.find(s => s && s.graphic) || {};
+      p.graphic = first.graphic || null; p.design = first.design || null;
+    } else { p.graphic = h.graphic ? clone(h.graphic) : null; p.design = h.design ? clone(h.design) : null; }
+    delete p.graphicError; p.graphicSetAt = new Date().toISOString();
+    touch(p); toast('Earlier graphic restored.');
+  } catch (err) { toast('Couldn’t restore it: ' + err.message); }
+  finally { WS.gbusy = ''; if (ST.open && ST.open.id === id) renderWorkspace(); render(); }
+}
+// AI builds new options only when someone asks; whatever is there now is put aside first
+async function generateGraphic(){
+  const p = ST.open && findPost(ST.open.id); if (!p || !WS.ready) return;
+  if (p.status !== 'approved') { toast('Approve the post first'); return; }
+  if (anyGraphic(p)) {
+    if (!confirm(activeUpload(p) ? 'Replace your uploaded design with AI-built options? The upload is kept under Earlier graphics.' : 'Build new options? The current graphic is kept under Earlier graphics.')) return;
+    WS.busy = 'save'; updateGraphicBar(p);
+    try { await flushStudio(); await snapshotGraphic(findPost(p.id) || p, 'Replaced by AI options'); touch(findPost(p.id) || p); }
+    catch (err) { WS.busy = ''; updateGraphicBar(p); toast('Couldn’t put the current graphic aside, so nothing was changed: ' + err.message); return; }
+  }
+  studioDo('generate');
 }
 function askNote(p, status){
   const why = prompt(status === 'rejected' ? 'Why reject it? (optional)' : 'What needs to change?');
@@ -1023,11 +1339,11 @@ async function moveDate(p, v, input){
     ST.y = Number(key.slice(0, 4)); ST.m = Number(key.slice(5)) - 1;
     go(); renderWorkspace(); toast('Moved to ' + longDay(v));
     // its graphic is filed under the new month too, so resetting the old month can't remove it
-    if (anyGraphic(p) && WS.ready && WS.frameFor === p.id) setTimeout(() => studioDo('save'), 300);
+    if (anyGraphic(p) && !activeUpload(p) && WS.mode === 'graphic' && WS.ready && WS.frameFor === p.id) setTimeout(() => studioDo('save'), 300);
   } catch (err) { input.value = p.iso; toast('Couldn’t move it: ' + err.message); }
 }
 function deletePost(p){
-  if (!confirm('Delete this post' + (p.title ? ' (“' + p.title + '”)' : '') + '? Its graphic is removed from the calendar too.')) return;
+  if (!confirm('Delete this post' + (p.title ? ' (“' + p.title + '”)' : '') + ' on ' + shortDay(p.iso) + '? Only this post is removed, with its graphic. Other posts on that day and the rest of the month stay.')) return;
   const m = findMonth(p); m.data.posts = m.data.posts.filter(x => x !== p); m.deleted.add(p.id); touch(null, m); closeWorkspace();
 }
 function versionOf(p, by){
@@ -1049,9 +1365,9 @@ async function regenerate(p, how, btn){
     p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
     Object.assign(p, { title: x.title, description: x.description, bucket: x.bucket, format: a.formats.includes(x.format) ? x.format : p.format, platforms: x.platforms && x.platforms.length ? x.platforms : p.platforms,
       event: x.event, hook: p.noHead ? '' : x.hook, post: x.post, slides: x.format === 'carousel' ? x.slides : [], notes: x.notes, photoIdea: x.photoIdea, status: 'review', approved: false });
-    p.feedback.push({ note: 'Regenerated' + (how ? ': ' + how : ''), name: reviewer(), at: new Date().toISOString(), decision:'review' });
+    p.feedback.push({ note: 'Regenerated' + (how ? ': ' + how : ''), name: reviewer(), at: new Date().toISOString(), decision:'review' }); p.textAt = new Date().toISOString();
     touch(p); renderWorkspace(true); render(); toast('New version written. Review it before approving.');
-  } catch (err) { toast('Couldn’t regenerate: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Regenerate this post'; }
+  } catch (err) { toast('Couldn’t regenerate: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Rewrite this post'; }
 }
 
 // ---------- 3. graphics: only for approved posts ----------
@@ -1074,6 +1390,22 @@ function graphicSide(p){
         el('div', { class:'cap' }, p.post || ''))))));
     return wrap;
   }
+  // a finished design uploaded from Canva or elsewhere is a flat image the studio can't edit; it
+  // stays as it is unless someone chooses to start a new design here
+  WS.overUpload = WS.overUpload || {};
+  if (activeUpload(p) && !WS.overUpload[p.id]) {
+    const cover = coverOf(p);
+    wrap.append(el('div', { class:'frame' }, el('div', { class:'lock' }, el('div', { class:'lockcard' },
+      el('div', { class:'eyebrow' }, icon('image'), 'Uploaded design'),
+      el('h3', {}, 'This post uses a finished design'),
+      el('p', {}, 'Designs uploaded from Canva or other tools are flat images, so the studio can\u2019t edit their words or layout. It stays exactly as it is unless you start a new design here.'),
+      cover ? el('img', { src: cover, alt:'', style:'width:200px;border-radius:10px;display:block;margin-bottom:12px' }) : null,
+      el('p', {}, 'Starting a new design keeps the upload under Earlier graphics. Nothing changes until you edit and save in the studio, or generate.'),
+      el('div', { class:'decide' },
+        el('button', { class:'btn', onclick: () => setMode('content') }, icon('left'), 'Back to Content Editor'),
+        el('button', { class:'btn primary', onclick: () => { WS.overUpload[p.id] = true; renderWorkspace(true); } }, icon('open'), 'Start a new design in the studio'))))));
+    return wrap;
+  }
   const bar = el('div', { class:'gbar', id:'gbar' });
   const strip = p.format === 'carousel' ? el('div', { class:'strip', id:'strip' }) : null;
   const frame = el('div', { class:'frame' }, el('div', { class:'loading', id:'frameLoading' }, 'Opening the ' + (client().name) + ' studio…'));
@@ -1091,10 +1423,11 @@ function updateGraphicBar(p){
   const has = p.format === 'carousel' ? (p.slideGraphics || []).some(g => g && g.graphic) : !!(p.graphic && p.graphic.id);
   const status = WS.busy ? { open:'Opening the studio…', generate:'Building…', save:'Saving…' }[WS.busy] || 'Working…'
     : WS.dirty ? 'Unsaved changes. Saving automatically\u2026'
-    : p.graphicError ? 'Last try failed: ' + p.graphicError : WS.note || (has ? 'Saved graphic loaded. Changes save automatically.' : 'Generate a graphic, or design one in the studio below. Changes save automatically.');
+    : p.graphicError ? 'Last try failed: ' + p.graphicError : WS.note || (has ? 'Saved graphic loaded. Changes save automatically.' : (can ? 'Generate a graphic, or design one in the studio below.' : 'Design the graphic in the studio below.') + ' Changes save automatically.');
   bar.replaceChildren(...[
-    el('button', { class:'btn gfx sm', disabled: !can || !!WS.busy, title: can ? '' : 'This studio can’t build graphics on its own yet', onclick: () => studioDo('generate') },
+    !client().autoGraphics ? null : el('button', { class:'btn gfx sm', disabled: !can || !!WS.busy, onclick: () => generateGraphic() },
       icon('sparkle'), p.graphicError ? 'Retry' : has ? (p.format === 'carousel' ? 'Regenerate carousel' : 'Regenerate options') : (p.format === 'carousel' ? 'Generate carousel' : 'Generate graphic')),
+    has ? el('button', { class:'btn sm', disabled: !!WS.busy, title:'Remove the graphic; it stays under Earlier graphics', onclick: async () => { await flushStudio(); await setMode('content'); removeGraphic(findPost(p.id)); } }, icon('trash'), 'Remove') : null,
     el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Changes save on their own; this saves right away', onclick: () => studioDo('save') }, icon('check'), 'Save now'),
     has ? el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Put the saved graphic back on the canvas', onclick: () => studioDo('open') }, 'Reset to saved') : null,
     el('span', { class:'grow' }, status)].filter(Boolean));
@@ -1111,13 +1444,21 @@ function studioDo(type){
 }
 function attachSaved(msg){
   const p = findPost(msg.postId); if (!p) return;
+  const putAside = old => {
+    if (gfxSource(old) !== 'upload' || (p.graphicHistory || []).some(h => (h.graphic && h.graphic.id === old.id) || (h.slideGraphics || []).some(s => s && s.graphic && s.graphic.id === old.id))) return;
+    pushHistory(p, p.format === 'carousel'
+      ? { at: new Date().toISOString(), by: reviewer() || 'team', why:'Replaced in the studio', graphic: null, design: null, slideGraphics: clone(p.slideGraphics || []) }
+      : { at: new Date().toISOString(), by: reviewer() || 'team', why:'Replaced in the studio', graphic: clone(old), design: null });
+  };
+  p.graphicSetAt = new Date().toISOString();
   if (msg.slide != null) {
     const at = msg.slideId ? p.slides.findIndex(s => s.id === msg.slideId) : msg.slide;
     if (at < 0) return;                          // that slide was removed meanwhile
+    putAside(((p.slideGraphics || [])[at] || {}).graphic);
     p.slideGraphics = p.slideGraphics || [];
     p.slideGraphics[at] = { graphic: msg.graphic, design: msg.design };
     if (at === 0) { p.graphic = msg.graphic; p.design = msg.design; }
-  } else { p.graphic = msg.graphic; p.design = msg.design; }
+  } else { putAside(p.graphic); p.graphic = msg.graphic; p.design = msg.design; }
   delete p.graphicError;
   touch(p);
 }
@@ -1136,12 +1477,9 @@ function onStudioMessage(e){
   if (msg.type === 'dirty') WS.dirty = true;
   if (msg.type === 'opened') {
     WS.busy = ''; WS.dirty = false;
-    WS.note = msg.how === 'design' ? 'Saved graphic loaded. Changes save automatically.' : 'Headline placed. Generate a graphic or design it here. Changes save automatically.';
-    // an approved post with no graphic yet starts building one right away, from its caption and image idea
-    WS.autoDone = WS.autoDone || {};
-    if (msg.how !== 'design' && WS.canGenerate && p.status === 'approved' && !anyGraphic(p) && !WS.autoDone[p.id]) {
-      WS.autoDone[p.id] = true; updateGraphicBar(p); setTimeout(() => studioDo('generate'), 50); return;
-    }
+    WS.note = msg.how === 'design' ? 'Saved graphic loaded. Changes save automatically.' : 'Headline placed. ' + (WS.canGenerate ? 'Generate a graphic or design it here.' : 'Design it here.') + ' Changes save automatically.';
+    // opening never builds a graphic; only "Generate with AI" asked for from the Content Editor does
+    if (WS.pending === 'generate') { WS.pending = null; updateGraphicBar(p); setTimeout(() => generateGraphic(), 50); return; }
   }
   if (msg.type === 'saved') {
     attachSaved(msg);
@@ -1166,8 +1504,10 @@ function openGraphics(autoStart){
   const m = cur(); if (!m) return;
   const posts = m.data.posts.slice().sort((a, b) => a.iso < b.iso ? -1 : 1);
   const approved = posts.filter(p => p.status === 'approved');
-  const todo = approved.filter(p => !hasGraphic(p));
-  const redoable = approved.filter(p => hasGraphic(p));
+  // uploaded designs are never rebuilt by the batch, not even with "regenerate" ticked
+  const uploaded = approved.filter(p => activeUpload(p));
+  const todo = approved.filter(p => !hasGraphic(p) && !activeUpload(p));
+  const redoable = approved.filter(p => hasGraphic(p) && !activeUpload(p));
   const skipped = posts.filter(p => p.status !== 'approved');
   const redo = el('input', { type:'checkbox', onchange: () => { if (!BATCH.running) listRows(); } });
   const listBox = el('div', { class:'prog' });
@@ -1184,19 +1524,26 @@ function openGraphics(autoStart){
   const msg = el('span', { class:'grow' });
   BATCH.dlg = dialog('Generate graphics for ' + MONTHS[ST.m], 'Built from each approved post: its topic, caption, description, category, format, creative direction and the client’s brand.', [
     listBox,
-    redoable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, redo, 'Also regenerate the ' + redoable.length + ' that already have graphics') : null,
+    redoable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, redo, 'Also regenerate the ' + redoable.length + ' that already have graphics (the current ones are kept under Earlier graphics)') : null,
+    uploaded.length ? el('p', { class:'hint' }, uploaded.length + ' approved post' + (uploaded.length === 1 ? ' has an uploaded design, so it\u2019s' : 's have uploaded designs, so they\u2019re') + ' skipped.') : null,
     skipped.length ? el('div', { class:'box' }, el('h4', {}, skipped.length + ' post' + (skipped.length === 1 ? ' isn’t' : 's aren’t') + ' included'),
       el('p', { class:'hint' }, 'Only approved posts get graphics. ' + ['draft','review','revision','rejected'].map(s => { const k = skipped.filter(p => p.status === s).length; return k ? k + ' ' + STATUS[s].label.toLowerCase() : null; }).filter(Boolean).join(', ') + '.')) : null],
     [msg, go], 'wide');
   listRows();
-  go.onclick = () => {
+  go.onclick = async () => {
     const set = todo.concat(redo.checked ? redoable : []);
     if (!set.length) return;
     go.disabled = true; redo.disabled = true; BATCH.dlg.busy = true; BATCH.running = true; BATCH.redo = redo; BATCH.done = 0; BATCH.failed = 0; BATCH.total = set.length; BATCH.msg = msg; BATCH.go = go;
+    // graphics about to be rebuilt are put aside first, so they can be brought back
+    if (redo.checked) {
+      msg.textContent = 'Keeping the current graphics under Earlier graphics\u2026';
+      try { for (const p of redoable) { const q = await snapshotGraphic(findPost(p.id) || p, 'Replaced by the month batch'); touch(q); } }
+      catch (err) { msg.textContent = 'Couldn\u2019t put the current graphics aside, so nothing was rebuilt: ' + err.message; finishBatch(); return; }
+    }
     msg.textContent = 'Opening the studio…';
     if (BATCH.frame) BATCH.frame.remove();
     BATCH.frame = el('iframe', { class:'batchframe', src: '/' + ST.slug + '/?embed=1', title:'Graphic builder', 'aria-hidden':'true' });
-    BATCH.set = set.map(p => clone(p));
+    BATCH.set = set.map(p => clone(findPost(p.id) || p));
     document.body.append(BATCH.frame);
     // if the builder never answers, stop waiting instead of leaving the window stuck
     clearTimeout(BATCH.readyT);
@@ -1253,6 +1600,7 @@ function captionText(p){
 }
 async function fileBlob(g){ const r = await fetch(g.url); if (!r.ok) throw new Error('A graphic couldn\u2019t be downloaded'); return r.blob(); }
 function saveFile(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+const extOf = g => ({ 'image/jpeg':'.jpg', 'image/webp':'.webp' })[g && g.mime] || (/\.(jpe?g|webp)(\?|$)/i.exec(g && g.id || '') || [])[0]?.replace(/\?$/, '').replace('.jpeg', '.jpg') || '.png';
 function postGraphics(p){
   if (p.format === 'carousel') return (p.slideGraphics || []).map((g, i) => g && g.graphic ? { g: g.graphic, name: '_slide' + (i + 1) } : null).filter(Boolean);
   return p.graphic && p.graphic.id ? [{ g: p.graphic, name: '' }] : [];
@@ -1260,9 +1608,9 @@ function postGraphics(p){
 async function downloadPost(p){
   try {
     const files = postGraphics(p);
-    if (files.length === 1) { saveFile(await fileBlob(files[0].g), fileBase(p) + '.png'); toast('Downloaded. Caption: open the post and copy it, or use Download month for everything.'); return; }
+    if (files.length === 1) { saveFile(await fileBlob(files[0].g), fileBase(p) + extOf(files[0].g)); toast('Downloaded. Caption: open the post and copy it, or use Download month for everything.'); return; }
     const JSZip = await loadZip(), zip = new JSZip();
-    for (const f of files) zip.file(fileBase(p) + f.name + '.png', await fileBlob(f.g));
+    for (const f of files) zip.file(fileBase(p) + f.name + extOf(f.g), await fileBlob(f.g));
     zip.file(fileBase(p) + '_caption.txt', captionText(p));
     saveFile(await zip.generateAsync({ type:'blob' }), fileBase(p) + '.zip');
   } catch (err) { toast('Couldn\u2019t download: ' + err.message); }
@@ -1278,7 +1626,7 @@ async function downloadMonth(){
     for (const p of ready) {
       const files = postGraphics(p);
       const dir = files.length > 1 ? zip.folder(fileBase(p)) : zip;
-      for (const f of files) dir.file(fileBase(p) + f.name + '.png', await fileBlob(f.g));
+      for (const f of files) dir.file(fileBase(p) + f.name + extOf(f.g), await fileBlob(f.g));
     }
     const missing = posts.filter(p => !postGraphics(p).length);
     zip.file('captions.txt', posts.map(p => captionText(p) + (postGraphics(p).length ? '' : '\n(no graphic yet)')).join('\n\n----------\n\n')
@@ -1295,6 +1643,7 @@ function restoreVersion(p, v){
   ['title', 'description', 'bucket', 'format', 'hook', 'post', 'notes', 'photoIdea'].forEach(f => { if (v[f] != null && v[f] !== '') p[f] = v[f]; });
   if (Array.isArray(v.slides) && v.slides.length) p.slides = clone(v.slides);
   if (p.status === 'approved') { p.status = 'review'; p.approved = false; }
+  p.textAt = new Date().toISOString();
   p.feedback.push({ note: 'Restored the version from ' + when(v.at), name: reviewer(), at: new Date().toISOString(), decision: p.status });
   touch(p); renderWorkspace(true); render(); toast('Earlier version restored');
 }
