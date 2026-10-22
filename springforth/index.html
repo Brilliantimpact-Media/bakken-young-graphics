@@ -4480,8 +4480,10 @@ cv.addEventListener('pointercancel', endTouch, true);
 // What can be changed in a graphic, made visible: a photo bar under the canvas to zoom and move a
 // photo (inside its frame, or the full-page background), redo next to undo, and for whatever is
 // selected: duplicate, layer order, centre on the page, opacity, and a few per-type extras
-// (letter spacing, sticker flip, new tape, replace photo). Gestures that already worked (scroll to
-// zoom, drag to move) keep working; these are the same changes with buttons.
+// (letter spacing, sticker flip, new tape, replace photo). A framed photo has two modes: editing the
+// frame (move, size, rotate the whole thing) and editing the photo inside it (zoom, move, rotate),
+// where everything else on the page dims so it's clear which one is being changed. Gestures that
+// already worked (scroll to zoom, drag to move) keep working; these are the same changes with buttons.
 (() => {
   const css = document.createElement('style');
   css.textContent = `
@@ -4496,6 +4498,9 @@ cv.addEventListener('pointercancel', endTouch, true);
 .ed-pad button{padding:0;display:flex;align-items:center;justify-content:center}
 .ed-pad .u{grid-column:2;grid-row:1}.ed-pad .l{grid-column:1;grid-row:2}.ed-pad .d{grid-column:2;grid-row:2}.ed-pad .r{grid-column:3;grid-row:2}
 .ed-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.photobar .seg button{padding:5px 10px}
+.photobar .mode-photo{color:#b37f00;font-weight:700}
+.photobar .rot{display:flex;align-items:center;gap:6px;flex:1 1 200px;min-width:170px}
 .ed-sub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}`;
   document.head.append(css);
 
@@ -4566,9 +4571,31 @@ cv.addEventListener('pointercancel', endTouch, true);
     // keep the slider the user is dragging; just move its value
     const live = bar.querySelector('input[type=range]');
     if (live && bar.dataset.for === (photo ? photo.id : 'bg') && document.activeElement === live) { bar.querySelector('.pct').textContent = Math.round(zoomOf(photo) * 100) + '%'; return; }
-    bar.dataset.for = photo ? photo.id : 'bg';
+    const mode = photo ? (cropMode === photo.id ? 'photo' : 'frame') : 'bg';
+    bar.dataset.for = (photo ? photo.id : 'bg') + mode;
     const max = photo ? 400 : 300, z = Math.round(zoomOf(photo) * 100);
     const range = h('input', { type:'range', min:100, max, value:z, 'aria-label':'Zoom', oninput: e => setZoom(photo, e.target.value / 100) });
+    if (photo && canRotatePhoto) {
+      const modes = h('div', { class:'seg', role:'group', 'aria-label':'What dragging changes' },
+        h('button', { 'aria-pressed': String(mode === 'frame'), title:'Move, resize and rotate the whole framed photo', onclick: () => setPhotoMode(photo, false) }, 'Edit frame'),
+        h('button', { 'aria-pressed': String(mode === 'photo'), title:'Zoom, move and rotate the photo inside its frame', onclick: () => setPhotoMode(photo, true) }, 'Edit photo'));
+      if (mode === 'frame') {
+        bar.replaceChildren(h('b', {}, 'Frame'), modes,
+          rotRow('Rotate frame', () => photo.rot || 0, v => { photo.rot = v; }),
+          h('span', { class:'hint' }, 'Drag to move it, corners to resize'));
+      } else {
+        bar.replaceChildren(h('b', { class:'mode-photo' }, 'Photo mode'), modes,
+          h('span', { class:'zr' },
+            btn('\u2212', 'Zoom out', () => setZoom(photo, zoomOf(photo) / 1.15), { 'aria-label':'Zoom out' }), range,
+            btn('+', 'Zoom in', () => setZoom(photo, zoomOf(photo) * 1.15), { 'aria-label':'Zoom in' }),
+            h('span', { class:'pct' }, z + '%')),
+          rotRow('Rotate photo', () => photo.prot || 0, v => { photo.prot = v; }),
+          pad(() => photo),
+          btn('Fit', 'The whole photo, centred and straight', () => { pushUndo(); photo.zoom = 1; photo.px = photo.py = 0; photo.prot = 0; after(); }),
+          btn('Done', 'Back to editing the frame (Esc)', () => setPhotoMode(photo, false), { class:'btn sm primary' }));
+      }
+      return;
+    }
     bar.replaceChildren(
       h('b', {}, photo ? 'Photo' : 'Background photo'),
       h('span', { class:'zr' },
@@ -4581,6 +4608,19 @@ cv.addEventListener('pointercancel', endTouch, true);
         : h('span', { class:'hint' }, 'Drag the photo to move it'),
       btn(photo ? 'Fit' : 'Re-center', photo ? 'The whole photo, centred' : 'Back to the photo’s full size, centred',
         () => { pushUndo(); if (photo) { photo.zoom = 1; photo.px = photo.py = 0; } else { S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0; const zs = $('#zoom'); if (zs) zs.value = 100; } after(); }));
+  }
+  // a rotation slider in degrees, for a value kept in radians
+  function rotRow(label, get, set){
+    const deg = Math.round(get() * 180 / Math.PI);
+    const out = h('span', { class:'pct' }, deg + '\u00b0');
+    return h('span', { class:'rot' }, h('span', {}, label),
+      h('input', { type:'range', min:-45, max:45, value: deg, 'aria-label': label, oninput: e => { step(); set(e.target.value * Math.PI / 180); out.textContent = e.target.value + '\u00b0'; render(); } }),
+      out, btn('Straighten', 'Back to level', () => { pushUndo(); set(0); after(); }));
+  }
+  function setPhotoMode(photo, on){
+    cropMode = on ? photo.id : null;
+    if (on) toast('Photo mode: drag to move the photo, scroll to zoom. Esc or Done to go back to the frame.');
+    renderInspector(); render();
   }
   // the bar follows every redraw (wheel zoom, pinch, drag) and every change of selection
   const _render = render;
@@ -4617,6 +4657,7 @@ cv.addEventListener('pointercancel', endTouch, true);
     _renderInspector.apply(this, arguments);
     const box = $('#inspector'); if (!box) { syncBar(); return; }
     const el = selEl();
+    if (cropMode && (!el || el.id !== cropMode)) cropMode = null;
     const row = (label, ...c) => h('div', { class:'row' }, h('label', {}, label), ...c);
     if (!el) {
       if (isBgPhoto()) box.append(h('div', { class:'ed-sub' }, 'Background photo'), row('Move', pad(() => null)),
@@ -4626,6 +4667,7 @@ cv.addEventListener('pointercancel', endTouch, true);
     // per type
     if (el.type === 'image') {
       box.append(h('div', { class:'ed-sub' }, 'Photo inside the frame'), row('Move', pad(() => el)),
+        canRotatePhoto ? row('Rotate', rotRow('', () => el.prot || 0, v => { el.prot = v; })) : null,
         h('div', { class:'ed-grid' },
           btn('New tape', 'Re-place the tape on the frame', () => { pushUndo(); el.seed = Math.floor(Math.random() * 100000) + 1; after(); }),
           btn('Replace photo', 'Pick another photo from the library', () => { const t = document.querySelector('[data-tab="media"]'); if (t) t.click(); toast('Click a photo in the library to swap it in'); })));
@@ -4643,6 +4685,7 @@ cv.addEventListener('pointercancel', endTouch, true);
       box.append(row('Opacity', h('input', { type:'range', min:10, max:100, value: Math.round((el.opacity == null ? 1 : el.opacity) * 100), 'aria-label':'Opacity',
         oninput: e => { step(); el.opacity = e.target.value / 100; render(); } })));
     }
+    if (['image', 'sticker', 'note'].includes(el.type) && canRotatePhoto) box.append(row('Rotation', rotRow('', () => el.rot || 0, v => { el.rot = v; if (el.type === 'note') S.noteRot = v; })));
     box.append(h('div', { class:'ed-sub' }, 'Arrange'),
       h('div', { class:'ed-grid' },
         btn('Center across', 'Center it left to right on the page', () => centre(el, 'x')),
@@ -4654,6 +4697,42 @@ cv.addEventListener('pointercancel', endTouch, true);
         btn('Send to back', 'Behind everything else', () => layer(el, 'back'))));
     syncBar();
   };
+
+  // ---------- drawing: a photo rotated inside its frame, and photo mode ----------
+  var canRotatePhoto = has('drawFramedPhoto') && has('imageH') && has('drawCover') && has('coverFit');
+  if (canRotatePhoto) {
+    const _cover = drawCover;
+    drawCover = function(c, img, x, y, cw, ch, crop){
+      const r = crop && crop.rot; if (!r) return _cover.apply(this, arguments);
+      // big enough to cover the frame at this angle, so no empty corners show
+      const cs = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
+      const f = coverFit(img, cw * cs + ch * sn, cw * sn + ch * cs, crop.zoom);
+      const ox = Math.max(-f.mx, Math.min(f.mx, crop.px || 0)), oy = Math.max(-f.my, Math.min(f.my, crop.py || 0));
+      c.save(); c.beginPath(); c.rect(x, y, cw, ch); c.clip();
+      c.translate(x + cw / 2 + ox, y + ch / 2 + oy); c.rotate(r); c.drawImage(img, -f.dw / 2, -f.dh / 2, f.dw, f.dh); c.restore();
+    };
+    drawImageEl = function(c, el){
+      const im = IMG.lib[el.src]; if (!im) return;
+      drawFramedPhoto(c, im, el.x, el.y, el.w, imageH(el), el.style || 'tape', el.rot || 0, el.seed, { zoom: el.zoom || 1, px: el.px || 0, py: el.py || 0, rot: el.prot || 0 });
+    };
+  }
+  if (has('drawScene')) {
+    const _scene = drawScene;
+    drawScene = function(c, w, hh, forExport){
+      _scene.apply(this, arguments);
+      if (forExport || !cropMode) return;
+      const el = byId(cropMode); if (!el || el.type !== 'image') return;
+      // everything else dims; the photo being edited sits on top with a gold outline
+      c.save(); c.fillStyle = 'rgba(8,12,14,0.62)'; c.fillRect(0, 0, w, hh); c.restore();
+      drawImageEl(c, el);
+      const b = bbox(c, el), k = w / cv.getBoundingClientRect().width;
+      c.save(); c.strokeStyle = '#ffc000'; c.lineWidth = 3 * k; c.setLineDash([10 * k, 6 * k]); c.strokeRect(b.x, b.y, b.w, b.h); c.setLineDash([]);
+      const label = 'PHOTO MODE', fs = 13 * k; c.font = '700 ' + fs + 'px system-ui, sans-serif';
+      const tw = c.measureText(label).width, px = 8 * k, ly = Math.max(0, b.y - fs - px * 1.6);
+      c.fillStyle = '#ffc000'; c.fillRect(b.x, ly, tw + px * 2, fs + px * 1.2);
+      c.fillStyle = '#1e1a0a'; c.fillText(label, b.x + px, ly + fs + px * 0.2); c.restore();
+    };
+  }
 
   // ---------- drawing: opacity for any piece, flip for stickers ----------
   const withAlpha = name => {
@@ -4675,6 +4754,7 @@ cv.addEventListener('pointercancel', endTouch, true);
   // ---------- keys: redo, duplicate, layer order ----------
   document.addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'Escape' && cropMode) { e.preventDefault(); e.stopImmediatePropagation(); cropMode = null; renderInspector(); render(); return; }
     const mod = e.metaKey || e.ctrlKey;
     if (mod && (e.key === 'y' || (e.shiftKey && (e.key === 'z' || e.key === 'Z')))) { e.preventDefault(); e.stopImmediatePropagation(); stepForward(); return; }
     const el = selEl(); if (!el) return;
@@ -4833,7 +4913,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610221516"></script>
+<script src="../clients.js?v=202610221529"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
