@@ -235,24 +235,18 @@
   const scale = () => W() / cv.getBoundingClientRect().width;
   // the handle sits just past the middle of the bottom edge, at the piece's own angle (or the top
   // edge when the bottom is too close to the page edge)
+  // the rotate button sits just off the middle of the right edge, at the piece's own angle (the
+  // left edge when the right is too close to the page edge)
   function handleAt(el){
     const b = bbox(ctx, el), k = scale(), gap = 30 * k, a = el.rot || 0, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    let ux = -Math.sin(a), uy = Math.cos(a);
-    if (cy + uy * (b.h / 2 + gap) > H() - 14 * k) { ux = -ux; uy = -uy; }
-    return { x: cx + ux * (b.h / 2 + gap), y: cy + uy * (b.h / 2 + gap), ex: cx + ux * b.h / 2, ey: cy + uy * b.h / 2, r: 13 * k, b, cx, cy };
+    let ux = Math.cos(a), uy = Math.sin(a);
+    if (cx + ux * (b.w / 2 + gap) > W() - 18 * k) { ux = -ux; uy = -uy; }
+    return { x: cx + ux * (b.w / 2 + gap), y: cy + uy * (b.w / 2 + gap), r: 16 * k, b, cx, cy };
   }
   function rotZone(x, y){
     const t = rotTarget(); if (!t) return null;
-    const hd = handleAt(t.el), k = scale();
-    if (Math.hypot(x - hd.x, y - hd.y) <= hd.r + 4 * k) return Object.assign(hd, t);
-    // just outside a corner (the resize dots sit right on the corners, so this ring starts beyond them)
-    const b = hd.b, out = x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h;
-    if (!out) return null;
-    for (const [qx, qy] of [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]) {
-      const d = Math.hypot(x - qx, y - qy);
-      if (d > 12 * k && d < 34 * k) return Object.assign(hd, t);
-    }
-    return null;
+    const hd = handleAt(t.el);
+    return Math.hypot(x - hd.x, y - hd.y) <= hd.r + 3 * scale() ? Object.assign(hd, t) : null;
   }
   const ROT_CURSOR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 0 1 12-4.9M19 12a7 7 0 0 1-12 4.9" stroke="#fff" stroke-width="4"/><path d="M17.5 3.5v4h-4M6.5 20.5v-4h4" stroke="#fff" stroke-width="4"/><path d="M5 12a7 7 0 0 1 12-4.9M19 12a7 7 0 0 1-12 4.9" stroke="#111" stroke-width="1.8"/><path d="M17.5 3.5v4h-4M6.5 20.5v-4h4" stroke="#111" stroke-width="1.8"/></g></svg>') + '") 12 12, alias';
   let turning = null;
@@ -271,7 +265,7 @@
       e.preventDefault(); e.stopImmediatePropagation();
       let deg = norm180((turning.r0 + Math.atan2(y - turning.cy, x - turning.cx) - turning.a0) * 180 / Math.PI);
       if (e.shiftKey) deg = Math.round(deg / 15) * 15;
-      else for (const s of [0, 45, -45, 90, -90, 135, -135, 180, -180]) if (Math.abs(deg - s) < 2.5) { deg = s; break; }
+      else for (const s of [0, 90, -90, 180, -180]) if (Math.abs(deg - s) < 1.5) { deg = s; break; }
       turning.el[turning.key] = deg * Math.PI / 180; turning.deg = deg;
       if (turning.el.type === 'note' && turning.key === 'rot') S.noteRot = turning.el.rot;
       render();
@@ -287,37 +281,41 @@
   if (has('drawScene')) {
     const _scene2 = drawScene;
     drawScene = function(c, w, hh, forExport){
-      const sel = selEl(), turned = !forExport && sel && ROTATABLE.includes(sel.type) && sel.rot;
-      // a turned piece gets its own turned box instead of the studio's straight one
-      if (turned) { const keep = S.sel; S.sel = null; try { _scene2.apply(this, arguments); } finally { S.sel = keep; } }
+      const sel = selEl();
+      // the studio's dashed box is swapped for a clean one that turns with the piece
+      if (!forExport && sel) { const keep = S.sel; S.sel = null; try { _scene2.apply(this, arguments); } finally { S.sel = keep; } }
       else _scene2.apply(this, arguments);
-      if (forExport) return;
-      if (turned && !(cropMode === sel.id)) {
-        const k = scale();
-        c.save(); c.strokeStyle = '#4fd1a0'; c.lineWidth = 1.5 * k; c.setLineDash([6 * k, 4 * k]); outline(c, sel); c.stroke(); c.setLineDash([]);
-        c.fillStyle = '#fff'; c.strokeStyle = '#03a2c6';
-        for (const [hx, hy] of turnedCorners(sel)) { c.beginPath(); c.arc(hx, hy, 6 * k, 0, Math.PI * 2); c.fill(); c.stroke(); }
-        c.restore();
-      }
-      const t = rotTarget(); if (!t) return;
-      const hd = handleAt(t.el), k = scale();
+      if (forExport || !sel) return;
+      const k = scale(), inPhoto = cropMode === sel.id, accent = inPhoto ? '#ffc000' : '#8b3dff';   // a selection colour no brand uses, so it never blends in
       c.save();
-      c.strokeStyle = t.photo ? '#ffc000' : '#03a2c6'; c.lineWidth = 1.5 * k;
-      const len = Math.hypot(hd.x - hd.ex, hd.y - hd.ey) || 1;
-      c.beginPath(); c.moveTo(hd.ex, hd.ey); c.lineTo(hd.x - (hd.x - hd.ex) / len * hd.r, hd.y - (hd.y - hd.ey) / len * hd.r); c.stroke();
-      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(hd.x, hd.y, hd.r, 0, Math.PI * 2); c.fill(); c.stroke();
-      // a circular arrow: three quarters of a ring with a solid arrowhead
-      const R = hd.r * 0.48, a0 = -Math.PI * 0.35, a1 = Math.PI * 1.15;
-      c.lineWidth = 1.8 * k; c.lineCap = 'round'; c.strokeStyle = '#1e2622'; c.fillStyle = '#1e2622';
-      c.beginPath(); c.arc(hd.x, hd.y, R, a0, a1); c.stroke();
-      const ex = hd.x + R * Math.cos(a0), ey = hd.y + R * Math.sin(a0), tx = Math.sin(a0), ty = -Math.cos(a0), nx = Math.cos(a0), ny = Math.sin(a0), s3 = 3.6 * k;
-      c.beginPath(); c.moveTo(ex + tx * s3, ey + ty * s3); c.lineTo(ex + nx * s3 * 0.9, ey + ny * s3 * 0.9); c.lineTo(ex - nx * s3 * 0.9, ey - ny * s3 * 0.9); c.closePath(); c.fill();
+      if (!inPhoto) { c.strokeStyle = accent; c.lineWidth = 2 * k; outline(c, sel); c.stroke(); }
+      if (!turning) {
+        c.shadowColor = 'rgba(0,0,0,0.25)'; c.shadowBlur = 3 * k; c.shadowOffsetY = 0.5 * k;
+        c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1.2 * k;
+        for (const [hx, hy] of turnedCorners(sel)) { c.beginPath(); c.arc(hx, hy, 7 * k, 0, Math.PI * 2); c.fill(); c.shadowColor = 'transparent'; c.stroke(); c.shadowColor = 'rgba(0,0,0,0.25)'; }
+      }
+      c.restore();
+      const t = rotTarget(); if (!t) return;
+      const hd = handleAt(t.el);
+      c.save();
+      // a solid round button with two white curved arrows
+      c.shadowColor = 'rgba(0,0,0,0.3)'; c.shadowBlur = 6 * k; c.shadowOffsetY = 1.5 * k;
+      c.fillStyle = accent; c.beginPath(); c.arc(hd.x, hd.y, hd.r, 0, Math.PI * 2); c.fill();
+      c.shadowColor = 'transparent';
+      const R = hd.r * 0.5, aw = 3.2 * k;
+      c.strokeStyle = inPhoto ? '#1e1a0a' : '#ffffff'; c.fillStyle = c.strokeStyle; c.lineWidth = 1.9 * k; c.lineCap = 'round';
+      const arrow = (from, to) => {
+        c.beginPath(); c.arc(hd.x, hd.y, R, from, to); c.stroke();
+        const ex = hd.x + R * Math.cos(to), ey = hd.y + R * Math.sin(to), tx = -Math.sin(to), ty = Math.cos(to), nx = Math.cos(to), ny = Math.sin(to);
+        c.beginPath(); c.moveTo(ex + tx * aw * 1.2, ey + ty * aw * 1.2); c.lineTo(ex + nx * aw, ey + ny * aw); c.lineTo(ex - nx * aw, ey - ny * aw); c.closePath(); c.fill();
+      };
+      arrow(-Math.PI * 0.95, -Math.PI * 0.2); arrow(Math.PI * 0.05, Math.PI * 0.8);
       if (turning) {
-        const label = Math.round(turning.deg || 0) + '\u00b0', fs = 14 * k;
-        c.font = '700 ' + fs + 'px system-ui, sans-serif';
-        const tw = c.measureText(label).width, bx = hd.x + hd.r + 8 * k, by = hd.y - fs * 0.8;
-        c.fillStyle = 'rgba(20,24,22,0.88)'; c.beginPath(); c.roundRect(bx, by, tw + 14 * k, fs * 1.6, 6 * k); c.fill();
-        c.fillStyle = '#ffffff'; c.fillText(label, bx + 7 * k, by + fs * 1.15);
+        const label = Math.round(turning.deg || 0) + '°', fs = 13 * k;
+        c.font = '600 ' + fs + 'px system-ui, sans-serif';
+        const tw = c.measureText(label).width, bx = hd.x - tw / 2 - 8 * k, by = hd.y - hd.r - fs * 2.1;
+        c.fillStyle = 'rgba(20,24,22,0.85)'; c.beginPath(); c.roundRect(bx, by, tw + 16 * k, fs * 1.7, 8 * k); c.fill();
+        c.fillStyle = '#ffffff'; c.fillText(label, bx + 8 * k, by + fs * 1.2);
       }
       c.restore();
     };
