@@ -3802,7 +3802,6 @@ cv.addEventListener('pointercancel', endTouch, true);
 .photobar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
 .photobar[hidden]{display:none}
 .photobar b{font-weight:700}
-.photobar .zr{display:flex;align-items:center;gap:6px;flex:1 1 220px;min-width:180px}
 .photobar input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}
 .photobar .pct{font-variant-numeric:tabular-nums;color:var(--muted);min-width:42px;text-align:right}
 .photobar .hint{color:var(--muted)}
@@ -3812,7 +3811,7 @@ cv.addEventListener('pointercancel', endTouch, true);
 .ed-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .photobar .seg button{padding:5px 10px}
 .photobar .mode-photo{color:#b37f00;font-weight:700}
-.photobar .rot{display:flex;align-items:center;gap:6px;flex:1 1 200px;min-width:170px}
+.photobar .sp{flex:1}
 .ed-sub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}`;
   document.head.append(css);
 
@@ -3851,111 +3850,52 @@ cv.addEventListener('pointercancel', endTouch, true);
   function syncRedo(){ redoBtn.disabled = !redo.length; }
 
   // ---------- photo bar under the canvas ----------
-  const bar = h('div', { class:'photobar', id:'photoBar', hidden:true, role:'group', 'aria-label':'Photo zoom and position' });
+  // Short and quiet: which mode you're in, the one switch between them, and the few things that
+  // can't be done by hand on the graphic (flip, reset). Zoom, move and rotate happen on the graphic.
+  const bar = h('div', { class:'photobar', id:'photoBar', hidden:true, role:'group', 'aria-label':'Photo editing' });
   const wrap = $('#wrap'); if (wrap) wrap.after(bar);
-  function zoomOf(el){ return el ? (el.zoom || 1) : (S.bg.zoom || 1); }
-  function setZoom(el, z){
-    step();
-    if (el) { el.zoom = Math.max(1, Math.min(4, z)); clampCrop(el); }
-    else { S.bg.zoom = Math.max(1, Math.min(3, z)); const zs = $('#zoom'); if (zs) zs.value = Math.round(S.bg.zoom * 100); }
-    render(); syncBar(); const iz = $('#insp-zoom'); if (iz && el) iz.value = Math.round(el.zoom * 100);
-  }
-  function clampCrop(el){ if (typeof cropRoom !== 'function') return; const r = cropRoom(el); el.px = Math.max(-r.mx, Math.min(r.mx, el.px || 0)); el.py = Math.max(-r.my, Math.min(r.my, el.py || 0)); }
-  // move the photo: inside its frame for a framed photo, the page photo otherwise
-  function nudgePhoto(el, dx, dy){
-    step();
-    if (el) {
-      const stepPx = el.w * 0.04;
-      if (typeof cropRoom === 'function') { const r = cropRoom(el); if (!r.mx && !r.my) { toast('Zoom in first, then the photo can move inside its frame'); return; } }
-      el.px = (el.px || 0) + dx * stepPx; el.py = (el.py || 0) + dy * stepPx; clampCrop(el);
-    } else { const s = W() * 0.03; S.bg.ox = (S.bg.ox || 0) + dx * s; S.bg.oy = (S.bg.oy || 0) + dy * s; }
-    render();
-  }
-  const pad = target => h('span', { class:'ed-pad', role:'group', 'aria-label':'Move the photo' },
-    btn('↑', 'Move up', () => nudgePhoto(target(), 0, -1), { class:'btn sm u', 'aria-label':'Move photo up' }),
-    btn('←', 'Move left', () => nudgePhoto(target(), -1, 0), { class:'btn sm l', 'aria-label':'Move photo left' }),
-    btn('↓', 'Move down', () => nudgePhoto(target(), 0, 1), { class:'btn sm d', 'aria-label':'Move photo down' }),
-    btn('→', 'Move right', () => nudgePhoto(target(), 1, 0), { class:'btn sm r', 'aria-label':'Move photo right' }));
+  let barKey = '';
   function syncBar(){
     const el = selEl(), photo = el && el.type === 'image' ? el : null;
     const show = !!photo || (!el && isBgPhoto());
-    bar.hidden = !show; if (!show) { bar.replaceChildren(); return; }
-    // keep the slider the user is dragging; just move its value
-    const live = bar.querySelector('input[type=range]');
-    if (live && bar.dataset.for === (photo ? photo.id : 'bg') && document.activeElement === live) { bar.querySelector('.pct').textContent = Math.round(zoomOf(photo) * 100) + '%'; return; }
     const mode = photo ? (cropMode === photo.id ? 'photo' : 'frame') : 'bg';
-    bar.dataset.for = (photo ? photo.id : 'bg') + mode;
-    const max = photo ? 400 : 300, z = Math.round(zoomOf(photo) * 100);
-    const range = h('input', { type:'range', min:100, max, value:z, 'aria-label':'Zoom', oninput: e => setZoom(photo, e.target.value / 100) });
-    if (photo && canRotatePhoto) {
-      const modes = h('div', { class:'seg', role:'group', 'aria-label':'What dragging changes' },
-        h('button', { 'aria-pressed': String(mode === 'frame'), title:'Move, resize and rotate the whole framed photo', onclick: () => setPhotoMode(photo, false) }, 'Edit frame'),
-        h('button', { 'aria-pressed': String(mode === 'photo'), title:'Zoom, move and rotate the photo inside its frame', onclick: () => setPhotoMode(photo, true) }, 'Edit photo'));
-      if (mode === 'frame') {
-        bar.replaceChildren(h('b', {}, 'Frame'), modes,
-          rotRow('Rotate frame', () => photo.rot || 0, v => { photo.rot = v; }),
-          h('span', { class:'hint' }, 'Drag to move, corners to resize, the round handle to rotate. Double-click the photo to edit it.'));
-      } else {
-        bar.replaceChildren(h('b', { class:'mode-photo' }, 'Photo mode'), modes,
-          h('span', { class:'zr' },
-            btn('\u2212', 'Zoom out', () => setZoom(photo, zoomOf(photo) / 1.15), { 'aria-label':'Zoom out' }), range,
-            btn('+', 'Zoom in', () => setZoom(photo, zoomOf(photo) * 1.15), { 'aria-label':'Zoom in' }),
-            h('span', { class:'pct' }, z + '%')),
-          rotRow('Rotate photo', () => photo.prot || 0, v => { photo.prot = v; }),
-          pad(() => photo),
-          btn('\u21c6 Flip', 'Flip the photo left to right', () => { pushUndo(); photo.pfx = !photo.pfx; after(); }, { 'aria-pressed': String(!!photo.pfx) }),
-          btn('\u21c5 Flip', 'Flip the photo upside down', () => { pushUndo(); photo.pfy = !photo.pfy; after(); }, { 'aria-pressed': String(!!photo.pfy) }),
-          btn('Fit', 'The whole photo, centred, straight and unflipped', () => { pushUndo(); photo.zoom = 1; photo.px = photo.py = 0; photo.prot = 0; photo.pfx = photo.pfy = false; after(); }),
-          btn('Done', 'Back to editing the frame (Esc)', () => setPhotoMode(photo, false), { class:'btn sm primary' }));
-      }
+    const key = show ? (photo ? photo.id : 'bg') + '|' + mode + '|' + (photo ? !!photo.pfx + '' + !!photo.pfy : '') : '';
+    if (key === barKey) return;                      // nothing to change: no rebuilding while dragging
+    barKey = key; bar.hidden = !show;
+    if (!show) { bar.replaceChildren(); return; }
+    if (!photo) {
+      bar.replaceChildren(h('b', {}, 'Background photo'), h('span', { class:'hint' }, 'Drag to move · scroll or pinch to zoom'),
+        h('span', { class:'sp' }), btn('Re-center', 'Back to full size, centred', () => { pushUndo(); S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0; const zs = $('#zoom'); if (zs) zs.value = 100; after(); }));
       return;
     }
-    bar.replaceChildren(
-      h('b', {}, photo ? 'Photo' : 'Background photo'),
-      h('span', { class:'zr' },
-        btn('−', 'Zoom out', () => setZoom(photo, zoomOf(photo) / 1.15), { 'aria-label':'Zoom out' }), range,
-        btn('+', 'Zoom in', () => setZoom(photo, zoomOf(photo) * 1.15), { 'aria-label':'Zoom in' }),
-        h('span', { class:'pct' }, z + '%')),
-      pad(() => photo),
-      photo ? btn(cropMode === photo.id ? '✓ Dragging moves the photo' : '✥ Drag to move the photo', 'Switch between dragging the frame and dragging the photo inside it',
-        () => { cropMode = cropMode === photo.id ? null : photo.id; renderInspector(); render(); }, { 'aria-pressed': String(cropMode === photo.id) })
-        : h('span', { class:'hint' }, 'Drag the photo to move it'),
-      btn(photo ? 'Fit' : 'Re-center', photo ? 'The whole photo, centred' : 'Back to the photo’s full size, centred',
-        () => { pushUndo(); if (photo) { photo.zoom = 1; photo.px = photo.py = 0; } else { S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0; const zs = $('#zoom'); if (zs) zs.value = 100; } after(); }));
+    if (mode === 'frame' || !canRotatePhoto) {
+      bar.replaceChildren(h('b', {}, 'Frame'), h('span', { class:'hint' }, 'Drag to move · corners to resize' + (canRotatePhoto ? ' · round handle to rotate' : '')),
+        h('span', { class:'sp' }), btn('Edit photo', 'Zoom, move, rotate or flip the photo inside its frame (or double-click it)', () => setPhotoMode(photo, true), { class:'btn sm primary' }));
+      return;
+    }
+    bar.replaceChildren(h('b', { class:'mode-photo' }, 'Photo mode'), h('span', { class:'hint' }, 'Drag to move · scroll or pinch to zoom · handle to rotate'),
+      h('span', { class:'sp' }),
+      btn('⇆ Flip', 'Flip left to right', () => { pushUndo(); photo.pfx = !photo.pfx; after(); }, { 'aria-pressed': String(!!photo.pfx) }),
+      btn('⇅ Flip', 'Flip upside down', () => { pushUndo(); photo.pfy = !photo.pfy; after(); }, { 'aria-pressed': String(!!photo.pfy) }),
+      btn('Reset', 'The whole photo, centred, straight and unflipped', () => { pushUndo(); photo.zoom = 1; photo.px = photo.py = 0; photo.prot = 0; photo.pfx = photo.pfy = false; after(); }),
+      btn('Done', 'Back to the frame (Esc)', () => setPhotoMode(photo, false), { class:'btn sm primary' }));
   }
-  // a rotation slider in degrees, for a value kept in radians
-  function rotRow(label, get, set){
-    const deg = Math.round(norm180(get() * 180 / Math.PI));
-    const out = h('span', { class:'pct' }, deg + '\u00b0');
-    return h('span', { class:'rot' }, h('span', {}, label),
-      h('input', { type:'range', min:-180, max:180, value: deg, 'aria-label': label, oninput: e => { step(); set(e.target.value * Math.PI / 180); out.textContent = e.target.value + '\u00b0'; render(); } }),
-      out, btn('Straighten', 'Back to level', () => { pushUndo(); set(0); after(); }));
-  }
-  function setPhotoMode(photo, on){
-    cropMode = on ? photo.id : null;
-    if (on) toast('Photo mode: drag to move the photo, scroll to zoom. Esc or Done to go back to the frame.');
-    renderInspector(); render();
-  }
-  // the bar follows every redraw (wheel zoom, pinch, drag) and every change of selection
+  function setPhotoMode(photo, on){ cropMode = on ? photo.id : null; renderInspector(); render(); }
+  // the bar follows changes of selection and mode (cheap when nothing changed)
   const _render = render;
   render = function(){ _render.apply(this, arguments); syncBar(); };
 
   // the photo-adjustment sliders become undoable
   ['#dim', '#zoom', '#fade', '#fadeSize', '#fadePos', '#bgReset'].forEach(sel => { const n = $(sel); if (n) { n.addEventListener('pointerdown', () => step()); n.addEventListener('keydown', () => step()); } });
 
-  // ---------- extra controls for the selected piece ----------
+  // ---------- the side panel: only what can't be done on the graphic ----------
   const moveBy = (el, dx, dy) => { el.x += dx; el.y += dy; (el.kids || []).forEach(id => { const k = byId(id); if (k) { k.x += dx; k.y += dy; } }); };
-  function centre(el, axis){
-    pushUndo();
-    const b = bbox(ctx, el);
-    if (axis === 'x') moveBy(el, (W() - b.w) / 2 - b.x, 0); else moveBy(el, 0, (H() - b.h) / 2 - b.y);
-    after();
-  }
+  function centre(el){ pushUndo(); const b = bbox(ctx, el); moveBy(el, (W() - b.w) / 2 - b.x, (H() - b.h) / 2 - b.y); after(); }
   function layer(el, where){
     pushUndo();
     const i = S.els.indexOf(el); if (i < 0) return;
     S.els.splice(i, 1);
-    const at = where === 'front' ? S.els.length : where === 'back' ? 0 : where === 'up' ? Math.min(S.els.length, i + 1) : Math.max(0, i - 1);
+    const at = where === 'up' ? Math.min(S.els.length, i + 1) : Math.max(0, i - 1);
     S.els.splice(at, 0, el); after();
   }
   function duplicate(el){
@@ -3966,49 +3906,37 @@ cv.addEventListener('pointercancel', endTouch, true);
     const d = W() * 0.03; copy.x += d; copy.y += d;
     S.els.splice(S.els.indexOf(el) + 1, 0, copy); S.sel = copy.id; after();
   }
+  // sliders the studio shows for things now done by hand on the graphic
+  const HANDS_ON = { image:['Zoom', 'Width', 'Tilt'], sticker:['Size', 'Tilt'], note:['Tilt'], logo:['Width'] };
   const _renderInspector = renderInspector;
   renderInspector = function(){
     _renderInspector.apply(this, arguments);
     const box = $('#inspector'); if (!box) { syncBar(); return; }
     const el = selEl();
     if (cropMode && (!el || el.id !== cropMode)) cropMode = null;
+    if (!el) { syncBar(); return; }
+    const drop = HANDS_ON[el.type] || [];
+    box.querySelectorAll('.row').forEach(r => {
+      const l = r.querySelector(':scope > label'), t = l ? l.textContent.trim() : '';
+      if (drop.includes(t) || (el.type === 'image' && !t && /Move photo|Moving photo/.test(r.textContent))) r.remove();
+    });
+    box.querySelectorAll('button').forEach(b => { if (b.textContent === 'Bring to front') b.remove(); });
+    if (el.type === 'image') { const hint = box.querySelector('p.hint'); if (hint) hint.textContent = 'Drag to move, corners to resize, the round handle to rotate. Double-click to edit the photo inside.'; }
     const row = (label, ...c) => h('div', { class:'row' }, h('label', {}, label), ...c);
-    if (!el) {
-      if (isBgPhoto()) box.append(h('div', { class:'ed-sub' }, 'Background photo'), row('Move', pad(() => null)),
-        h('p', { class:'hint' }, 'Zoom and move it with the bar under the graphic, or drag it and scroll over it.'));
-      syncBar(); return;
-    }
-    // per type
-    if (el.type === 'image') {
-      box.append(h('div', { class:'ed-sub' }, 'Photo inside the frame'), row('Move', pad(() => el)),
-        canRotatePhoto ? row('Rotate', rotRow('', () => el.prot || 0, v => { el.prot = v; })) : null,
-        h('div', { class:'ed-grid' },
-          btn('New tape', 'Re-place the tape on the frame', () => { pushUndo(); el.seed = Math.floor(Math.random() * 100000) + 1; after(); }),
-          btn('Replace photo', 'Pick another photo from the library', () => { const t = document.querySelector('[data-tab="media"]'); if (t) t.click(); toast('Click a photo in the library to swap it in'); })));
-    }
-    if (el.type === 'text') {
-      box.append(row('Letter spacing', h('input', { type:'range', min:-5, max:30, value: Math.round((el.ls || 0) * 100), 'aria-label':'Letter spacing',
-        oninput: e => { step(); el.ls = e.target.value / 100; render(); } })));
-    }
-    if (el.type === 'sticker') {
-      box.append(h('label', { class:'row', style:'cursor:pointer' }, h('input', { type:'checkbox', checked: !!el.flip, style:'flex:0 0 auto;accent-color:var(--accent)',
-        onchange: e => { pushUndo(); el.flip = e.target.checked; render(); } }), h('span', {}, 'Flip it the other way')));
-    }
-    // every piece except the frame
-    if (el.type !== 'wave') {
-      box.append(row('Opacity', h('input', { type:'range', min:10, max:100, value: Math.round((el.opacity == null ? 1 : el.opacity) * 100), 'aria-label':'Opacity',
-        oninput: e => { step(); el.opacity = e.target.value / 100; render(); } })));
-    }
-    if (['image', 'sticker', 'note'].includes(el.type) && canRotatePhoto) box.append(row('Rotation', rotRow('', () => el.rot || 0, v => { el.rot = v; if (el.type === 'note') S.noteRot = v; })));
-    box.append(h('div', { class:'ed-sub' }, 'Arrange'),
-      h('div', { class:'ed-grid' },
-        btn('Center across', 'Center it left to right on the page', () => centre(el, 'x')),
-        btn('Center down', 'Center it top to bottom on the page', () => centre(el, 'y')),
-        el.type !== 'wave' && el.cell == null ? btn('Duplicate', 'Make a copy (⌘D)', () => duplicate(el)) : null),
-      h('div', { class:'ed-grid' },
-        btn('Bring forward', 'One layer up (])', () => layer(el, 'up')),
-        btn('Send backward', 'One layer down ([)', () => layer(el, 'down')),
-        btn('Send to back', 'Behind everything else', () => layer(el, 'back'))));
+    if (el.type === 'image') box.append(h('div', { class:'ed-grid' },
+      btn('New tape', 'Re-place the tape on the frame', () => { pushUndo(); el.seed = Math.floor(Math.random() * 100000) + 1; after(); }),
+      btn('Replace photo', 'Pick another photo from the library', () => { const t = document.querySelector('[data-tab="media"]'); if (t) t.click(); toast('Click a photo in the library to swap it in'); })));
+    if (el.type === 'text') box.append(row('Letter spacing', h('input', { type:'range', min:-5, max:30, value: Math.round((el.ls || 0) * 100), 'aria-label':'Letter spacing',
+      oninput: e => { step(); el.ls = e.target.value / 100; render(); } })));
+    if (el.type === 'sticker') box.append(h('label', { class:'row', style:'cursor:pointer' }, h('input', { type:'checkbox', checked: !!el.flip, style:'flex:0 0 auto;accent-color:var(--accent)',
+      onchange: e => { pushUndo(); el.flip = e.target.checked; render(); } }), h('span', {}, 'Flip it the other way')));
+    if (el.type !== 'wave') box.append(row('Opacity', h('input', { type:'range', min:10, max:100, value: Math.round((el.opacity == null ? 1 : el.opacity) * 100), 'aria-label':'Opacity',
+      oninput: e => { step(); el.opacity = e.target.value / 100; render(); } })));
+    box.append(h('div', { class:'ed-grid' },
+      el.type !== 'wave' && el.cell == null ? btn('Duplicate', 'Make a copy (⌘D)', () => duplicate(el)) : null,
+      btn('Forward', 'One layer up (])', () => layer(el, 'up')),
+      btn('Back', 'One layer down ([)', () => layer(el, 'down')),
+      btn('Center', 'Center it on the page', () => centre(el))));
     syncBar();
   };
 
@@ -4168,11 +4096,12 @@ cv.addEventListener('pointercancel', endTouch, true);
       const len = Math.hypot(hd.x - hd.ex, hd.y - hd.ey) || 1;
       c.beginPath(); c.moveTo(hd.ex, hd.ey); c.lineTo(hd.x - (hd.x - hd.ex) / len * hd.r, hd.y - (hd.y - hd.ey) / len * hd.r); c.stroke();
       c.fillStyle = '#ffffff'; c.beginPath(); c.arc(hd.x, hd.y, hd.r, 0, Math.PI * 2); c.fill(); c.stroke();
-      // a little circular arrow
-      c.lineWidth = 2 * k; c.lineCap = 'round'; c.strokeStyle = '#1e2622';
-      c.beginPath(); c.arc(hd.x, hd.y, hd.r * 0.5, -Math.PI * 0.1, Math.PI * 1.45); c.stroke();
-      const ax = hd.x + hd.r * 0.5 * Math.cos(-Math.PI * 0.1), ay = hd.y + hd.r * 0.5 * Math.sin(-Math.PI * 0.1);
-      c.beginPath(); c.moveTo(ax - 3.5 * k, ay - 3 * k); c.lineTo(ax, ay); c.lineTo(ax + 3 * k, ay - 3.5 * k); c.stroke();
+      // a circular arrow: three quarters of a ring with a solid arrowhead
+      const R = hd.r * 0.48, a0 = -Math.PI * 0.35, a1 = Math.PI * 1.15;
+      c.lineWidth = 1.8 * k; c.lineCap = 'round'; c.strokeStyle = '#1e2622'; c.fillStyle = '#1e2622';
+      c.beginPath(); c.arc(hd.x, hd.y, R, a0, a1); c.stroke();
+      const ex = hd.x + R * Math.cos(a0), ey = hd.y + R * Math.sin(a0), tx = Math.sin(a0), ty = -Math.cos(a0), nx = Math.cos(a0), ny = Math.sin(a0), s3 = 3.6 * k;
+      c.beginPath(); c.moveTo(ex + tx * s3, ey + ty * s3); c.lineTo(ex + nx * s3 * 0.9, ey + ny * s3 * 0.9); c.lineTo(ex - nx * s3 * 0.9, ey - ny * s3 * 0.9); c.closePath(); c.fill();
       if (turning) {
         const label = Math.round(turning.deg || 0) + '\u00b0', fs = 14 * k;
         c.font = '700 ' + fs + 'px system-ui, sans-serif';
@@ -4340,7 +4269,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610221610"></script>
+<script src="../clients.js?v=202610221621"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
