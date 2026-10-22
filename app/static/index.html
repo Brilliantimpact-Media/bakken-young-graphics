@@ -283,7 +283,13 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
 .fb-cap .tag{color:var(--accent)}
 .fb-cap.empty{color:var(--muted);font-style:italic}
 .gtools{max-width:420px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px}
-.gtools .row2{display:flex;flex-wrap:wrap;gap:8px}
+.gtools .row2,.fb-empty .row2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.gtools .row2{justify-content:flex-start;margin-top:0}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big2 .btn{justify-content:center;padding:11px 12px;font-size:15px}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line-2);border-top-color:var(--accent);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 .gstate{font-size:13px;color:var(--muted);min-height:20px}
 .gstate b{color:var(--ink)}
 .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
@@ -657,7 +663,7 @@ async function signOut(){
   ST.signingOut = true;
   location.href = '/cdn-cgi/access/logout';
 }
-window.addEventListener('beforeunload', e => { if (ST.signingOut) return; if (Object.values(ST.months).some(m => m.needsSave) || saving || WS.dirty || WS.uploading) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (ST.signingOut) return; if (Object.values(ST.months).some(m => m.needsSave) || saving || WS.dirty || WS.uploading || GEN.cur) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- start-up ----------
 async function boot(){
@@ -1095,10 +1101,18 @@ function previewSide(p){
   const c = client(), n = p.format === 'carousel' ? Math.max(1, p.slides.length) : 1;
   WS.pv = Math.min(WS.pv || 0, n - 1);
   const g = p.format === 'carousel' ? ((p.slideGraphics || [])[WS.pv] || {}).graphic : p.graphic;
+  const building = GEN.busy(p.id);
+  const canAI = c.autoGraphics && ST.ping && ST.ping.ai;
   const media = el('div', { class:'fb-media' },
-    g && g.url ? el('img', { src: g.url, alt:'The post’s graphic' + (n > 1 ? ', slide ' + (WS.pv + 1) : '') })
+    building && !(g && g.url) ? el('div', { class:'fb-empty' }, el('span', { class:'spin', 'aria-hidden':'true' }), el('b', {}, 'Building the graphic\u2026'),
+          el('span', {}, 'It appears here in a moment. You can keep editing the caption.'))
+    : g && g.url ? el('img', { src: g.url, alt:'The post\u2019s graphic' + (n > 1 ? ', slide ' + (WS.pv + 1) : '') })
       : el('div', { class:'fb-empty' }, icon('image'), el('b', {}, n > 1 ? 'Slide ' + (WS.pv + 1) + ': no graphic yet' : 'No graphic added yet'),
-          el('span', {}, p.status === 'approved' ? 'Upload a finished design, or make one in the Graphic Editor.' : 'You can upload a finished design any time.')),
+          el('span', {}, p.status === 'approved' ? (canAI ? 'Create one now, open the Graphic Editor, or upload your own design.' : 'Open the Graphic Editor, or upload your own design.')
+            : canAI ? 'The graphic is created when the post is approved. You can also upload your own design.' : 'Upload your own design, or make one in the Graphic Editor.'),
+          el('div', { class:'row2' },
+            p.status === 'approved' && canAI ? el('button', { class:'btn sm gfx', onclick: () => autoGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
+            el('button', { class:'btn sm primary', onclick: () => pickUpload(p) }, icon('upload'), 'Upload your own'))),
     n > 1 ? el('span', { class:'fb-count' }, (WS.pv + 1) + '/' + n) : null,
     n > 1 && WS.pv > 0 ? el('button', { class:'fb-nav l', 'aria-label':'Previous slide', onclick: () => { WS.pv--; renderWorkspace(); } }, icon('left')) : null,
     n > 1 && WS.pv < n - 1 ? el('button', { class:'fb-nav r', 'aria-label':'Next slide', onclick: () => { WS.pv++; renderWorkspace(); } }, icon('right')) : null);
@@ -1122,20 +1136,20 @@ function graphicTools(p){
     : el('span', {}, el('b', {}, { upload:'Uploaded design', client:'Edited by the client', studio:'Made in the studio' }[src] || 'Graphic'),
         carousel ? ' · ' + (p.slideGraphics || []).filter(s => s && s.graphic).length + ' of ' + Math.max(1, p.slides.length) + ' slides' : '',
         up && (p.graphic || {}).name ? ' · ' + p.graphic.name : '');
-  const busy = !!WS.gbusy;
+  const busy = !!WS.gbusy || GEN.busy(p.id);
   const tools = el('div', { class:'gtools' },
-    el('div', { class:'gstate', role:'status' }, WS.gbusy ? el('b', {}, WS.gbusy) : what),
+    el('div', { class:'gstate', role:'status' }, WS.gbusy ? el('b', {}, WS.gbusy) : GEN.busy(p.id) ? el('b', {}, 'Building the graphic\u2026') : what),
+    el('div', { class:'big2' },
+      el('button', { class:'btn gfx', disabled: busy, onclick: () => setMode('graphic') }, icon('open'), 'Graphic Editor'),
+      el('button', { class:'btn primary', disabled: busy, onclick: () => pickUpload(p) }, icon('upload'), 'Upload your own')),
     el('div', { class:'row2' },
-      el('button', { class:'btn sm primary', disabled: busy, onclick: () => pickUpload(p) }, icon('upload'), has ? 'Upload new graphic' : 'Upload graphic'),
+      canAI && has ? el('button', { class:'btn sm', disabled: busy || p.status !== 'approved', title: p.status === 'approved' ? '' : 'AI graphics unlock once the content is approved',
+        onclick: () => setMode('graphic', 'generate') }, icon('sparkle'), 'Regenerate with AI') : null,
       has ? el('button', { class:'btn sm', disabled: busy, onclick: () => removeGraphic(p) }, icon('trash'), 'Remove graphic') : null,
       has ? el('button', { class:'btn sm', disabled: busy, onclick: () => downloadPost(p) }, icon('down'), 'Download') : null),
-    el('div', { class:'row2' },
-      canAI ? el('button', { class:'btn sm gfx', disabled: busy || p.status !== 'approved', title: p.status === 'approved' ? '' : 'AI graphics unlock once the content is approved',
-        onclick: () => setMode('graphic', 'generate') }, icon('sparkle'), has ? 'Regenerate with AI' : 'Generate with AI') : null,
-      el('button', { class:'btn sm', disabled: busy, onclick: () => setMode('graphic') }, icon('open'), 'Open Graphic Editor')),
     el('p', { class:'hint' }, carousel ? 'For a carousel, select one image per slide (PNG, JPEG or WebP). They fill the slides in file-name order.'
       : 'PNG, JPEG or WebP, 1080 × 1350 px (4:5). Uploads are kept exactly as they are, never cropped.'),
-    canAI && p.status !== 'approved' ? el('p', { class:'hint' }, 'AI graphics unlock once the content is approved.') : null);
+    null);
   const hist = (p.graphicHistory || []).slice().reverse();
   if (hist.length) tools.append(el('details', { class:'sec small', open: store.get('ws-open-hist') === '1' || null, ontoggle: e => store.set('ws-open-hist', e.target.open ? '1' : '') },
     el('summary', {}, 'Earlier graphics (' + hist.length + ')'),
@@ -1162,7 +1176,7 @@ function editorSide(p){
 
   // review
   const decide = el('div', { class:'decide' },
-    el('button', { class:'btn ok', onclick: () => { setStatus(p, 'approved'); renderWorkspace(); render(); } }, icon('check'), p.status === 'approved' ? 'Approved' : 'Approve'),
+    el('button', { class:'btn ok', onclick: () => { const was = p.status; setStatus(p, 'approved'); if (was !== 'approved') autoGraphic(p); renderWorkspace(); render(); } }, icon('check'), p.status === 'approved' ? 'Approved' : 'Approve'),
     el('button', { class:'btn warn', onclick: () => askNote(p, 'revision') }, 'Needs revision'),
     el('button', { class:'btn no', onclick: () => askNote(p, 'rejected') }, 'Reject'));
   const back = p.status !== 'review' ? el('button', { class:'btn link', onclick: () => { setStatus(p, 'review'); renderWorkspace(); render(); } }, 'Move back to Needs review') : null;
@@ -1512,6 +1526,7 @@ function onStudioMessage(e){
   if (e.origin !== location.origin || !e.data || e.data.from !== 'studio') return;
   const msg = e.data;
   if (BATCH.frame && e.source === BATCH.frame.contentWindow) return onBatchMessage(msg);
+  if (GEN.frame && e.source === GEN.frame.contentWindow) return onGenMessage(msg);
   if (!WS.frame || e.source !== WS.frame.contentWindow) return;
   const p = ST.open && findPost(ST.open.id); if (!p) return;
   if (msg.type === 'ready') {
@@ -1542,6 +1557,52 @@ function onStudioMessage(e){
   }
   if (msg.type === 'error') { WS.busy = ''; if (msg.request === 'generate') { p.graphicError = msg.error; touch(p); } if (msg.request === 'autosave') WS.note = 'Couldn\u2019t save automatically: ' + msg.error; toast(msg.error); if (WS.onFlushed) WS.onFlushed(); }
   updateGraphicBar(p);
+}
+
+// Approving a post builds its graphic in a hidden studio, one post at a time, and it shows up in
+// the preview when it's saved. Never for a post that already has a graphic or an uploaded design,
+// and a result that arrives after someone uploaded or removed a graphic is dropped.
+const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, busy: id => GEN.cur === id || GEN.queue.includes(id) };
+function autoGraphic(p, asked){
+  const c = client();
+  if (!c.autoGraphics || !(ST.ping && ST.ping.ai) || p.status !== 'approved' || anyGraphic(p) || GEN.busy(p.id)) { if (asked && anyGraphic(p)) toast('This post already has a graphic'); return; }
+  GEN.queue.push(p.id); genNext();
+  if (ST.open && ST.open.id === p.id) renderWorkspace();
+}
+function genNext(){
+  if (GEN.cur || !GEN.queue.length) return;
+  GEN.cur = GEN.queue.shift();
+  const p = findPost(GEN.cur);
+  if (!p || p.status !== 'approved' || anyGraphic(p)) { GEN.cur = null; return genNext(); }
+  GEN.startedAt = new Date().toISOString(); GEN.post = clone(p); GEN.mine = false;
+  if (GEN.frame) GEN.frame.remove();
+  GEN.frame = el('iframe', { class:'batchframe', src: '/' + ST.slug + '/?embed=1', title:'Graphic builder', 'aria-hidden':'true' });
+  document.body.append(GEN.frame);
+  clearTimeout(GEN.t); GEN.t = setTimeout(() => genDone('The graphic builder didn\u2019t answer. Try Create graphic again.'), 180000);
+}
+function genDone(err){
+  const id = GEN.cur; clearTimeout(GEN.t);
+  if (err && id) { const p = findPost(id); if (p) { p.graphicError = err; touch(p); } toast(err); }
+  GEN.cur = null; GEN.mine = false; const f = GEN.frame; GEN.frame = null; setTimeout(() => f && f.remove(), 500);
+  if (ST.open && ST.open.id === id && WS.mode === 'content') renderWorkspace();
+  render(); genNext();
+}
+function onGenMessage(msg){
+  if (msg.type === 'ready') {
+    if (!msg.canGenerate) return genDone('This studio can\u2019t build graphics on its own.');
+    GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+  }
+  if (msg.type === 'saved') {
+    const p = findPost(msg.postId);
+    // someone uploaded, restored or removed a graphic while this was building: theirs stands
+    if (!p || activeUpload(p) || ((p.graphicSetAt || '') > GEN.startedAt && !GEN.mine)) return;
+    GEN.mine = true; attachSaved(msg);
+    if (ST.open && ST.open.id === p.id && WS.mode === 'content') renderWorkspace();
+    render();
+  }
+  if (msg.type === 'failed') genDone('Couldn\u2019t build the graphic: ' + msg.error);
+  if (msg.type === 'error') genDone(msg.error);
+  if (msg.type === 'batchDone') genDone();
 }
 
 // Batch: every approved post in the month that needs a graphic, built and saved one after another
