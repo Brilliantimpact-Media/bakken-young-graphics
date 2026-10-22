@@ -23,7 +23,10 @@ cpSync(join(app, 'static'), out, { recursive: true });
 // The welcome page with the client cards stays the front door; the calendar lives at /calendar/
 // and each card opens that client's calendar there.
 mkdirSync(join(out, 'calendar'), { recursive: true });
-cpSync(join(out, 'index.html'), join(out, 'calendar', 'index.html'));
+// the studio opened inside the calendar carries this build's stamp, so a browser never keeps
+// using an older copy of it after an update
+const stamp = Date.now().toString(36);
+writeFileSync(join(out, 'calendar', 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').split("/?embed=1'").join("/?embed=1&v=" + stamp + "'"));
 let welcome = readFileSync(join(root, 'index.html'), 'utf8');
 const swap = (from, to) => { if (!welcome.includes(from)) throw new Error('welcome page changed: ' + from); welcome = welcome.split(from).join(to); };
 swap("a.href = c.slug + '/';", "a.href = 'calendar/?client=' + c.slug;");

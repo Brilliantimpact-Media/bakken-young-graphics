@@ -342,6 +342,9 @@ details.sec.small .in{padding:12px 14px}
 .slidepick .sp input{position:absolute;top:12px;left:12px;width:18px;height:18px;accent-color:var(--no)}
 .slidepick img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;display:block}
 .slidepick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aibar{border-color:var(--accent);background:linear-gradient(0deg,var(--accent-soft),var(--accent-soft)) padding-box}
+.aiask{display:flex;gap:8px;flex-wrap:wrap}
+.aiask input{flex:1 1 260px}
 .danger-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:6px 2px}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
@@ -1262,7 +1265,17 @@ function editorSide(p){
   const regenHow = el('input', { type:'text', placeholder:'Optional: what to change (e.g. warmer, mention the open house)', 'data-k':'_regen' });
   const regen = el('button', { class:'btn sm', disabled: !(ST.ping && ST.ping.ai), onclick: () => regenerate(p, regenHow.value.trim(), regen) }, icon('redo'), 'Rewrite this post');
 
+  // an empty post (made with +) can be written by AI for its own day
+  const empty = !(p.title || '').trim() && !(p.post || '').trim();
+  const aiOn = !!(ST.ping && ST.ping.ai);
+  const about = el('input', { type:'text', placeholder:'Optional: what it should be about (e.g. invite families to the Business Fair)', 'data-k':'_about' });
+  const write = el('button', { class:'btn primary', disabled: !aiOn, onclick: () => writePost(p.id, about.value.trim(), write) }, icon('sparkle'), 'Write this post with AI');
+  const aiBar = empty ? el('div', { class:'card aibar' },
+    el('div', { class:'card-h' }, el('h3', {}, 'Start with AI'), el('span', { class:'hint' }, longDay(p.iso))),
+    el('p', { class:'hint' }, aiOn ? 'Claude writes the topic, caption, category and image idea for this day, using the voice guide, past posts and the school calendar. You can change anything after.' : 'AI writing isn\u2019t set up on this server.'),
+    el('div', { class:'aiask' }, about, write)) : null;
   return el('div', { class:'ce-ed' }, el('div', { class:'inner' },
+    aiBar,
     el('div', { class:'card main' },
       el('div', { class:'field topic' }, el('label', { class:'lbl-lg' }, 'Topic'), text('title', 'What this post is about, in a few words'),
         el('p', { class:'hint' }, 'For planning. It isn’t posted.')),
@@ -1294,6 +1307,35 @@ function editorSide(p){
       el('p', { class:'hint' }, 'Writes a new version of this post only. The current wording is kept under Earlier wording.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
     el('div', { class:'danger-row' }, el('span', {}, 'Removes only this post. Other posts and months aren’t touched.'),
       el('button', { class:'btn sm no', onclick: () => deletePost(p) }, icon('trash'), 'Delete post'))));
+}
+
+// One post written by AI for the day it sits on, with the same guide, examples and events as
+// the month. Whatever the post had is kept under Earlier wording.
+async function writePost(id, about, btn){
+  let p = findPost(id); if (!p) return;
+  const c = client(), a = account(), m = findMonth(p), d = dateOf(p.iso);
+  btn.disabled = true; btn.lastChild.textContent = 'Writing\u2026';
+  try {
+    const examples = await pastExamples(m.key);
+    const j = await api('ai.draft', { client: c.name, clientFull: c.full || c.name, month: MONTHS[d.getMonth()] + ' ' + d.getFullYear(), monthKey: m.key,
+      buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms, strategy: a.strategy, examples,
+      notes: about ? 'For this post: ' + about : '',
+      dates: [{ iso: p.iso, day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase() }],
+      already: m.data.posts.filter(x => x.id !== id).map(x => ({ iso: x.iso, bucket: x.bucket, format: x.format, title: x.title, hook: x.hook, post: x.post })) });
+    const x = (j.posts || []).find(q => q.iso === p.iso) || (j.posts || [])[0];
+    if (!x) throw new Error('Nothing came back. Try again.');
+    p = findPost(id); if (!p) return;
+    if ((p.title || p.post || p.description || '').trim()) p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+    Object.assign(p, { title: x.title || '', description: x.description || '', bucket: x.bucket || p.bucket, format: a.formats.includes(x.format) ? x.format : p.format,
+      platforms: x.platforms && x.platforms.length ? x.platforms : p.platforms, event: x.event || '', hook: x.hook || '', post: x.post || '',
+      slides: x.format === 'carousel' && a.formats.includes('carousel') ? (x.slides || []).map(sl => Object.assign({ id: 'sl' + Math.random().toString(36).slice(2, 9) }, sl)) : [],
+      notes: x.notes || '', photoIdea: x.photoIdea || '', status: 'review', approved: false });
+    p.textAt = new Date().toISOString();
+    p.feedback.push({ note: 'Written with AI' + (about ? ': ' + about : ''), name: reviewer(), at: p.textAt, decision:'review' });
+    touch(p);
+    if (ST.open && ST.open.id === id) renderWorkspace(true);
+    render(); toast('Post written. Edit anything you like, then approve it.');
+  } catch (err) { toast('Couldn\u2019t write the post: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Write this post with AI'; }
 }
 
 // ---------- graphics: upload, remove, earlier versions ----------
