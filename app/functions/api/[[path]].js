@@ -4,7 +4,7 @@
 // which signs people in and adds their email to the request. The client review endpoints are
 // open, but only to someone holding that month's unguessable review token.
 //
-//   POST /api                    { action, … }   the studio's calendar, graphics, AI and review links
+//   POST /api                    { action, … }   the studio's calendar, graphics (saved, uploaded, kept), AI and review links
 //   GET  /api/file/<key>                          a stored file (graphics, the messaging guide)
 //   GET  /api/review?t=…                          the month a review link shows
 //   GET  /api/review/file?t=…&k=…                 a graphic on that month
@@ -65,6 +65,35 @@ const ACTIONS = {
     await env.FILES.put(key, b64ToBytes(b.png), { httpMetadata: { contentType: 'image/png' } });
     return { ok: true, id: key, url: '/api/file/' + encodeURIComponent(key) };
   },
+  // A finished graphic made elsewhere (Canva, Photoshop, Figma), stored exactly as uploaded. Every
+  // upload gets its own file, so the one it replaces stays in the post's earlier graphics.
+  'graphic.upload': async (env, b) => {
+    const ext = UPLOAD_TYPES[b.mime];
+    if (!ext) return { ok: false, error: 'Upload a PNG, JPEG or WebP image' };
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    if (!/^[A-Z][a-z]+ \d{4}$/.test(b.month || '') || !/^[\w-]{1,40}$/.test(b.postId || '') || (b.slideId && !/^[\w-]{1,40}$/.test(b.slideId))) return { ok: false, error: 'bad request' };
+    const bytes = b64ToBytes(String(b.data || ''));
+    if (!bytes.length) return { ok: false, error: 'That file is empty' };
+    if (bytes.length > UPLOAD_MAX) return { ok: false, error: 'That file is larger than 15 MB' };
+    if (!looksLike(bytes, ext)) return { ok: false, error: 'That file isn\u2019t a ' + ext.toUpperCase() + ' image' };
+    const name = (b.prefix ? String(b.prefix).replace(/[^\w-]/g, '') + '_' : '') + b.postId + (b.slideId ? '_slide-' + b.slideId : '') + '_upload-' + Date.now().toString(36) + '.' + ext;
+    const key = ['graphics', b.client, b.month, 'uploads', name].join('/');
+    await env.FILES.put(key, bytes, { httpMetadata: { contentType: b.mime } });
+    return { ok: true, id: key, url: '/api/file/' + encodeURIComponent(key) };
+  },
+  // A copy of a saved graphic under its own name, for a post's earlier graphics. The studio
+  // re-saves the same file as it autosaves, so a version kept for later needs a file of its own.
+  'graphic.keep': async (env, b) => {
+    const id = String(b.id || '');
+    if (!(b.client in CLIENT_SLUGS) || !id.startsWith('graphics/' + b.client + '/') || id.includes('..')) return { ok: false, error: 'bad request' };
+    const obj = await env.FILES.get(id);
+    if (!obj) return { ok: false, error: 'That graphic isn\u2019t in storage any more' };
+    const slash = id.lastIndexOf('/'), dot = id.lastIndexOf('.');
+    const base = id.slice(slash + 1, dot > slash ? dot : undefined), ext = dot > slash ? id.slice(dot) : '';
+    const key = id.slice(0, slash) + '/history/' + base + '-' + Date.now().toString(36) + ext;
+    await env.FILES.put(key, obj.body, { httpMetadata: { contentType: obj.httpMetadata?.contentType || 'image/png' } });
+    return { ok: true, id: key, url: '/api/file/' + encodeURIComponent(key) };
+  },
   status: async (env, b) => {
     const prefix = ['graphics', b.client, b.month].join('/') + '/';
     const list = await env.FILES.list({ prefix });
@@ -106,7 +135,7 @@ const ACTIONS = {
     const others = (await env.DB.prepare('SELECT data FROM months WHERE client = ? AND month != ?').bind(b.client, b.month).all()).results;
     const keep = new Set();
     others.forEach(o => (JSON.parse(o.data).posts || []).forEach(p => {
-      [p.graphic, p.graphicOriginal].concat((p.slideGraphics || []).map(g => g && g.graphic)).forEach(g => { if (g && g.id) keep.add(g.id); });
+      graphicsOf(p).forEach(id => keep.add(id));
     }));
     let files = 0;
     const prefix = ['graphics', b.client, label].join('/') + '/';
@@ -354,6 +383,23 @@ async function fileGet(env, key) {
   const obj = await env.FILES.get(decodeURIComponent(key));
   if (!obj) return new Response('Not found', { status: 404 });
   return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType || 'application/octet-stream', 'cache-control': 'private, max-age=3600' } });
+}
+// Every file a post points at: its graphic, its slides, the client's original, and earlier graphics.
+function graphicsOf(p) {
+  const out = [], add = g => { if (g && g.id) out.push(g.id); };
+  add(p.graphic); add(p.graphicOriginal);
+  (p.slideGraphics || []).forEach(g => add(g && g.graphic));
+  (p.graphicHistory || []).forEach(h => { add(h.graphic); (h.slideGraphics || []).forEach(g => add(g && g.graphic)); });
+  return out;
+}
+const UPLOAD_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const UPLOAD_MAX = 15 * 1024 * 1024;
+// The file's first bytes match the type it claims to be
+function looksLike(b, ext) {
+  if (ext === 'png') return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (ext === 'jpg') return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (ext === 'webp') return b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+  return false;
 }
 function b64ToBytes(b64) {
   const bin = atob(b64), out = new Uint8Array(bin.length);
