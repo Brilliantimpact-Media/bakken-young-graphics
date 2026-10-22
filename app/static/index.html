@@ -884,7 +884,8 @@ function openGenerate(){
   const keepDrafts = el('input', { type:'checkbox' });
   const evs = eventsIn(key);
   const kept = m.data.posts;
-  const replaceable = kept.filter(p => p.source !== 'manual' && p.status === 'review' && !anyGraphic(p) && !(p.feedback || []).length
+  // a draft someone has edited (words or graphic) is never replaced, reviewed or not
+  const replaceable = kept.filter(p => p.source !== 'manual' && p.status === 'review' && !anyGraphic(p) && !p.textAt && !p.graphicSetAt && !(p.graphicHistory || []).length && !(p.feedback || []).length
     && !p.client && !(p.clientComments || []).length && !(p.previous || []).length);
   const msg = el('p', { class:'hint' });
   const go = el('button', { class:'btn primary' }, icon('sparkle'), 'Generate content');
