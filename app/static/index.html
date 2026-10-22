@@ -1145,7 +1145,7 @@ function graphicTools(p){
     el('div', { class:'row2' },
       canAI && has ? el('button', { class:'btn sm', disabled: busy || p.status !== 'approved', title: p.status === 'approved' ? '' : 'AI graphics unlock once the content is approved',
         onclick: () => setMode('graphic', 'generate') }, icon('sparkle'), 'Regenerate with AI') : null,
-      has ? el('button', { class:'btn sm', disabled: busy, onclick: () => removeGraphic(p) }, icon('trash'), 'Remove graphic') : null,
+      has ? el('button', { class:'btn sm no', disabled: busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: () => removeGraphic(p) }, icon('trash'), 'Delete graphic') : null,
       has ? el('button', { class:'btn sm', disabled: busy, onclick: () => downloadPost(p) }, icon('down'), 'Download') : null),
     el('p', { class:'hint' }, carousel ? 'For a carousel, select one image per slide (PNG, JPEG or WebP). They fill the slides in file-name order.'
       : 'PNG, JPEG or WebP, 1080 × 1350 px (4:5). Uploads are kept exactly as they are, never cropped.'),
@@ -1333,16 +1333,16 @@ async function uploadGraphics(id, files){
   }
 }
 async function removeGraphic(p){
-  if (!confirm('Remove this post’s graphic? The caption, date and approval stay as they are. The graphic can be brought back under Earlier graphics.')) return;
+  if (!confirm('Delete this graphic?\n\nOnly the graphic is removed. The post stays, with its caption, topic, date, category and approval. You can bring the graphic back under Earlier graphics.')) return;
   const id = p.id;
   WS.gbusy = 'Removing…'; renderWorkspace();
   try {
-    p = await snapshotGraphic(p, 'Removed');
+    p = await snapshotGraphic(p, 'Deleted');
     p.graphic = null; p.design = null; p.slideGraphics = [];
     delete p.graphicError; p.graphicSetAt = new Date().toISOString();
     touch(p);
-    toast('Graphic removed. The content is still ' + STATUS[p.status].label.toLowerCase() + '.');
-  } catch (err) { toast('Couldn’t remove the graphic: ' + err.message); }
+    toast('Graphic deleted. The post and its caption are still here, and it\u2019s still ' + STATUS[p.status].label.toLowerCase() + '.');
+  } catch (err) { toast('Couldn\u2019t delete the graphic: ' + err.message); }
   finally { WS.gbusy = ''; if (ST.open && ST.open.id === id) renderWorkspace(); render(); }
 }
 async function restoreGraphic(p, h){
@@ -1487,7 +1487,7 @@ function updateGraphicBar(p){
   bar.replaceChildren(...[
     !client().autoGraphics ? null : el('button', { class:'btn gfx sm', disabled: !can || !!WS.busy, onclick: () => generateGraphic() },
       icon('sparkle'), p.graphicError ? 'Retry' : has ? (p.format === 'carousel' ? 'Regenerate carousel' : 'Regenerate options') : (p.format === 'carousel' ? 'Generate carousel' : 'Generate graphic')),
-    has ? el('button', { class:'btn sm', disabled: !!WS.busy, title:'Remove the graphic; it stays under Earlier graphics', onclick: async () => { await flushStudio(); await setMode('content'); removeGraphic(findPost(p.id)); } }, icon('trash'), 'Remove') : null,
+    has ? el('button', { class:'btn sm no', disabled: !!WS.busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: async () => { await flushStudio(); await setMode('content'); removeGraphic(findPost(p.id)); } }, icon('trash'), 'Delete graphic') : null,
     el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Changes save on their own; this saves right away', onclick: () => studioDo('save') }, icon('check'), 'Save now'),
     has ? el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Put the saved graphic back on the canvas', onclick: () => studioDo('open') }, 'Reset to saved') : null,
     el('span', { class:'grow' }, status)].filter(Boolean));
