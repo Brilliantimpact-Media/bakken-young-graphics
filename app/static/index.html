@@ -309,6 +309,18 @@ details.sec[open]>summary{border-bottom:1px solid var(--line);border-radius:14px
 details.sec .in{padding:14px 18px 16px;display:flex;flex-direction:column;gap:12px}
 details.sec.small>summary{padding:10px 14px;font-size:13px}
 details.sec.small .in{padding:12px 14px}
+.pickcal{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.pc-dow,.pc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pc-dow span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center}
+.pc-day{border:1px solid var(--line);background:var(--surface);border-radius:9px;min-height:54px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-width:0;color:var(--ink)}
+.pc-day b{font-variant-numeric:tabular-nums}
+.pc-day small{font-size:10px;line-height:1.2;color:var(--warn);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pc-day.on{background:var(--accent-soft);border-color:var(--accent)}
+.pc-day.on b{color:var(--accent)}
+.pc-day.extra{box-shadow:inset 0 0 0 2px var(--accent)}
+.pc-day.has{opacity:.5;cursor:default}
+.pc-day.has small{color:var(--muted)}
+.pc-day:not(.has):hover{border-color:var(--accent)}
 .danger-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:6px 2px}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
@@ -831,6 +843,38 @@ function openGenerate(){
   const a = account(), key = curKey(), label = MONTHS[ST.m] + ' ' + ST.y;
   const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => el('label', {}, el('input', { type:'checkbox', value:d, checked: a.postDays.includes(d) }), d));
   const notes = el('textarea', { rows:3, placeholder:'Anything to emphasize or avoid this month (optional)' });
+  // specific days: extra dates (a holiday, an event) added to the usual ones, or usual ones skipped
+  const extra = new Set(), skip = new Set();
+  const weekdays = () => days.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value);
+  const takenNow = () => new Set(m.data.posts.filter(p => !(keepDrafts.checked && replaceable.includes(p))).map(p => p.iso));
+  const chosenDates = () => {
+    const wd = weekdays(), taken = takenNow(), out = [];
+    for (let d = new Date(ST.y, ST.m, 1); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) {
+      const iso = isoOf(d), usual = wd.includes(DAYS[d.getDay()]);
+      if (!taken.has(iso) && ((usual && !skip.has(iso)) || extra.has(iso))) out.push(iso);
+    }
+    return out;
+  };
+  const pickCal = el('div', { class:'pickcal', hidden: true });
+  const summary = el('p', { class:'hint' });
+  const drawPick = () => {
+    const wd = weekdays(), taken = takenNow(), on = new Set(chosenDates());
+    const first = new Date(ST.y, ST.m, 1), lead = (first.getDay() + 6) % 7, cells = [];
+    for (let i = 0; i < lead; i++) cells.push(el('span', { class:'pc-blank' }));
+    for (let d = new Date(first); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) {
+      const iso = isoOf(d), usual = wd.includes(DAYS[d.getDay()]), evs = eventsOn(iso), has = taken.has(iso);
+      cells.push(el('button', { type:'button', class:'pc-day' + (on.has(iso) ? ' on' : '') + (extra.has(iso) ? ' extra' : '') + (has ? ' has' : ''), disabled: has,
+        'aria-pressed': String(on.has(iso)), title: has ? 'Already has a post' : (evs.map(e => e.title).join(', ') || (usual ? 'A usual posting day' : 'Add this day')),
+        onclick: () => { if (usual) { skip.has(iso) ? skip.delete(iso) : skip.add(iso); } else { extra.has(iso) ? extra.delete(iso) : extra.add(iso); } drawPick(); } },
+        el('b', {}, String(d.getDate())), evs.length ? el('small', {}, evs[0].title) : has ? el('small', {}, 'Has a post') : null));
+    }
+    pickCal.replaceChildren(el('div', { class:'pc-dow' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => el('span', {}, x))), el('div', { class:'pc-grid' }, ...cells),
+      el('p', { class:'hint' }, 'Tap a day to add it, or tap a usual day to skip it. Days with an event show its name.'));
+    const ex = [...extra].filter(iso => on.has(iso)).sort(), sk = [...skip].filter(iso => wd.includes(DAYS[dateOf(iso).getDay()]) && !taken.has(iso));
+    summary.textContent = on.size + ' day' + (on.size === 1 ? '' : 's') + ' to write' + (ex.length ? ', including ' + ex.map(shortDay).join(', ') : '') + (sk.length ? '. Skipping ' + sk.sort().map(shortDay).join(', ') : '') + '.';
+  };
+  const pickBtn = el('button', { type:'button', class:'btn sm', onclick: () => { pickCal.hidden = !pickCal.hidden; pickBtn.lastChild.textContent = pickCal.hidden ? 'Choose specific days' : 'Hide the calendar'; drawPick(); } }, icon('cal'), 'Choose specific days');
+  days.forEach(l => l.querySelector('input').addEventListener('change', drawPick));
   const keepDrafts = el('input', { type:'checkbox' });
   const evs = eventsIn(key);
   const kept = m.data.posts;
@@ -841,7 +885,8 @@ function openGenerate(){
   const prog = el('div', { class:'prog' });
   const dlg = dialog('Generate the ' + label + ' content calendar',
     'Claude writes the proposed posts: topics, descriptions, captions, categories and formats. No graphics are made in this step.', [
-      el('div', { class:'field' }, el('label', {}, 'Post on'), el('div', { class:'checks' }, ...days), el('p', { class:'hint' }, 'Defaults come from the account settings.')),
+      el('div', { class:'field' }, el('label', {}, 'Post on'), el('div', { class:'checks' }, ...days), el('p', { class:'hint' }, 'Defaults come from the account settings.'),
+        el('div', {}, pickBtn), pickCal, summary),
       el('div', { class:'two' },
         el('div', { class:'box' }, el('h4', {}, 'Categories'), el('ul', {}, ...(categories().length ? categories().map(k => el('li', {}, k.label)) : [el('li', {}, 'None set for this account')]))),
         el('div', { class:'box' }, el('h4', {}, 'Formats'), el('ul', {}, ...a.formats.map(f => el('li', {}, FORMAT_LABEL[f] || f))),
@@ -852,28 +897,29 @@ function openGenerate(){
       el('div', { class:'field' }, el('label', {}, 'Notes for this month'), notes),
       kept.length ? el('div', { class:'box' }, el('h4', {}, kept.length + ' post' + (kept.length === 1 ? '' : 's') + ' already on ' + label),
         el('p', { class:'hint' }, 'They stay as they are. New posts go on the posting days that are still open.'),
-        replaceable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;margin-top:6px' }, keepDrafts,
+        replaceable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;margin-top:6px', onchange: drawPick }, keepDrafts,
           'Replace the ' + replaceable.length + ' AI draft' + (replaceable.length === 1 ? '' : 's') + ' nobody has reviewed yet') : null) : null,
       prog, msg],
     [go], 'wide');
+  drawPick();
   go.onclick = async () => {
-    const pick = days.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value);
-    if (!pick.length) { msg.textContent = 'Pick at least one posting day.'; return; }
+    const pick = chosenDates();
+    if (!pick.length) { msg.textContent = 'Pick at least one day to write for.'; return; }
     go.disabled = true; dlg.busy = true;
     try {
       const n = await generateMonth(m, pick, notes.value.trim(), keepDrafts.checked ? replaceable : [], t => { prog.replaceChildren(el('div', { class:'r' }, el('b', {}, t))); });
-      dlg.close(); toast(n ? n + ' posts proposed for ' + label + '. Review them on the calendar.' : 'Every posting day already has a post.');
+      dlg.close(); toast(n ? n + ' post' + (n === 1 ? '' : 's') + ' proposed for ' + label + '. Review them on the calendar.' : 'Every posting day already has a post.');
     } catch (err) { msg.textContent = 'Couldn’t generate: ' + err.message; }
     finally { go.disabled = false; dlg.busy = false; }
   };
 }
-async function generateMonth(m, pickDays, notes, replace, progress){
+async function generateMonth(m, chosen, notes, replace, progress){
   const c = client(), a = account();
   // drafts being replaced stay until their date has its new post (a failed run loses nothing)
   const replacing = new Map(replace.map(p => [p.iso, p]));
   const taken = new Set(m.data.posts.filter(p => !replace.includes(p)).map(p => p.iso));
   const dates = [];
-  for (let d = new Date(ST.y, ST.m, 1); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) if (pickDays.includes(DAYS[d.getDay()]) && !taken.has(isoOf(d))) dates.push(new Date(d));
+  chosen.slice().sort().forEach(iso => { if (iso.slice(0, 7) === m.key && !taken.has(iso)) dates.push(dateOf(iso)); });
   if (!dates.length) { touch(null, m); render(); return 0; }
   progress('Reading recent posts for the voice…');
   const examples = await pastExamples(m.key);
