@@ -126,10 +126,19 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .day:hover .add,.add:focus-visible,.day.free .add{opacity:1}
 .day.free .add{border-color:var(--line-2)}
 .add:hover{color:var(--accent);border-color:var(--accent)}
-.ev{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:2px 7px;min-width:0}
+.ev{display:flex;align-items:center;gap:5px;font:700 11px/1.4 var(--body);color:var(--warn);background:var(--warn-soft);border:0;border-radius:6px;padding:2px 7px;min-width:0;width:100%;text-align:left;cursor:pointer}
+.ev:hover{filter:brightness(1.08);text-decoration:underline}
+.ev:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ev em{font-style:normal;text-transform:uppercase;letter-spacing:.05em;font-size:9.5px;opacity:.85;flex:none}
 .ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ev.closure{color:var(--muted);background:var(--pend-soft);font-weight:500}
 .ev svg{width:11px;height:11px}
+.tilewrap{position:relative;min-width:0}
+.tdel{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;opacity:0;transition:opacity .12s;z-index:2}
+.tdel .i{width:13px;height:13px}
+.tilewrap:hover .tdel,.tdel:focus-visible{opacity:1}
+.tdel:hover{color:var(--no);border-color:var(--no)}
+@media (hover:none){.tdel{opacity:.8}}
 .tile{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--surface);min-width:0;overflow:hidden;position:relative}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cat,var(--line-2))}
 .tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}
@@ -766,6 +775,10 @@ function renderNotice(m){
 
 function tile(p){
   const k = catOf(p.bucket), st = shown(p), cover = coverOf(p);
+  return el('div', { class:'tilewrap' }, tileBtn(p, k, st, cover),
+    el('button', { class:'tdel', title:'Delete this post', 'aria-label':'Delete post: ' + titleOf(p), onclick: e => { e.stopPropagation(); deletePost(p); } }, icon('trash')));
+}
+function tileBtn(p, k, st, cover){
   return el('button', { class:'tile', style: k ? '--cat:' + k.color : null, onclick: () => openPost(p.id),
       'aria-label': 'Topic: ' + titleOf(p) + ', ' + STATUS[st].label },
     cover ? el('img', { class:'thumb', src: cover, alt:'', loading:'lazy' }) : null,
@@ -793,7 +806,11 @@ function calView(list){
       el('div', { class:'top' },
         el('span', { class:'n' }, el('span', { class:'wd' }, d.toLocaleDateString('en-US', { weekday:'long', month:'long' }) + ' '), String(d.getDate())),
         out ? null : el('button', { class:'add', title:'Add a post on ' + shortDay(iso), 'aria-label':'Add a post on ' + longDay(iso), onclick: () => addPost(iso) }, icon('plus'))),
-      ...evs.map(e => el('div', { class:'ev' + (e.kind === 'closure' ? ' closure' : ''), title: e.title + (e.details ? ': ' + e.details : '') }, icon('star'), el('span', {}, e.title))),
+      ...evs.filter(e => !multiDay(e) || iso === e.date || iso === e.end || (d.getDate() === 1 && e.date < iso && e.end.slice(0, 7) > iso.slice(0, 7))).map(e => {
+        // one that started last month and ends after this one shows once, on the 1st
+        const tag = !multiDay(e) ? null : iso === e.date ? 'Starts' : iso === e.end ? 'Ends' : 'Ongoing';
+        return el('button', { type:'button', class:'ev' + (e.kind === 'closure' ? ' closure' : ''), title: (tag ? tag + ': ' : '') + e.title + ' (click for details)', onclick: () => showEvent(e) },
+          icon('star'), tag ? el('em', {}, tag) : null, el('span', {}, e.title)); }),
       ...posts.map(tile)));
   }
   return el('section', { class:'cal' },
@@ -823,6 +840,20 @@ function listView(list){
         p.format === 'carousel' && p.slides.length ? el('p', { class:'idea' }, el('b', {}, 'Slides: '), p.slides.map((sl, i) => (i + 1) + '. ' + (sl.title || 'Untitled')).join('  ')) : null)));
   });
   return el('section', { class:'list' }, ...out);
+}
+
+// ---------- events on the calendar ----------
+// An event that runs several days shows on its first day (Starts) and its last day (Ends) only.
+const multiDay = e => !!(e.end && e.end > e.date);
+function showEvent(e){
+  const range = multiDay(e) ? longDay(e.date) + ' to ' + longDay(e.end) + ' (' + (Math.round((dateOf(e.end) - dateOf(e.date)) / 864e5) + 1) + ' days)' : longDay(e.date);
+  const kinds = { event:'Event', holiday:'Holiday', closure:'No school or closure', deadline:'Deadline', other:'Other' };
+  const edit = el('button', { class:'btn' }, icon('cal'), 'Open the event calendar');
+  const dlg = dialog(e.title, range, [
+    el('div', { class:'box' }, el('h4', {}, kinds[e.kind] || 'Event'), e.details ? el('p', { class:'hint', style:'font-size:14px;color:var(--ink)' }, e.details) : el('p', { class:'hint' }, 'No details added.')),
+    el('p', { class:'hint' }, 'Posts are written around events like this when the month is generated.')],
+    [el('span', { class:'grow' }), edit]);
+  edit.onclick = () => { dlg.close(); openEvents(); };
 }
 
 // ---------- adding a post by hand ----------
@@ -1024,8 +1055,16 @@ function flushStudio(){
     WS.frame.contentWindow.postMessage({ from:'dashboard', type:'flush' }, location.origin);
   });
 }
-async function goToPost(id){ await flushStudio(); openPost(id); }
+async function goToPost(id){ const from = ST.open && ST.open.id; await flushStudio(); openPost(id); if (from) { dropIfEmpty(from); render(); } }
+// A post added with + and left completely empty isn't kept
+function dropIfEmpty(id){
+  const p = findPost(id);
+  if (!p || p.source !== 'manual' || (p.title || '').trim() || (p.post || '').trim() || (p.description || '').trim() || (p.hook || '').trim()
+    || (p.slides || []).some(sl => (sl.title || '').trim() || (sl.text || '').trim()) || anyGraphic(p) || (p.graphicHistory || []).length || (p.feedback || []).some(f => f.note)) return;
+  const m = findMonth(p); m.data.posts = m.data.posts.filter(x => x !== p); m.deleted.add(p.id); touch(null, m);
+}
 async function closeWorkspace(fromHash){
+  if (ST.open) dropIfEmpty(ST.open.id);
   await flushStudio();
   ST.open = null; WS.frame = null; WS.ready = false; WS.dirty = false; WS.mode = 'content'; WS.pending = null;
   $('#layer').replaceChildren(); document.body.style.overflow = '';
@@ -1071,6 +1110,7 @@ function wsHead(p){
     el('div', { class:'seg modes', role:'group', 'aria-label':'Editor' }, mode('content', 'Content Editor'), mode('graphic', 'Graphic Editor')),
     el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
     el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
+    el('button', { class:'btn icon', title:'Delete this post', 'aria-label':'Delete this post', onclick: () => deletePost(p) }, icon('trash')),
     el('button', { class:'btn icon', title:'Previous post', 'aria-label':'Previous post', disabled: at <= 0, onclick: () => goToPost(posts[at - 1].id) }, icon('left')),
     el('button', { class:'btn icon', title:'Next post', 'aria-label':'Next post', disabled: at >= posts.length - 1, onclick: () => goToPost(posts[at + 1].id) }, icon('right')));
 }
@@ -1405,7 +1445,9 @@ async function moveDate(p, v, input){
 }
 function deletePost(p){
   if (!confirm('Delete this post' + (p.title ? ' (“' + p.title + '”)' : '') + ' on ' + shortDay(p.iso) + '? Only this post is removed, with its graphic. Other posts on that day and the rest of the month stay.')) return;
-  const m = findMonth(p); m.data.posts = m.data.posts.filter(x => x !== p); m.deleted.add(p.id); touch(null, m); closeWorkspace();
+  const m = findMonth(p); m.data.posts = m.data.posts.filter(x => x !== p); m.deleted.add(p.id); touch(null, m);
+  if (ST.open && ST.open.id === p.id) closeWorkspace(); else render();
+  toast('Post deleted');
 }
 function versionOf(p, by){
   return { title: p.title || '', description: p.description || '', bucket: p.bucket || '', format: p.format, hook: p.hook || '', post: p.post || '',
