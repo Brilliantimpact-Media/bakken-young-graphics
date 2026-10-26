@@ -719,7 +719,8 @@ function layout(){
   const pos = S.textPos || 'tc';
   const onPhoto = S.bg.kind === 'photo';
   const handSize = 78*u;
-  const stickers = (S.els || []).filter(e => e.type === 'sticker');
+  // stickers and an added logo are placed by hand, so a new layout keeps them where they are
+  const stickers = (S.els || []).filter(e => e.type === 'sticker' || e.type === 'logo');
   // The frame pieces are elements, so a moved or resized one stays where it was put; only
   // the ones S.wave asks for and that aren't on the page yet get made.
   const frame = [];
@@ -963,7 +964,9 @@ function loadArt(){
     fetch('art/waves/index.json').then(r => r.json()).then(j => {
       WAVE = j;
       return Promise.all(Object.keys(j.styles).flatMap(st => Object.keys(j.styles[st].parts).map(part =>
-        one('art/waves/' + st + '-' + part + '.png').then(im => { IMG.waves[st + '-' + part] = im; }))));
+        one('art/waves/' + st + '-' + part + '.png').then(im => { IMG.waves[st + '-' + part] = im; })
+          // the bottom pieces also come without the logo: the website alone, or nothing
+          .then(() => part === 'bottom' ? Promise.all(['site', 'plain'].map(v => one('art/waves/' + st + '-bottom-' + v + '.png').then(im => { if (im) IMG.waves[st + '-bottom-' + v] = im; }))) : null))));
     }).catch(() => WAVE = null),
     fetch('art/notes/index.json').then(r => r.json()).then(list => {
       NOTE_CARDS = list;
@@ -1009,7 +1012,8 @@ function drawGround(ctx, w, h, style){
 // delete them like anything else.
 let FRAME = [];                     // the frame pieces for the layout pass in flight
 function wavePart(el){ return (el.style || 'a') + '-' + (el.part || 'bottom'); }
-function waveImg(el){ return IMG.waves[wavePart(el)] || null; }
+// el.bare: 'site' shows the footer with the website only, 'plain' with nothing on it
+function waveImg(el){ return (el.bare && IMG.waves[wavePart(el) + '-' + el.bare]) || IMG.waves[wavePart(el)] || null; }
 function waveMeta(el){
   const st = WAVE && WAVE.styles && WAVE.styles[el.style || 'a'];
   return (st && st.parts[el.part || 'bottom']) || null;
@@ -4618,6 +4622,10 @@ cv.addEventListener('pointercancel', endTouch, true);
       oninput: e => { step(); el.ls = e.target.value / 100; render(); } })));
     if (el.type === 'sticker') box.append(h('label', { class:'row', style:'cursor:pointer' }, h('input', { type:'checkbox', checked: !!el.flip, style:'flex:0 0 auto;accent-color:var(--accent)',
       onchange: e => { pushUndo(); el.flip = e.target.checked; render(); } }), h('span', {}, 'Flip it the other way')));
+    // the footer can drop its logo (and its website) so a logo placed by hand isn't doubled
+    if (el.type === 'wave' && el.part !== 'top' && footerVariants(el)) box.append(row('Footer shows', h('div', { class:'seg' },
+      ...[['', 'Logo + website'], ['site', 'Website only'], ['plain', 'Nothing']].map(([v, l]) => h('button', { 'aria-pressed': String((el.bare || '') === v),
+        onclick: () => { pushUndo(); el.bare = v || undefined; after(); } }, l)))));
     if (el.type !== 'wave') box.append(row('Opacity', h('input', { type:'range', min:10, max:100, value: Math.round((el.opacity == null ? 1 : el.opacity) * 100), 'aria-label':'Opacity',
       oninput: e => { step(); el.opacity = e.target.value / 100; render(); } })));
     box.append(h('div', { class:'ed-grid' },
@@ -4627,6 +4635,29 @@ cv.addEventListener('pointercancel', endTouch, true);
       btn('Center', 'Center it on the page', () => centre(el))));
     syncBar();
   };
+
+  // ---------- a logo you place yourself ----------
+  // The Logo button adds the client's logo as its own piece (or selects it if it's there). Its
+  // version and colour change in the side panel. A footer that carries the logo switches to the
+  // website-only version, so the logo never shows twice.
+  const footerVariants = el => typeof IMG !== 'undefined' && IMG.waves && !!IMG.waves[(el.style || 'a') + '-bottom-site'];
+  if (has('logoEl')) {
+    const addText = $('#addText');
+    const logoBtn = h('button', { class:'btn sm', id:'addLogo', title:'Add the logo, then drag it anywhere. Change its version in the side panel.' }, 'Logo');
+    if (addText) addText.after(logoBtn);
+    logoBtn.addEventListener('click', () => {
+      let el = S.els.find(e => e.type === 'logo');
+      if (!el) {
+        pushUndo();
+        const w = W() * 0.26;
+        el = logoEl({ id: 'logo-' + Date.now().toString(36), x: W() - w - W() * 0.05, y: H() * 0.04, w, variant: 'lockup' });
+        S.els.push(el);
+        const foot = S.els.find(e => e.type === 'wave' && e.part !== 'top' && !e.bare && footerVariants(e));
+        if (foot) { foot.bare = 'site'; toast('Logo added. The footer now shows just the website, so the logo isn\u2019t there twice.'); }
+      }
+      S.sel = el.id; renderInspector(); render(); try { persist(); } catch {}
+    });
+  }
 
   // ---------- drawing: a photo rotated inside its frame, and photo mode ----------
   var canRotatePhoto = has('drawFramedPhoto') && has('imageH') && has('drawCover') && has('coverFit');
@@ -4962,7 +4993,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610261331"></script>
+<script src="../clients.js?v=202610261743"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

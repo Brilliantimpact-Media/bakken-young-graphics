@@ -21,7 +21,8 @@ function layout(){
   const pos = S.textPos || 'tc';
   const onPhoto = S.bg.kind === 'photo';
   const handSize = 78*u;
-  const stickers = (S.els || []).filter(e => e.type === 'sticker');
+  // stickers and an added logo are placed by hand, so a new layout keeps them where they are
+  const stickers = (S.els || []).filter(e => e.type === 'sticker' || e.type === 'logo');
   // The frame pieces are elements, so a moved or resized one stays where it was put; only
   // the ones S.wave asks for and that aren't on the page yet get made.
   const frame = [];
