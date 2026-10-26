@@ -17,6 +17,9 @@ import Anthropic from '@anthropic-ai/sdk';
 const MODEL = 'claude-opus-5-5';
 export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Brilliant Impact': 'brilliant-impact' };
 const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': 'Bakken-Young Funeral & Cremation Services', 'McMillan': 'McMillan Precision Electric Motors', 'Brilliant Impact': 'Brilliant Impact' };
+// The clients whose months can be sent for review on a private link (clients.js marks the same
+// ones with review: true). Links for any other client don't open.
+export const REVIEW_CLIENTS = ['Spring Forth'];
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const now = () => new Date().toISOString();
 
@@ -325,6 +328,7 @@ const ACTIONS = {
 
   // ---------- client review links ----------
   'review.create': async (env, b, ctx) => {
+    if (!REVIEW_CLIENTS.includes(b.client)) return { ok: false, error: 'Client review isn\u2019t turned on for this client yet' };
     // one link per month: making it again returns the same link, so one already sent keeps working
     const had = await env.DB.prepare('SELECT token FROM reviews WHERE client = ? AND month = ? ORDER BY created_at LIMIT 1').bind(b.client, b.month).first();
     const token = had ? had.token : randomToken();
@@ -676,7 +680,8 @@ async function settingsGet(env, client, key) {
 // ---------- the client review page's endpoints ----------
 async function reviewByToken(env, t) {
   if (!t) return null;
-  return env.DB.prepare('SELECT * FROM reviews WHERE token = ?').bind(t).first();
+  const r = await env.DB.prepare('SELECT * FROM reviews WHERE token = ?').bind(t).first();
+  return r && REVIEW_CLIENTS.includes(r.client) ? r : null;
 }
 async function reviewGet(env, t) {
   const r = await reviewByToken(env, t);

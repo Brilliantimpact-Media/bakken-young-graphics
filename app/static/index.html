@@ -938,6 +938,8 @@ function render(){
   $('#approveAllBtn').lastChild.textContent = 'Approve all (' + waiting + ')';
   const ready = n.approved;
   $('#genGfx').hidden = !hasStudio(); $('#mStudio').hidden = !hasStudio();
+  // client review links are on only for clients marked review: true in clients.js
+  $('#mReview').hidden = !c.review;
   $('#genGfx').disabled = !ready;
   $('#genGfx').lastChild.textContent = 'Generate Graphics' + (ready ? ' (' + ready + ')' : '');
   $('#genGfx').title = ready ? ready + ' approved post' + (ready === 1 ? '' : 's') + ' without a graphic yet' : 'Graphics unlock once posts are approved';
@@ -1206,6 +1208,7 @@ function approveAll(){
   if (both) both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(true); };
 }
 async function reviewLink(){
+  if (!client().review) return;
   const m = cur(); if (!m || !m.data.posts.length) { toast('No posts this month to send yet'); return; }
   try {
     await saveAll();

@@ -45,7 +45,10 @@ window.BI_CLIENTS = [
       platforms: ['Facebook', 'Instagram'],
       // phase 2: an Apps Script web app that files the PNG in Drive and writes column M
       driveEndpoint: null
-    }
+    },
+    // client review links (Send for client review). Only Spring Forth for now; the API's
+    // REVIEW_CLIENTS list must match.
+    review: true
   },
   {
     slug: 'brilliant-impact',
