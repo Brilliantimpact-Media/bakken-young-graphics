@@ -360,14 +360,17 @@ function askName(opts){
       el('h2', { id:'nmTitle' }, NAME ? 'Change your name' : 'Who’s reviewing?'),
       el('p', {}, 'Your name goes with your approvals and comments, so the Brilliant Impact team knows who answered.')
     ],
-    el('label', { for:'nmName' }, 'Your name', input), err,
+    el('label', { for:'nmName' }, 'Your name', input),
+    welcome ? el('p', { class:'hint', style:'margin-top:-6px' }, 'So we know who to contact if we have any questions about your feedback.') : null, err,
     el('div', { class:'row' },
       el('button', { type:'submit', class:'start' }, welcome ? 'Start Reviewing' : NAME ? 'Save' : 'Continue'),
-      el('button', { type:'button', class:'skip', onclick:() => dlg.close() }, welcome ? 'Look around first' : 'Cancel')),
+      welcome ? null : el('button', { type:'button', class:'skip', onclick:() => dlg.close() }, 'Cancel')),
     welcome ? el('p', { class:'hint' }, 'You’ll only be asked once on this device. You can change your name at any time.') : null);
   input.setAttribute('aria-describedby', 'nmErr');
   input.addEventListener('input', () => { err.hidden = true; input.removeAttribute('aria-invalid'); });
   dlg.append(form);
+  // the welcome needs a name before the review starts, so Escape doesn't skip it
+  if (welcome) { dlg.addEventListener('keydown', e => { if (e.key === 'Escape') e.preventDefault(); }); dlg.addEventListener('cancel', e => e.preventDefault()); }
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal(); input.focus();

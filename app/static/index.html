@@ -238,6 +238,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .dlg-b{padding:16px 22px;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .dlg-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .dlg-f .grow{flex:1;font-size:13px;color:var(--muted)}
+.linkrow{display:flex;gap:8px;flex-wrap:wrap}
+.linkbox{flex:1 1 260px;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--surface-2);font:14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}
 .x{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field>label,.lbl{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
@@ -1208,9 +1210,23 @@ async function reviewLink(){
   try {
     await saveAll();
     const j = await api('review.create', { client: client().name, month: m.key });
-    try { await navigator.clipboard.writeText(j.url); } catch {}
-    window.open(j.url, '_blank', 'noopener');
-    toast('Review link copied. The client’s answers show on each post here.');
+    // the link in a window of its own, ready to copy into an email or text to the client
+    const c = client();
+    const link = el('input', { type:'text', class:'linkbox', value: j.url, readonly: true, 'aria-label':'Client review link', onfocus: e => { e.target.select(); e.target.scrollLeft = 0; } });
+    const copy = el('button', { class:'btn primary' }, icon('link'), 'Copy link');
+    copy.onclick = async () => {
+      link.select();
+      try { await navigator.clipboard.writeText(j.url); } catch { document.execCommand('copy'); }
+      copy.lastChild.textContent = 'Copied'; toast('Review link copied');
+      setTimeout(() => { copy.lastChild.textContent = 'Copy link'; }, 2500);
+    };
+    const done = el('button', { class:'btn' }, 'Done');
+    const dlg = dialog('Send for client review', (c.full || c.name) + ', ' + MONTHS[ST.m] + ' ' + ST.y, [
+      el('div', { class:'linkrow' }, link, copy),
+      el('p', { class:'hint' }, 'Paste this into an email or text to the client. It opens their ' + MONTHS[ST.m] + ' posts with no login, and asks for their name first so you know who to contact about their feedback. Their answers show on each post here.')],
+      [el('a', { class:'btn ghost', href: j.url, target:'_blank', rel:'noopener', style:'margin-right:auto;text-decoration:none' }, icon('open'), 'Preview as the client'), done]);
+    done.onclick = () => dlg.close();
+    link.focus();
   } catch (err) { toast('Couldn’t make the link: ' + err.message); }
 }
 function printReport(){
