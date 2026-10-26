@@ -51,7 +51,9 @@ def build_springforth():
     html = ship_logos('springforth', src.read_text(), [
         ('__MARK_B64__', A/'mark-color.png'), ('__MARKW_B64__', A/'mark-white.png'),
         ('__LOCKUP_B64__', A/'lockup-color.png'), ('__LOCKUPW_B64__', A/'lockup-white.png'),
-        ('__WORD_B64__', A/'wordmark-h.png'), ('__WORDW_B64__', A/'wordmark-h-white.png')])
+        ('__WORD_B64__', A/'wordmark-h.png'), ('__WORDW_B64__', A/'wordmark-h-white.png'),
+        # the footer's own logo, shield and website together, cut from the footer artwork
+        ('__FOOT_B64__', A/'footer-lockup-color.png'), ('__FOOTW_B64__', A/'footer-lockup-white.png')])
     html = head_extras(inject.apply(html, 'springforth'), 'Spring Forth Academy social graphics studio', 'logo.png')
     (ROOT/'springforth/index.html').write_text(html); print('springforth   ok')
 

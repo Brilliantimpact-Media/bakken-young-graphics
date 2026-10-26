@@ -22,6 +22,8 @@
 .photobar .seg button{padding:5px 10px}
 .photobar .mode-photo{color:#b37f00;font-weight:700}
 .photobar .sp{flex:1}
+#inspector .seg{flex-wrap:wrap;height:auto}
+#inspector .seg button{flex:1 0 auto}
 .ed-sub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}`;
   document.head.append(css);
 
@@ -133,6 +135,13 @@
     box.querySelectorAll('button').forEach(b => { if (b.textContent === 'Bring to front') b.remove(); });
     if (el.type === 'image') { const hint = box.querySelector('p.hint'); if (hint) hint.textContent = 'Drag to move, corners to resize, the round handle to rotate. Double-click to edit the photo inside.'; }
     const row = (label, ...c) => h('div', { class:'row' }, h('label', {}, label), ...c);
+    // the footer's shield-and-website logo as one more version of the logo
+    if (el.type === 'logo' && typeof LOGO_SRCS !== 'undefined' && LOGO_SRCS.footer) {
+      const r = [...box.querySelectorAll('.row')].find(x => (x.querySelector(':scope > label') || {}).textContent === 'Logo');
+      const seg = r && r.querySelector('.seg');
+      if (seg) seg.append(h('button', { 'aria-pressed': String((el.variant || '').replace('-white', '') === 'footer'),
+        onclick: () => { pushUndo(); el.variant = 'footer' + (String(el.variant || '').includes('white') ? '-white' : ''); after(); } }, 'Shield + website'));
+    }
     if (el.type === 'image') box.append(h('div', { class:'ed-grid' },
       btn('New tape', 'Re-place the tape on the frame', () => { pushUndo(); el.seed = Math.floor(Math.random() * 100000) + 1; after(); }),
       btn('Replace photo', 'Pick another photo from the library', () => { const t = document.querySelector('[data-tab="media"]'); if (t) t.click(); toast('Click a photo in the library to swap it in'); })));
@@ -140,6 +149,10 @@
       oninput: e => { step(); el.ls = e.target.value / 100; render(); } })));
     if (el.type === 'sticker') box.append(h('label', { class:'row', style:'cursor:pointer' }, h('input', { type:'checkbox', checked: !!el.flip, style:'flex:0 0 auto;accent-color:var(--accent)',
       onchange: e => { pushUndo(); el.flip = e.target.checked; render(); } }), h('span', {}, 'Flip it the other way')));
+    // the footer can drop its logo (shield and website together) when the logo is its own piece
+    if (el.type === 'wave' && el.part !== 'top' && footerVariants(el)) box.append(row('Footer shows', h('div', { class:'seg' },
+      ...[['', 'With its logo'], ['plain', 'No logo']].map(([v, l]) => h('button', { 'aria-pressed': String((el.bare || '') === v),
+        onclick: () => { pushUndo(); el.bare = v || undefined; after(); } }, l)))));
     if (el.type !== 'wave') box.append(row('Opacity', h('input', { type:'range', min:10, max:100, value: Math.round((el.opacity == null ? 1 : el.opacity) * 100), 'aria-label':'Opacity',
       oninput: e => { step(); el.opacity = e.target.value / 100; render(); } })));
     box.append(h('div', { class:'ed-grid' },
@@ -149,6 +162,28 @@
       btn('Center', 'Center it on the page', () => centre(el))));
     syncBar();
   };
+
+  // ---------- a logo you place yourself ----------
+  // The Logo button adds the client's logo as its own piece (or selects it if it's there). Its
+  // version and colour change in the side panel. A footer that carries the logo switches to the
+  // website-only version, so the logo never shows twice.
+  const footerVariants = el => typeof IMG !== 'undefined' && IMG.waves && !!IMG.waves[(el.style || 'a') + '-bottom-plain'];
+  if (has('logoEl')) {
+    const addText = $('#addText');
+    const logoBtn = h('button', { class:'btn sm', id:'addLogo', title:'Add the logo, then drag it anywhere. Change its version in the side panel.' }, 'Logo');
+    if (addText) addText.after(logoBtn);
+    logoBtn.addEventListener('click', () => {
+      let el = S.els.find(e => e.type === 'logo');
+      if (!el) {
+        pushUndo();
+        // the footer's own logo comes off as a piece where it is; otherwise the stacked logo, top right
+        el = typeof separateLogo === 'function' ? separateLogo() : null;
+        if (el) toast('The footer\u2019s logo is now its own piece. Drag it, resize it, or switch its version on the right.');
+        else { const w = W() * 0.26; el = logoEl({ id: 'logo-' + Date.now().toString(36), x: W() - w - W() * 0.05, y: H() * 0.04, w, variant: 'lockup' }); S.els.push(el); }
+      }
+      S.sel = el.id; renderInspector(); render(); try { persist(); } catch {}
+    });
+  }
 
   // ---------- drawing: a photo rotated inside its frame, and photo mode ----------
   var canRotatePhoto = has('drawFramedPhoto') && has('imageH') && has('drawCover') && has('coverFit');
