@@ -46,5 +46,16 @@ window.BI_CLIENTS = [
       // phase 2: an Apps Script web app that files the PNG in Drive and writes column M
       driveEndpoint: null
     }
+  },
+  {
+    slug: 'brilliant-impact',
+    name: 'Brilliant Impact',
+    full: 'Brilliant Impact',
+    tagline: 'Captions',
+    accent: '#1ea4e2',
+    accent2: '#a44fd6',
+    logo: 'brilliant-impact/logo.png',
+    // captions only: the content calendar and AI writing, with no graphic studio
+    graphics: false
   }
 ];

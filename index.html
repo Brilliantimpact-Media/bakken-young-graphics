@@ -110,13 +110,14 @@ h1 .mark::before{content:"";position:absolute;left:-.04em;right:-.04em;top:.28em
   <p class="foot">Need a new client set up? Send Alexia the logo, brand colors and a link to their past posts.</p>
 </main>
 
-<script src="clients.js?v=202610201703"></script>
+<script src="clients.js?v=202610261331"></script>
 <script>
 (() => {
   const grid = document.getElementById('grid');
   const list = window.BI_CLIENTS || [];
   let last = null; try { last = localStorage.getItem('bi-last-client'); } catch {}
-  for (const c of list) {
+  // captions-only clients have no studio here; they show in the app, which opens calendars
+  for (const c of list.filter(c => c.graphics !== false)) {
     const a = document.createElement('a');
     a.className = 'card'; a.href = c.slug + '/';
     a.addEventListener('click', () => { try { localStorage.setItem('bi-last-client', c.slug); } catch {} });

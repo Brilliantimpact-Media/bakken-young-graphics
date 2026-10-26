@@ -15,8 +15,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 const MODEL = 'claude-opus-5-5';
-export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan' };
-const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': 'Bakken-Young Funeral & Cremation Services', 'McMillan': 'McMillan Precision Electric Motors' };
+export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Brilliant Impact': 'brilliant-impact' };
+const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': 'Bakken-Young Funeral & Cremation Services', 'McMillan': 'McMillan Precision Electric Motors', 'Brilliant Impact': 'Brilliant Impact' };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const now = () => new Date().toISOString();
 

@@ -296,6 +296,7 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
 .gtools .row2{justify-content:flex-start;margin-top:0}
 .big2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .big2 .btn{justify-content:center;padding:11px 12px;font-size:15px}
+.big2 .btn:only-child{grid-column:1/-1}
 .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line-2);border-top-color:var(--accent);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
@@ -512,6 +513,8 @@ const ST = {
 };
 if (/^\d{4}-\d{2}$/.test(Q.get('month') || '')) { const [y, m] = Q.get('month').split('-').map(Number); ST.y = y; ST.m = m - 1; }
 const client = () => CLIENTS.find(c => c.slug === ST.slug) || CLIENTS[0];
+// a captions-only client (graphics: false in clients.js) has no studio: no Graphic Editor or generated graphics
+const hasStudio = () => client().graphics !== false;
 const curKey = () => keyOf(ST.y, ST.m);
 const monthOf = (slug, key) => ST.months[slug + '|' + key];
 const cur = () => monthOf(ST.slug, curKey());
@@ -757,6 +760,7 @@ function render(){
   $('#approveAllBtn').hidden = !waiting;
   $('#approveAllBtn').lastChild.textContent = 'Approve all (' + waiting + ')';
   const ready = n.approved;
+  $('#genGfx').hidden = !hasStudio(); $('#mStudio').hidden = !hasStudio();
   $('#genGfx').disabled = !ready;
   $('#genGfx').lastChild.textContent = 'Generate Graphics' + (ready ? ' (' + ready + ')' : '');
   $('#genGfx').title = ready ? ready + ' approved post' + (ready === 1 ? '' : 's') + ' without a graphic yet' : 'Graphics unlock once posts are approved';
@@ -1006,14 +1010,14 @@ function approveAll(){
     touch(); render();
   };
   const only = el('button', { class:'btn' }, 'Approve only');
-  const both = el('button', { class:'btn gfx' }, icon('image'), 'Approve and generate graphics');
-  const dlg = dialog('Approve ' + todo.length + ' post' + (todo.length === 1 ? '' : 's') + ' in ' + MONTHS[ST.m] + '?', 'Approving means the words are final and the post is ready for its graphic.', [
+  const both = hasStudio() ? el('button', { class:'btn gfx' }, icon('image'), 'Approve and generate graphics') : null;
+  const dlg = dialog('Approve ' + todo.length + ' post' + (todo.length === 1 ? '' : 's') + ' in ' + MONTHS[ST.m] + '?', hasStudio() ? 'Approving means the words are final and the post is ready for its graphic.' : 'Approving means the words are final.', [
     el('div', { class:'box' }, el('h4', {}, 'Approving'), el('ul', {}, ...todo.slice(0, 14).map(p => el('li', {}, shortDay(p.iso) + ': ' + titleOf(p))),
       todo.length > 14 ? el('li', {}, 'and ' + (todo.length - 14) + ' more') : null)),
-    held.length ? el('p', { class:'hint' }, held.length + ' post' + (held.length === 1 ? ' marked Needs revision or Rejected stays' : 's marked Needs revision or Rejected stay') + ' as ' + (held.length === 1 ? 'it is' : 'they are') + ' and won\u2019t get graphics.') : null],
+    held.length ? el('p', { class:'hint' }, held.length + ' post' + (held.length === 1 ? ' marked Needs revision or Rejected stays' : 's marked Needs revision or Rejected stay') + ' as ' + (held.length === 1 ? 'it is' : 'they are') + (hasStudio() ? ' and won\u2019t get graphics.' : '.')) : null],
     [el('span', { class:'grow' }), only, both]);
-  only.onclick = () => { approve(); dlg.close(); toast(todo.length + ' posts approved. Generate Graphics is ready.'); };
-  both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(true); };
+  only.onclick = () => { approve(); dlg.close(); toast(todo.length + ' posts approved.' + (hasStudio() ? ' Generate Graphics is ready.' : '')); };
+  if (both) both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(true); };
 }
 async function reviewLink(){
   const m = cur(); if (!m || !m.data.posts.length) { toast('No posts this month to send yet'); return; }
@@ -1087,6 +1091,7 @@ const WS = { frame:null, ready:false, busy:'', note:'', mode:'content', pv:0, gb
 // graphic unless someone asks. The Graphic Editor is the client's studio, opened on purpose.
 function renderWorkspace(fresh){
   const p = ST.open && findPost(ST.open.id); if (!p) return closeWorkspace();
+  if (!hasStudio()) WS.mode = 'content';
   const head = wsHead(p);
   if (WS.mode === 'graphic') {
     // keep the studio (and its unsaved canvas) when only the header changes: moving an iframe
@@ -1116,7 +1121,7 @@ function wsHead(p){
     el('button', { class:'btn', onclick: () => closeWorkspace() }, icon('left'), 'Calendar'),
     el('div', { class:'t' }, el('div', { class:'eyebrow', id:'wsEyebrow' }, longDay(p.iso) + ' · ' + (p.bucket || 'No category') + ' · ' + (FORMAT_LABEL[p.format] || p.format)),
       el('h2', { id:'wsTitle' }, titleOf(p))),
-    el('div', { class:'seg modes', role:'group', 'aria-label':'Editor' }, mode('content', 'Content Editor'), mode('graphic', 'Graphic Editor')),
+    hasStudio() ? el('div', { class:'seg modes', role:'group', 'aria-label':'Editor' }, mode('content', 'Content Editor'), mode('graphic', 'Graphic Editor')) : null,
     el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
     el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
     el('button', { class:'btn icon', title:'Delete this post', 'aria-label':'Delete this post', onclick: () => deletePost(p) }, icon('trash')),
@@ -1159,7 +1164,7 @@ function previewSide(p){
     : g && g.url ? el('img', { src: g.url, alt:'The post\u2019s graphic' + (n > 1 ? ', slide ' + (WS.pv + 1) : '') })
       : el('div', { class:'fb-empty' }, icon('image'), el('b', {}, n > 1 ? 'Slide ' + (WS.pv + 1) + ': no graphic yet' : 'No graphic added yet'),
           el('span', {}, p.status === 'approved' ? (canAI ? 'Create one now, open the Graphic Editor, or upload your own design.' : 'Open the Graphic Editor, or upload your own design.')
-            : canAI ? 'The graphic is created when the post is approved. You can also upload your own design.' : 'Upload your own design, or make one in the Graphic Editor.'),
+            : canAI ? 'The graphic is created when the post is approved. You can also upload your own design.' : hasStudio() ? 'Upload your own design, or make one in the Graphic Editor.' : 'Upload the design or photo for this post.'),
           el('div', { class:'row2' },
             p.status === 'approved' && canAI ? el('button', { class:'btn sm gfx', onclick: () => autoGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
             el('button', { class:'btn sm primary', onclick: () => pickUpload(p) }, icon('upload'), 'Upload your own'))),
@@ -1190,7 +1195,7 @@ function graphicTools(p){
   const tools = el('div', { class:'gtools' },
     el('div', { class:'gstate', role:'status' }, WS.gbusy ? el('b', {}, WS.gbusy) : GEN.busy(p.id) ? el('b', {}, 'Building the graphic\u2026') : what),
     el('div', { class:'big2' },
-      el('button', { class:'btn gfx', disabled: busy, onclick: () => setMode('graphic') }, icon('open'), 'Graphic Editor'),
+      hasStudio() ? el('button', { class:'btn gfx', disabled: busy, onclick: () => setMode('graphic') }, icon('open'), 'Graphic Editor') : null,
       el('button', { class:'btn primary', disabled: busy, onclick: () => pickUpload(p) }, icon('upload'), 'Upload your own')),
     el('div', { class:'row2' },
       canAI && has ? el('button', { class:'btn sm', disabled: busy || p.status !== 'approved', title: p.status === 'approved' ? '' : 'AI graphics unlock once the content is approved',
@@ -1296,7 +1301,7 @@ function editorSide(p){
     section('plan', 'Description and graphic direction', false,
       field('Description', area('description', 3, 'What the post is about and why it matters')),
       field('Headline on the graphic', el('div', {}, text('hook', '3 to 10 words', { disabled: !!p.noHead }), noHead)),
-      field('Image idea', area('photoIdea', 2, 'e.g. a child working on math at a desk'), 'Steers which photo the studio picks.'),
+      field('Image idea', area('photoIdea', 2, 'e.g. a child working on math at a desk'), hasStudio() ? 'Steers which photo the studio picks.' : null),
       field('Creative direction', area('notes', 3, 'What the graphic should show and feel like'))),
     (p.previous || []).length ? section('words', 'Earlier wording (' + p.previous.length + ')', false,
       ...p.previous.slice().reverse().map(v => el('div', { class:'cmt' },
