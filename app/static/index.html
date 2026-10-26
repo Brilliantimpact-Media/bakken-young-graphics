@@ -395,6 +395,21 @@ details.sec.small .in{padding:12px 14px}
 .aibar{border-color:var(--accent);background:linear-gradient(0deg,var(--accent-soft),var(--accent-soft)) padding-box}
 .aiask{display:flex;gap:8px;flex-wrap:wrap}
 .aiask input{flex:1 1 260px}
+.fmtseg{align-self:flex-start}
+.fmtseg button{display:inline-flex;align-items:center;gap:6px}
+.fmtseg .i{width:15px;height:15px}
+.strip2{max-width:420px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.st-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px}
+.st-thumb{flex:none;width:64px;border:2px solid var(--line);border-radius:9px;background:var(--surface);padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:grab;overflow:hidden}
+.st-thumb img,.st-thumb .none{width:100%;aspect-ratio:4/5;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);background:var(--pend-soft)}
+.st-thumb small{font-size:11px;font-weight:700;color:var(--muted);padding-bottom:2px}
+.st-thumb.on{border-color:var(--accent)} .st-thumb.on small{color:var(--accent)}
+.st-thumb.over{border-color:var(--accent);border-style:dashed}
+.st-thumb.dragging{opacity:.4}
+.st-thumb.add{cursor:pointer;justify-content:center;border-style:dashed;color:var(--muted);min-height:96px}
+.st-thumb.add:hover{color:var(--accent);border-color:var(--accent)}
+.st-moves{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.st-moves .hint{flex:1}
 .danger-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:6px 2px}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
@@ -1388,7 +1403,7 @@ function previewSide(p){
     n > 1 ? el('div', { class:'fb-dots', 'aria-hidden':'true' }, ...Array.from({ length: n }, (_, i) => el('i', { class: i === WS.pv ? 'on' : '' }))) : null,
     el('div', { class:'fb-acts', 'aria-hidden':'true' }, el('span', {}, 'Like'), el('span', {}, 'Comment'), el('span', {}, 'Share')),
     cap);
-  return el('div', { class:'ce-prev' }, el('div', { class:'pv-lbl' }, 'Preview'), card, graphicTools(p));
+  return el('div', { class:'ce-prev' }, el('div', { class:'pv-lbl' }, 'Preview'), card, p.format === 'carousel' ? slideStrip(p) : null, graphicTools(p));
 }
 function graphicTools(p){
   const has = anyGraphic(p), up = activeUpload(p), c = client(), carousel = p.format === 'carousel';
@@ -1399,7 +1414,10 @@ function graphicTools(p){
         carousel ? ' · ' + (p.slideGraphics || []).filter(s => s && s.graphic).length + ' of ' + Math.max(1, p.slides.length) + ' slides' : '',
         up && (p.graphic || {}).name ? ' · ' + p.graphic.name : '');
   const busy = !!WS.gbusy || GEN.busy(p.id);
-  const tools = el('div', { class:'gtools' },
+  const fmt = el('div', { class:'seg fmtseg', role:'group', 'aria-label':'Post type' },
+    el('button', { 'aria-pressed': String(!carousel), disabled: busy, onclick: () => changeFormat(p.id, 'static') }, icon('static'), 'Single image'),
+    el('button', { 'aria-pressed': String(carousel), disabled: busy, onclick: () => changeFormat(p.id, 'carousel') }, icon('carousel'), 'Carousel'));
+  const tools = el('div', { class:'gtools' }, fmt,
     el('div', { class:'gstate', role:'status' }, WS.gbusy ? el('b', {}, WS.gbusy) : GEN.busy(p.id) ? el('b', {}, 'Building the graphic\u2026') : what),
     el('div', { class:'big2' },
       hasStudio() ? el('button', { class:'btn gfx', disabled: busy, onclick: () => setMode('graphic') }, icon('open'), 'Graphic Editor') : null,
@@ -1409,7 +1427,7 @@ function graphicTools(p){
         onclick: () => setMode('graphic', 'generate') }, icon('sparkle'), 'Regenerate with AI') : null,
       has ? el('button', { class:'btn sm no', disabled: busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: () => removeGraphic(p) }, icon('trash'), 'Delete graphic') : null,
       has ? el('button', { class:'btn sm', disabled: busy, onclick: () => downloadPost(p) }, icon('down'), 'Download') : null),
-    el('p', { class:'hint' }, carousel ? 'For a carousel, select one image per slide (PNG, JPEG or WebP). They fill the slides in file-name order.'
+    el('p', { class:'hint' }, carousel ? 'Select as many images as you like (PNG, JPEG or WebP). Drag the slides above to change their order.'
       : 'PNG, JPEG or WebP, 1080 × 1350 px (4:5). Uploads are kept exactly as they are, never cropped.'),
     null);
   const hist = (p.graphicHistory || []).slice().reverse();
@@ -1451,7 +1469,7 @@ function editorSide(p){
     ? el('select', { 'data-k':'bucket', onchange: e => edit(() => { p.bucket = e.target.value; }) }, ...cats.map(k => el('option', { value: k.label, selected: catOf(p.bucket) === k }, k.label)),
         p.bucket && !catOf(p.bucket) ? el('option', { value: p.bucket, selected: true }, p.bucket) : null)
     : text('bucket', 'Category');
-  const fmtSel = el('select', { 'data-k':'format', onchange: e => { p.format = e.target.value; if (p.format === 'carousel' && !p.slides.length) p.slides = [{ title: p.hook || p.title || '', text:'' }, { title:'', text:'' }, { title:'', text:'' }].map(s => Object.assign({ id: 'sl' + Math.random().toString(36).slice(2, 9) }, s)); p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); render(); } },
+  const fmtSel = el('select', { 'data-k':'format', onchange: async e => { const v = e.target.value; if (!(await changeFormat(p.id, v))) e.target.value = p.format; } },
     ...a.formats.concat(a.formats.includes(p.format) ? [] : [p.format]).map(f => el('option', { value: f, selected: p.format === f }, FORMAT_LABEL[f] || f)));
   const date = el('input', { type:'date', value: p.iso, 'data-k':'iso', onchange: e => moveDate(p, e.target.value, e.target) });
   const plats = a.platforms.length ? el('div', { class:'checks' }, ...a.platforms.map(pl => el('label', {}, el('input', { type:'checkbox', checked: p.platforms.includes(pl),
@@ -1609,9 +1627,9 @@ async function snapshotGraphic(p, why){
   pushHistory(q, entry); q.graphicSetAt = entry.at;
   return q;
 }
-function pickUpload(p){
-  const input = el('input', { type:'file', accept:'image/png,image/jpeg,image/webp', multiple: p.format === 'carousel' });
-  input.onchange = () => { if (input.files.length) uploadGraphics(p.id, Array.from(input.files)); };
+function pickUpload(p, how){
+  const input = el('input', { type:'file', accept:'image/png,image/jpeg,image/webp', multiple: true });
+  input.onchange = () => { if (input.files.length) uploadGraphics(p.id, Array.from(input.files), how); };
   input.click();
 }
 function imageSize(file){
@@ -1620,11 +1638,25 @@ function imageSize(file){
     im.onerror = () => { res(null); URL.revokeObjectURL(u); }; im.src = u; });
 }
 const UPLOAD_OK = ['image/png', 'image/jpeg', 'image/webp'];
-async function uploadGraphics(id, files){
+async function uploadGraphics(id, files, how){
   let p = findPost(id); if (!p) return;
-  const carousel = p.format === 'carousel';
-  if (!carousel) files = files.slice(0, 1);
   files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  // several images on a single image post: make it a carousel, or use the first one
+  if (p.format !== 'carousel' && files.length > 1) {
+    const pick = await choose('Make this post a carousel?', files.length + ' images were picked, and this post is a single image.', [
+      ['first', 'Use just the first image', 'btn'], ['carousel', 'Make a ' + files.length + '-slide carousel', 'btn primary']]);
+    if (!pick) return;
+    if (pick === 'first') files = files.slice(0, 1);
+    else { p = await changeFormat(id, 'carousel', true); if (!p) return; how = 'replace'; }
+  }
+  const carousel = p.format === 'carousel';
+  const filled = carousel ? (p.slideGraphics || []).filter(sg => sg && sg.graphic).length : 0;
+  // a carousel that already has images: add these after them, or start over with these
+  if (carousel && filled && !how) {
+    how = await choose('Add or replace?', 'This carousel already has ' + filled + ' image' + (filled === 1 ? '' : 's') + '.', [
+      ['replace', 'Replace them with these ' + files.length, 'btn'], ['append', 'Add ' + files.length + ' to the end', 'btn primary']]);
+    if (!how) return;
+  }
   const wrong = files.find(f => !UPLOAD_OK.includes(f.type)); if (wrong) { toast(wrong.name + ' isn’t a PNG, JPEG or WebP image.'); return; }
   const big = files.find(f => f.size > 15 * 1024 * 1024); if (big) { toast(big.name + ' is larger than 15 MB. Export it smaller and try again.'); return; }
   const sizes = await Promise.all(files.map(imageSize));
@@ -1633,36 +1665,115 @@ async function uploadGraphics(id, files){
   const offShape = files.filter((f, i) => Math.abs(sizes[i].w / sizes[i].h - 0.8) > 0.01);
   if (offShape.length && !confirm(offShape.map(f => { const s = sizes[files.indexOf(f)]; return f.name + ' is ' + s.w + ' × ' + s.h + ' px'; }).join('\n')
     + '\n\nThe feed uses the 4:5 shape (1080 × 1350 px). The file is kept exactly as it is, not cropped or stretched, so the platform may crop it when it’s posted. Upload anyway?')) return;
-  if (carousel && files.length > p.slides.length && !confirm(files.length + ' images for ' + p.slides.length + ' slides. Add ' + (files.length - p.slides.length) + ' more slide' + (files.length - p.slides.length === 1 ? '' : 's') + '?')) return;
   const c = client(), [y, mo] = p.iso.split('-').map(Number), label = MONTHS[mo - 1] + ' ' + y;
   WS.uploading = (WS.uploading || 0) + 1; WS.gbusy = 'Uploading ' + (files.length > 1 ? files.length + ' images' : files[0].name) + '…';
   if (ST.open && ST.open.id === id) renderWorkspace();
   try {
-    if (carousel) while (p.slides.length < files.length) p.slides.push({ id: 'sl' + Math.random().toString(36).slice(2, 9), title:'', text:'' });
+    // where the images go: after the last slide (add), or from slide 1 (replace, or a carousel with no images yet)
+    const start = carousel && how === 'append' ? p.slides.length : 0;
+    if (carousel) {
+      if (how === 'replace' && p.slides.length > files.length) {
+        if (p.slides.slice(files.length).some(sl => (sl.title || '').trim() || (sl.text || '').trim())) p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+        p.slides = p.slides.slice(0, files.length);
+      }
+      while (p.slides.length < start + files.length) p.slides.push({ id: 'sl' + Math.random().toString(36).slice(2, 9), title:'', text:'' });
+    }
     const done = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
-      const j = await api('graphic.upload', { client: c.name, month: label, postId: p.id, slideId: carousel ? p.slides[i].id : null, prefix: c.filePrefix || '', mime: f.type, data: await toB64(f) });
+      const j = await api('graphic.upload', { client: c.name, month: label, postId: p.id, slideId: carousel ? p.slides[start + i].id : null, prefix: c.filePrefix || '', mime: f.type, data: await toB64(f) });
       done.push({ id: j.id, url: j.url, savedAt: new Date().toISOString(), by: reviewer() || 'team', source:'upload', name: f.name, mime: f.type, w: sizes[i].w, h: sizes[i].h });
     }
     p = findPost(id); if (!p) throw new Error('The post was deleted while the upload ran');
-    p = await snapshotGraphic(p, 'Replaced by an upload');
+    if (how !== 'append') p = await snapshotGraphic(p, 'Replaced by an upload');
     if (carousel) {
-      p.slideGraphics = p.slideGraphics || [];
-      done.forEach((g, i) => { p.slideGraphics[i] = { graphic: g, design: null }; });
+      p.slideGraphics = how === 'replace' ? [] : (p.slideGraphics || []);
+      done.forEach((g, i) => { p.slideGraphics[start + i] = { graphic: g, design: null }; });
       const first = (p.slideGraphics.find(s => s && s.graphic) || {});
       p.graphic = first.graphic || null; p.design = first.design || null;
     } else { p.graphic = done[0]; p.design = null; }
     delete p.graphicError; p.graphicSetAt = new Date().toISOString();
     touch(p);
-    toast((done.length > 1 ? done.length + ' images uploaded' : 'Graphic uploaded') + (p.graphicHistory && p.graphicHistory.length ? '. The one it replaced is under Earlier graphics.' : '.')
-      + (carousel && done.length < p.slides.length ? ' Slides ' + (done.length + 1) + ' to ' + p.slides.length + ' kept what they had.' : ''));
+    if (carousel && how === 'append') WS.pv = start;
+    toast(how === 'append' ? 'Added ' + done.length + ' slide' + (done.length === 1 ? '' : 's') + ' to the end.'
+      : (done.length > 1 ? done.length + ' images uploaded' : 'Graphic uploaded') + (anyGraphic(p) && p.graphicHistory && p.graphicHistory.length ? '. Anything it replaced is under Earlier graphics.' : '.'));
   } catch (err) { toast('Couldn’t upload: ' + err.message); }
   finally {
     WS.uploading--; if (!WS.uploading) WS.gbusy = '';
     if (ST.open && ST.open.id === id && WS.mode === 'content') renderWorkspace();
     render();
   }
+}
+// A small choice dialog; resolves to the chosen value, or null if it's closed
+function choose(title, sub, options){
+  return new Promise(res => {
+    let done = false; const finish = v => { if (done) return; done = true; res(v); };
+    const btns = options.map(([v, label, cls]) => el('button', { class: cls || 'btn' }, label));
+    const dlg = dialog(title, sub, [], [el('span', { class:'grow' }), ...btns]);
+    const close = dlg.close; dlg.close = () => { close(); finish(null); };
+    btns.forEach((b, i) => { b.onclick = () => { close(); finish(options[i][0]); }; });
+  });
+}
+const newSlide = title => ({ id: 'sl' + Math.random().toString(36).slice(2, 9), title: title || '', text:'' });
+// Single image <-> carousel. A single image becomes slide 1; going back keeps slide 1's image and
+// puts the other slides' images under Earlier graphics and their words under Earlier wording.
+async function changeFormat(id, fmt, quiet){
+  let p = findPost(id); if (!p || p.format === fmt) return p;
+  if (fmt === 'carousel') {
+    if (!p.slides.length) p.slides = anyGraphic(p) || quiet ? [newSlide(p.noHead ? '' : (p.hook || p.title))] : [newSlide(p.noHead ? '' : (p.hook || p.title)), newSlide(''), newSlide('')];
+    if (p.graphic && p.graphic.id && !(p.slideGraphics || []).some(sg => sg && sg.graphic)) p.slideGraphics = [{ graphic: p.graphic, design: p.design || null }];
+    p.format = 'carousel';
+  } else {
+    const extra = (p.slideGraphics || []).filter((sg, i) => i > 0 && sg && sg.graphic).length;
+    if (p.format === 'carousel') {
+      if (extra && !confirm('Make this a single image? Slide 1\u2019s image stays. The other ' + extra + ' image' + (extra === 1 ? ' goes' : 's go') + ' to Earlier graphics, where you can bring ' + (extra === 1 ? 'it' : 'them') + ' back.')) return null;
+      if (extra) p = await snapshotGraphic(p, 'Carousel made a single image');
+      if (p.slides.length > 1 && p.slides.some(sl => (sl.title || '').trim() || (sl.text || '').trim())) p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+      const first = (p.slideGraphics || [])[0];
+      if (first && first.graphic) { p.graphic = first.graphic; p.design = first.design || null; }
+      p.slideGraphics = []; p.slides = [];
+    }
+    p.format = fmt;
+  }
+  WS.pv = 0; p.textAt = p.graphicSetAt = new Date().toISOString();
+  touch(p);
+  if (ST.open && ST.open.id === id) renderWorkspace();
+  render();
+  return p;
+}
+// Moves one slide, its words and its image together, to a new place in the carousel
+function reorderSlides(p, from, to){
+  if (from === to || from < 0 || to < 0 || from >= p.slides.length || to >= p.slides.length) return;
+  const gs = p.slideGraphics = p.slideGraphics || [];
+  while (gs.length < p.slides.length) gs.push(null);
+  p.slides.splice(to, 0, p.slides.splice(from, 1)[0]);
+  gs.splice(to, 0, gs.splice(from, 1)[0]);
+  const first = gs[0];
+  p.graphic = first && first.graphic ? first.graphic : ((gs.find(sg => sg && sg.graphic) || {}).graphic || null);
+  p.design = first && first.graphic ? first.design || null : p.design;
+  WS.pv = to; p.textAt = p.graphicSetAt = new Date().toISOString();
+  touch(p); renderWorkspace(); render();
+}
+function slideStrip(p){
+  let dragFrom = null;
+  const thumbs = p.slides.map((sl, i) => {
+    const g = ((p.slideGraphics || [])[i] || {}).graphic;
+    return el('button', { class:'st-thumb' + (i === WS.pv ? ' on' : ''), draggable:'true', 'aria-label':'Slide ' + (i + 1) + (sl.title ? ': ' + sl.title : ''), title:'Slide ' + (i + 1) + '. Drag to change the order',
+        onclick: () => { WS.pv = i; renderWorkspace(); },
+        ondragstart: e => { dragFrom = i; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} e.currentTarget.classList.add('dragging'); },
+        ondragend: e => e.currentTarget.classList.remove('dragging'),
+        ondragover: e => { e.preventDefault(); e.currentTarget.classList.add('over'); },
+        ondragleave: e => e.currentTarget.classList.remove('over'),
+        ondrop: e => { e.preventDefault(); e.currentTarget.classList.remove('over'); const from = dragFrom != null ? dragFrom : Number(e.dataTransfer.getData('text/plain')); reorderSlides(p, from, i); } },
+      g ? el('img', { src: g.url, alt:'' }) : el('span', { class:'none' }, 'No image'), el('small', {}, String(i + 1)));
+  });
+  const at = WS.pv, n = p.slides.length;
+  return el('div', { class:'strip2' },
+    el('div', { class:'st-row' }, ...thumbs, el('button', { class:'st-thumb add', title:'Add images as new slides', 'aria-label':'Add images as new slides', onclick: () => pickUpload(p, 'append') }, icon('plus'), el('small', {}, 'Add'))),
+    el('div', { class:'st-moves' },
+      el('span', { class:'hint' }, 'Drag the slides to change their order'),
+      el('button', { class:'btn sm', disabled: at <= 0, title:'Move this slide earlier', onclick: () => reorderSlides(p, at, at - 1) }, icon('left'), 'Earlier'),
+      el('button', { class:'btn sm', disabled: at >= n - 1, title:'Move this slide later', onclick: () => reorderSlides(p, at, at + 1) }, 'Later', icon('right'))));
 }
 // A carousel can lose some of its slides' graphics or all of them; the rest stay as they are
 function removeCarouselGraphics(p){
