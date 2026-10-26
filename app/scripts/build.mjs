@@ -20,6 +20,18 @@ for (const d of ['bakken-young', 'mcmillan', 'springforth', 'brilliant-impact'])
   if (existsSync(join(root, d))) cpSync(join(root, d), join(out, d), { recursive: true, filter: src => !skip(src) });
 }
 cpSync(join(app, 'static'), out, { recursive: true });
+// The review page is open to clients, but the client folders are behind the team login, so the
+// page gets its own copy of each client's logo and colour for its feed preview.
+{
+  const list = Function('window', readFileSync(join(root, 'clients.js'), 'utf8') + '; return window.BI_CLIENTS;')({});
+  const brand = {};
+  mkdirSync(join(out, 'review', 'logos'), { recursive: true });
+  for (const c of list) {
+    if (c.logo && existsSync(join(root, c.logo))) cpSync(join(root, c.logo), join(out, 'review', 'logos', c.slug + '.png'));
+    brand[c.slug] = { name: c.full || c.name, accent: c.accent || '', logo: c.logo && existsSync(join(root, c.logo)) ? 'logos/' + c.slug + '.png' : '' };
+  }
+  writeFileSync(join(out, 'review', 'brand.js'), 'window.REVIEW_BRAND = ' + JSON.stringify(brand) + ';\n');
+}
 // The welcome page with the client cards stays the front door; the calendar lives at /calendar/
 // and each card opens that client's calendar there.
 mkdirSync(join(out, 'calendar'), { recursive: true });
