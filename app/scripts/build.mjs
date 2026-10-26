@@ -16,7 +16,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const skip = src => /Canva Photos|\.DS_Store/.test(src);
 for (const f of ['index.html', 'clients.js']) cpSync(join(root, f), join(out, f));
-for (const d of ['bakken-young', 'mcmillan', 'springforth']) {
+for (const d of ['bakken-young', 'mcmillan', 'springforth', 'brilliant-impact']) {
   if (existsSync(join(root, d))) cpSync(join(root, d), join(out, d), { recursive: true, filter: src => !skip(src) });
 }
 cpSync(join(app, 'static'), out, { recursive: true });
@@ -30,6 +30,7 @@ writeFileSync(join(out, 'calendar', 'index.html'), readFileSync(join(out, 'index
 let welcome = readFileSync(join(root, 'index.html'), 'utf8');
 const swap = (from, to) => { if (!welcome.includes(from)) throw new Error('welcome page changed: ' + from); welcome = welcome.split(from).join(to); };
 swap("a.href = c.slug + '/';", "a.href = 'calendar/?client=' + c.slug;");
+swap('for (const c of list.filter(c => c.graphics !== false)) {', 'for (const c of list) {');
 swap('Open studio <svg', 'Open calendar <svg');
 swap("${c.tagline || 'Social graphics'}", 'Content calendar');
 swap("<span class=\"who\">Client graphics</span>", "<span class=\"who\">Content calendars</span>");
@@ -43,8 +44,10 @@ writeFileSync(join(out, 'index.html'), welcome);
 // Each studio's content categories, read from its adapter (src/<slug>/studio.js, STUDIO.buckets),
 // so the dashboard shows and offers exactly the categories the studio already uses.
 const categories = {}, autoGraphics = {};
-for (const d of ['bakken-young', 'mcmillan', 'springforth']) {
-  const src = readFileSync(join(root, 'src', d, 'studio.js'), 'utf8');
+for (const d of ['bakken-young', 'mcmillan', 'springforth', 'brilliant-impact']) {
+  const file = join(root, 'src', d, 'studio.js');
+  // a captions-only client has no studio, so no categories from one yet
+  const src = existsSync(file) ? readFileSync(file, 'utf8') : '';
   // a studio that can build a graphic from a post on its own (Spring Forth today)
   autoGraphics[d] = /\bspecsFor\s*:/.test(src);
   const m = src.match(/buckets:\s*(\[\]|\[[\s\S]*?\n\s*\]),/);
