@@ -26,10 +26,18 @@ CREATE TABLE IF NOT EXISTS responses (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   token      TEXT NOT NULL,
   post_id    TEXT NOT NULL,
-  decision   TEXT NOT NULL,          -- approved | changes
+  decision   TEXT NOT NULL,          -- approved | changes | declined | comment | edited
   note       TEXT,
   name       TEXT,
   created_at TEXT NOT NULL
+);
+
+-- The team's in-app notifications are the rows of `responses`; this only remembers which ones
+-- each team member (their Cloudflare Access email) has read.
+CREATE TABLE IF NOT EXISTS notice_reads (
+  user        TEXT NOT NULL,
+  response_id INTEGER NOT NULL,
+  PRIMARY KEY (user, response_id)
 );
 
 -- Each client's messaging guide (the file itself is in R2).

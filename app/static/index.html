@@ -85,6 +85,52 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .menu button.danger{color:var(--no)}
 .menu .who{padding:4px 10px 2px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* client activity: the bell and its list */
+.bell{position:relative}
+.bell .badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:99px;background:var(--no);color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center;padding:0 5px;border:2px solid var(--bg);font-variant-numeric:tabular-nums}
+.npanel{position:fixed;max-height:560px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);z-index:30}
+.npanel .nh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.npanel .nh b{font-size:14px}
+.npanel .nh .btn.link{font-size:13px}
+.npanel .nempty{padding:28px 16px;text-align:center;color:var(--muted);font-size:14px}
+.nitem{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}
+.nitem:last-child{border-bottom:0}
+.nitem.unread{background:var(--accent-soft)}
+.nitem .ndot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:transparent}
+.nitem.unread .ndot{background:var(--accent)}
+.nitem .nb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.nitem .nc{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.nitem .nt{color:var(--ink)}
+.nitem .nt b{font-weight:700}
+.nitem .nq{color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:pre-line}
+.nitem .nf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px}
+.nitem .nf time{color:var(--muted);font-size:12px}
+.nitem.k-changes .nc{color:var(--warn)} .nitem.k-declined .nc{color:var(--no)} .nitem.k-approved .nc,.nitem.k-month .nc{color:var(--ok)}
+.nitem .btn.link{font-size:12px}
+.nitem .btn.link.quiet{color:var(--muted)}
+
+/* the client's feedback, first thing in a post that has some */
+.card.fbk{border-color:var(--line-2)}
+.card.fbk.hot{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.card.fbk.flash{animation:fbflash 1.6s ease-out 1}
+@keyframes fbflash{0%{box-shadow:0 0 0 6px var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.card.fbk.flash{animation:none}}
+.fbk .latest{border-radius:10px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.fbk .latest.changes{background:var(--warn-soft);border-color:var(--warn)}
+.fbk .latest.declined{background:var(--no-soft);border-color:var(--no)}
+.fbk .latest.approved{background:var(--ok-soft);border-color:var(--ok)}
+.fbk .latest .who{font-size:12px;color:var(--muted)}
+.fbk .latest .who b{color:var(--ink)}
+.fbk .latest .what{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.fbk .latest.changes .what{color:var(--warn)} .fbk .latest.declined .what{color:var(--no)} .fbk .latest.approved .what{color:var(--ok)}
+.fbk .latest blockquote{margin:2px 0 0;font-size:15px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.fbk .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;margin:0;font-size:13px}
+.fbk .facts dt{color:var(--muted);font-size:12px}
+.fbk .facts dd{margin:0;font-weight:700}
+.tile .cfb{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--warn);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .cfb .i{width:12px;height:12px}
+.tile .cfb.quiet{color:var(--muted)}
+
 /* progress */
 .progress{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}
 .progress .bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--pend-soft)}
@@ -192,6 +238,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .dlg-b{padding:16px 22px;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .dlg-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .dlg-f .grow{flex:1;font-size:13px;color:var(--muted)}
+.linkrow{display:flex;gap:8px;flex-wrap:wrap}
+.linkbox{flex:1 1 260px;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--surface-2);font:14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}
 .x{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field>label,.lbl{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
@@ -377,6 +425,10 @@ details.sec.small .in{padding:12px 14px}
     </div>
     <div class="head-actions">
       <span class="saving" id="saving" aria-live="polite"></span>
+      <div class="menu-wrap">
+        <button class="btn icon bell" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bellPanel" title="Client activity"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="bellCount" hidden></span></button>
+        <div class="npanel" id="bellPanel" role="region" aria-label="Client activity" hidden></div>
+      </div>
       <button class="btn primary" id="genCal"><svg class="i"><use href="#i-sparkle"/></svg>Generate Content Calendar</button>
       <button class="btn ok" id="approveAllBtn" hidden><svg class="i"><use href="#i-check"/></svg>Approve all</button>
       <button class="btn gfx" id="genGfx" disabled><svg class="i"><use href="#i-image"/></svg>Generate Graphics</button>
@@ -444,6 +496,8 @@ details.sec.small .in{padding:12px 14px}
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
     <symbol id="i-signout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
   </defs>
 </svg>
@@ -658,22 +712,30 @@ async function saveMonth(m){
     if (err.status !== 409) { m.needsSave = true; throw err; }
     // someone else saved first (often a client answering their review link): keep their version
     // and lay this browser's own edits over it, then try again
-    const theirs = err.data || { posts: [], rev: 0 };
-    const mine = new Map(m.data.posts.filter(p => m.dirty.has(p.id)).map(p => [p.id, p]));
-    const merged = (theirs.posts || []).filter(p => !m.deleted.has(p.id)).map(p => {
-      const local = mine.get(p.id); if (!local) return norm(p);
-      mine.delete(p.id);
-      // the client's newer answer or edit wins for the fields a client can change; the team's other edits stay
-      return norm(mergeClient(p, mergeTeam(p, local)));
-    });
-    mine.forEach(p => merged.push(p));
-    const extra = Object.assign({}, theirs); delete extra.posts; delete extra.rev; delete extra.month; delete extra.updatedAt;
-    m.data = Object.assign(extra, { posts: merged.sort((a, b) => a.iso < b.iso ? -1 : 1) });
-    m.rev = theirs.rev || 0;
+    mergeIn(m, err.data || { posts: [], rev: 0 });
     try { const j = await api('cal.save', body()); m.rev = j.rev; done(); }
     catch (e2) { m.needsSave = true; clearTimeout(saveT); saveT = setTimeout(saveAll, 3000); throw e2; }
     render(); if (ST.open) renderWorkspace();
   }
+}
+// A newer copy of a month from the server (a client answering their review link, or a teammate
+// saving): theirs is kept, with this browser's unsaved edits laid over it. Posts are updated in
+// place, so an editor that's open keeps working on the same post.
+function mergeIn(m, theirs){
+  const local = new Map(m.data.posts.map(p => [p.id, p]));
+  const merged = (theirs.posts || []).filter(p => !m.deleted.has(p.id)).map(p => {
+    const mine = local.get(p.id); local.delete(p.id);
+    if (!mine) return norm(p);
+    // the client's newer answer or edit wins for the fields a client can change; the team's other edits stay
+    if (m.dirty.has(p.id)) return norm(mergeClient(p, mergeTeam(p, mine)));
+    Object.keys(mine).forEach(k => { delete mine[k]; });
+    return norm(Object.assign(mine, p));
+  });
+  // posts added here and not saved yet
+  local.forEach(p => { if (m.dirty.has(p.id)) merged.push(p); });
+  const extra = Object.assign({}, theirs); delete extra.posts; delete extra.rev; delete extra.month; delete extra.updatedAt;
+  m.data = Object.assign(extra, { posts: merged.sort((a, b) => a.iso < b.iso ? -1 : 1) });
+  m.rev = theirs.rev || 0;
 }
 // Saves what's pending, then ends the Cloudflare Access session; the next visit asks to sign in again.
 async function signOut(){
@@ -714,12 +776,17 @@ async function boot(){
   fetch('/cdn-cgi/access/get-identity', { credentials:'same-origin' }).then(r => r.ok ? r.json() : null)
     .then(id => { if (id && id.email) { const w = $('#mWho'); w.textContent = 'Signed in as ' + id.email; w.title = id.email; w.hidden = false; } }).catch(() => {});
   $('#mDownload').onclick = downloadMonth;
+  const bell = $('#bellBtn'), panel = $('#bellPanel');
+  bell.onclick = e => { e.stopPropagation(); if (panel.hidden) openBell(); else closeBell(); };
+  document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) closeBell(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); closeBell(); bell.focus(); } }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && ST.open && !$('#layer .scrim') && !e.target.closest('input, textarea, select')) closeWorkspace(); });
   window.addEventListener('message', onStudioMessage);
   window.addEventListener('hashchange', () => { const id = postFromHash(); if (id && (!ST.open || ST.open.id !== id)) openPost(id); else if (!id && ST.open) closeWorkspace(true); });
   try { ST.ping = await api('ping', { client: client().name }); }
   catch (err) { if (err.status === 401) ST.signin = true; else ST.offline = true; }
-  go(true);
+  await go(true);
+  startLive();
 }
 const postFromHash = () => (location.hash.match(/post=([\w-]+)/) || [])[1] || null;
 function step(d, plan){ const t = new Date(ST.y, ST.m + d, 1); ST.y = t.getFullYear(); ST.m = t.getMonth(); go(false, plan); }
@@ -735,6 +802,116 @@ async function go(first, plan){
   render();
   if (first) { const id = postFromHash(); if (id) openPost(id); }
   if (plan) openGenerate();
+}
+
+// ---------- live updates and client activity ----------
+// While the calendar is open (and the tab is showing) it asks the server every 15 seconds for two
+// numbers: the month's revision and the newest client response. A new revision brings the month
+// in, merged with anything not yet saved here; a new response refreshes the bell.
+const LIVE = { timer:null, busy:false, latest:null, items:null, every:15000 };
+function startLive(){
+  if (ST.signin || ST.offline) return;
+  livePoll();
+  LIVE.timer = setInterval(livePoll, LIVE.every);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) livePoll(); });
+}
+async function livePoll(){
+  if (LIVE.busy || document.hidden || ST.signin || ST.offline) return;
+  LIVE.busy = true;
+  try {
+    const m = cur();
+    const j = await api('live', { client: client().name, month: curKey() });
+    if (m && m.loaded && m.key === curKey() && j.rev > m.rev) await refreshMonth(m);
+    if (j.latest !== LIVE.latest) await loadNotices(LIVE.latest !== null);
+  } catch (err) { if (err.status === 401) { ST.signin = true; clearInterval(LIVE.timer); render(); } }
+  finally { LIVE.busy = false; }
+}
+// Brings in the newer copy of a month. Waits while this browser is saving: its save meets the
+// newer copy on its own and merges then.
+async function refreshMonth(m){
+  if (saving) return;
+  const c = CLIENTS.find(x => x.slug === m.slug);
+  const j = await api('cal.get', { client: c.name, month: m.key });
+  if (!j.data || saving || j.data.rev <= m.rev) return;
+  const openId = ST.open && ST.open.id, before = openId && findPost(openId) ? JSON.stringify(findPost(openId)) : null;
+  mergeIn(m, j.data);
+  render();
+  if (!openId) return;
+  const after = findPost(openId);
+  if (!after) { toast('This post was removed by someone else'); closeWorkspace(); }
+  else if (JSON.stringify(after) !== before) renderWorkspace();
+}
+
+async function loadNotices(announce){
+  const was = LIVE.latest || 0;
+  const j = await api('notices.list', {});
+  LIVE.items = j.items; LIVE.latest = j.latest;
+  renderBell();
+  const fresh = announce ? j.items.filter(n => !n.read && n.id > was) : [];
+  if (fresh.length) toast(fresh.length === 1 ? n2text(fresh[0]) : fresh.length + ' new client responses. Open the bell to see them.');
+}
+const fullWhen = at => new Date(at).toLocaleString('en-US', { month:'long', day:'numeric', hour:'numeric', minute:'2-digit' });
+const monthName = key => MONTHS[Number(key.slice(5)) - 1] + ' ' + key.slice(0, 4);
+// "Carissa requested changes to “Fall Learning and Growth.”" as nodes, or as plain text for a toast
+function noticeLine(n){
+  const who = el('b', {}, n.name || 'The client');
+  const topic = n.gone ? 'a post that has since been removed' : n.topic ? '\u201c' + n.topic + '\u201d' : n.iso ? 'the ' + shortDay(n.iso) + ' post' : 'a post';
+  const did = { changes:' requested changes to ', approved:' approved ', declined:' declined ', comment:' commented on ',
+    edited: n.note === 'Edited the graphic' ? ' edited the graphic for ' : ' edited the text of ' }[n.kind];
+  if (n.kind === 'month') return [who, ' approved the ' + monthName(n.month) + ' calendar' + (n.count ? ' (' + n.count + ' post' + (n.count === 1 ? '' : 's') + ')' : '') + '.'];
+  return [who, (did || ' responded to ') + topic + '.'];
+}
+const n2text = n => n.clientFull + ': ' + noticeLine(n).map(x => typeof x === 'string' ? x : x.textContent).join('');
+function renderBell(){
+  const unread = (LIVE.items || []).filter(n => !n.read).length, badge = $('#bellCount'), bell = $('#bellBtn');
+  badge.hidden = !unread; badge.textContent = unread > 9 ? '9+' : String(unread);
+  bell.setAttribute('aria-label', 'Client activity' + (unread ? ', ' + unread + ' unread' : ''));
+  bell.title = unread ? unread + ' new from clients' : 'Client activity';
+  const panel = $('#bellPanel'); if (panel.hidden) return;
+  const items = LIVE.items;
+  panel.replaceChildren(
+    el('div', { class:'nh' }, el('b', {}, 'Client activity'),
+      unread ? el('button', { class:'btn link', onclick: () => markRead(items.filter(n => !n.read)) }, 'Mark all as read') : null),
+    ...(!items ? [el('div', { class:'nempty' }, 'Loading\u2026')]
+      : !items.length ? [el('div', { class:'nempty' }, 'Nothing yet. When a client approves, comments on or asks for changes to a post, it shows here.')]
+      : items.map(n => el('div', { class:'nitem k-' + n.kind + (n.read ? '' : ' unread') },
+          el('span', { class:'ndot', 'aria-hidden':'true' }),
+          el('div', { class:'nb' },
+            el('span', { class:'nc' }, n.clientFull + (n.read ? '' : ' \u00b7 New')),
+            el('span', { class:'nt' }, ...noticeLine(n)),
+            n.note && n.kind !== 'edited' ? el('span', { class:'nq' }, '\u201c' + n.note + '\u201d') : null,
+            el('div', { class:'nf' }, el('time', { datetime: n.at }, fullWhen(n.at)),
+              n.gone ? null : el('button', { class:'btn link', onclick: () => openNotice(n) }, n.kind === 'month' ? 'View month' : 'View post'),
+              n.read ? null : el('button', { class:'btn link quiet', onclick: e => { e.stopPropagation(); markRead([n]); } }, 'Mark as read')))))));
+}
+function openBell(){ const p = $('#bellPanel'); p.hidden = false; placeBell(); $('#bellBtn').setAttribute('aria-expanded', 'true'); renderBell(); loadNotices(false).catch(() => {}); }
+function placeBell(){
+  const p = $('#bellPanel'); if (p.hidden) return;
+  const b = $('#bellBtn').getBoundingClientRect(), vw = document.documentElement.clientWidth, w = Math.min(400, vw - 32);
+  Object.assign(p.style, { width: w + 'px', top: (b.bottom + 6) + 'px', left: Math.max(16, Math.min(b.right - w, vw - w - 16)) + 'px',
+    maxHeight: Math.max(240, Math.min(560, innerHeight - b.bottom - 22)) + 'px' });
+}
+window.addEventListener('resize', placeBell); window.addEventListener('scroll', placeBell, { passive:true });
+function closeBell(){ $('#bellPanel').hidden = true; $('#bellBtn').setAttribute('aria-expanded', 'false'); }
+function markRead(list){
+  if (!list.length) return;
+  list.forEach(n => { n.read = true; });
+  renderBell();
+  api('notices.read', { ids: list.map(n => n.id) }).catch(() => {});
+}
+// Opens the post (or the month) a notification is about, with the newest copy of it
+async function openNotice(n){
+  markRead([n]); closeBell();
+  if (!CLIENTS.some(c => c.slug === n.slug)) { toast('That client isn\u2019t on this calendar'); return; }
+  if (ST.open) await closeWorkspace();
+  ST.slug = n.slug; store.set('cal-client', n.slug); $('#client').value = n.slug;
+  ST.y = Number(n.month.slice(0, 4)); ST.m = Number(n.month.slice(5)) - 1;
+  await go();
+  const m = cur();
+  if (m) { try { await refreshMonth(m); } catch {} }
+  if (!n.postId) return;
+  if (!findPost(n.postId)) { toast('That post isn\u2019t on this month any more'); return; }
+  WS.flash = true; openPost(n.postId);
 }
 
 // ---------- the page ----------
@@ -761,6 +938,8 @@ function render(){
   $('#approveAllBtn').lastChild.textContent = 'Approve all (' + waiting + ')';
   const ready = n.approved;
   $('#genGfx').hidden = !hasStudio(); $('#mStudio').hidden = !hasStudio();
+  // client review links are on only for clients marked review: true in clients.js
+  $('#mReview').hidden = !c.review;
   $('#genGfx').disabled = !ready;
   $('#genGfx').lastChild.textContent = 'Generate Graphics' + (ready ? ' (' + ready + ')' : '');
   $('#genGfx').title = ready ? ready + ' approved post' + (ready === 1 ? '' : 's') + ' without a graphic yet' : 'Graphics unlock once posts are approved';
@@ -799,7 +978,15 @@ function tileBtn(p, k, st, cover){
       el('span', { class:'meta' }, el('span', { class:'cat', style: k ? '--catText:' + k.color : null }, p.bucket || 'No category'), fmtBadge(p)),
       el('span', { class:'ttl' + (p.title || p.hook || p.post ? '' : ' muted') }, titleOf(p)),
       el('span', { class:'pill s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
+      clientMark(p),
       p.graphicError ? el('span', { class:'err' }, 'Graphic failed. Open to retry') : null));
+}
+// a client asked for changes (and the post still needs them), or left other notes
+const asksChanges = p => p.status === 'revision' && p.client && p.client.decision === 'changes';
+function clientMark(p){
+  if (asksChanges(p)) return el('span', { class:'cfb', title: p.client.note || '' }, icon('chat'), (p.client.name || 'Client') + ' asked for changes');
+  if ((p.clientComments || []).some(c => c.decision === 'comment' && c.note)) return el('span', { class:'cfb quiet' }, icon('chat'), 'Client comment');
+  return null;
 }
 function fmtBadge(p){
   if (p.format === 'carousel') return el('span', { class:'fmt', title:'Carousel, ' + (p.slides || []).length + ' slides' }, icon('carousel'), String((p.slides || []).length || ''));
@@ -848,6 +1035,7 @@ function listView(list){
         el('div', { class:'topicline' }, el('span', { class:'k' }, 'Topic'), el('span', { class:'v' + (p.title ? '' : ' muted') }, p.title || titleOf(p))),
         el('div', { class:'capline' }, el('span', { class:'k' }, 'Caption'),
           p.post ? el('p', { class:'copy' }, p.post) : el('p', { class:'copy muted' }, 'No caption yet')),
+        asksChanges(p) && p.client.note ? el('p', { class:'idea', style:'color:var(--warn)' }, el('b', {}, (p.client.name || 'Client') + ' requested changes: '), p.client.note) : null,
         p.description ? el('p', { class:'idea' }, el('b', {}, 'Description: '), p.description) : null,
         p.photoIdea || p.notes ? el('p', { class:'idea' }, el('b', {}, 'Image idea: '), [p.photoIdea, p.notes].filter(Boolean).join('. ')) : null,
         p.format === 'carousel' && p.slides.length ? el('p', { class:'idea' }, el('b', {}, 'Slides: '), p.slides.map((sl, i) => (i + 1) + '. ' + (sl.title || 'Untitled')).join('  ')) : null)));
@@ -1020,13 +1208,28 @@ function approveAll(){
   if (both) both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(true); };
 }
 async function reviewLink(){
+  if (!client().review) return;
   const m = cur(); if (!m || !m.data.posts.length) { toast('No posts this month to send yet'); return; }
   try {
     await saveAll();
     const j = await api('review.create', { client: client().name, month: m.key });
-    try { await navigator.clipboard.writeText(j.url); } catch {}
-    window.open(j.url, '_blank', 'noopener');
-    toast('Review link copied. The client’s answers show on each post here.');
+    // the link in a window of its own, ready to copy into an email or text to the client
+    const c = client();
+    const link = el('input', { type:'text', class:'linkbox', value: j.url, readonly: true, 'aria-label':'Client review link', onfocus: e => { e.target.select(); e.target.scrollLeft = 0; } });
+    const copy = el('button', { class:'btn primary' }, icon('link'), 'Copy link');
+    copy.onclick = async () => {
+      link.select();
+      try { await navigator.clipboard.writeText(j.url); } catch { document.execCommand('copy'); }
+      copy.lastChild.textContent = 'Copied'; toast('Review link copied');
+      setTimeout(() => { copy.lastChild.textContent = 'Copy link'; }, 2500);
+    };
+    const done = el('button', { class:'btn' }, 'Done');
+    const dlg = dialog('Send for client review', (c.full || c.name) + ', ' + MONTHS[ST.m] + ' ' + ST.y, [
+      el('div', { class:'linkrow' }, link, copy),
+      el('p', { class:'hint' }, 'Paste this into an email or text to the client. It opens their ' + MONTHS[ST.m] + ' posts with no login, and asks for their name first so you know who to contact about their feedback. Their answers show on each post here.')],
+      [el('a', { class:'btn ghost', href: j.url, target:'_blank', rel:'noopener', style:'margin-right:auto;text-decoration:none' }, icon('open'), 'Preview as the client'), done]);
+    done.onclick = () => dlg.close();
+    link.focus();
   } catch (err) { toast('Couldn’t make the link: ' + err.message); }
 }
 function printReport(){
@@ -1104,10 +1307,13 @@ function renderWorkspace(fresh){
   const act = document.activeElement, key = act && act.dataset ? act.dataset.k : null;
   const sel = key && 'selectionStart' in act ? [act.selectionStart, act.selectionEnd] : null;
   const oldEd = $('.ce-ed'), scroll = oldEd ? oldEd.scrollTop : 0, oldPrev = $('.ce-prev'), pscroll = oldPrev ? oldPrev.scrollTop : 0;
+  const typed = fresh ? [] : [...document.querySelectorAll('.ce-ed [data-k="_note"], .ce-ed [data-k="_regen"], .ce-ed [data-k="_about"]')].map(n => [n.dataset.k, n.value]);
   WS.frame = null; WS.ready = false; WS.frameFor = null;
   $('#layer').replaceChildren(el('div', { class:'ws', role:'dialog', 'aria-modal':'true', 'aria-label':'Post editor' }, head,
     el('div', { class:'ce' }, previewSide(p), editorSide(p))));
   if (!fresh) { $('.ce-ed').scrollTop = scroll; $('.ce-prev').scrollTop = pscroll; }
+  typed.forEach(([k, v]) => { const n = $('.ce-ed [data-k="' + k + '"]'); if (n && v) n.value = v; });
+  if (WS.flash) { WS.flash = false; const f = $('#clientFeedback'); if (f) { f.classList.add('flash'); f.scrollIntoView({ block:'nearest' }); } }
   if (key) { const n = $('.ce-ed [data-k="' + key + '"]'); if (n) { n.focus(); if (sel && n.setSelectionRange) try { n.setSelectionRange(sel[0], sel[1]); } catch {} } }
   sizeCaption();
   // a brand-new post starts with the cursor in Topic
@@ -1237,7 +1443,6 @@ function editorSide(p){
   const back = p.status !== 'review' ? el('button', { class:'btn link', onclick: () => { setStatus(p, 'review'); renderWorkspace(); render(); } }, 'Move back to Needs review') : null;
   const noteBox = el('textarea', { rows:2, placeholder:'Feedback or creative direction for this post', 'data-k':'_note' });
   const thread = (p.feedback || []).slice().reverse().filter(f => f.note).slice(0, 12);
-  const clientNotes = (p.clientComments || []).filter(c => c.note).slice(-6).reverse();
 
   // schedule and format
   const cats = categories();
@@ -1280,6 +1485,7 @@ function editorSide(p){
     el('p', { class:'hint' }, aiOn ? 'Claude writes the topic, caption, category and image idea for this day, using the voice guide, past posts and the school calendar. You can change anything after.' : 'AI writing isn\u2019t set up on this server.'),
     el('div', { class:'aiask' }, about, write)) : null;
   return el('div', { class:'ce-ed' }, el('div', { class:'inner' },
+    feedbackCard(p),
     aiBar,
     el('div', { class:'card main' },
       el('div', { class:'field topic' }, el('label', { class:'lbl-lg' }, 'Topic'), text('title', 'What this post is about, in a few words'),
@@ -1288,9 +1494,8 @@ function editorSide(p){
         el('div', { class:'capmeta' }, el('span', { id:'capCount' }, capCount(p.post)), el('span', {}, 'Saves automatically')))),
     el('div', { class:'card' }, el('div', { class:'card-h' }, el('h3', {}, 'Review'), el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)),
       decide, back,
-      el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); touch(p); renderWorkspace(); } }, 'Add note'))),
-      thread.length || clientNotes.length ? el('div', { class:'notes' },
-        ...clientNotes.map(c => el('div', { class:'cmt' }, el('small', {}, 'Client' + (c.name ? ', ' + c.name : '') + ' · ' + when(c.at)), c.note)),
+      el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); noteBox.value = ''; touch(p); renderWorkspace(); } }, 'Add note'))),
+      thread.length ? el('div', { class:'notes' },
         ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
       el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', 'data-k':'_who', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
     slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic.')) : null,
@@ -1312,6 +1517,38 @@ function editorSide(p){
       el('p', { class:'hint' }, 'Writes a new version of this post only. The current wording is kept under Earlier wording.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
     el('div', { class:'danger-row' }, el('span', {}, 'Removes only this post. Other posts and months aren’t touched.'),
       el('button', { class:'btn sm no', onclick: () => deletePost(p) }, icon('trash'), 'Delete post'))));
+}
+
+// What the client said on their review link: where the post stands with them, their latest
+// request for changes up front, and everything they said before it. These come from the client's
+// own record on the post, which edits, rewrites and approvals here never touch.
+const CLIENT_DID = { approved:'Approved', changes:'Requested changes', declined:'Declined', comment:'Commented', edited:'Edited' };
+function feedbackCard(p){
+  const all = (p.clientComments || []).slice().reverse(), latest = p.client;
+  if (!latest && !all.length) return null;
+  const ask = all.find(c => c.decision === 'changes' && c.note), hot = asksChanges(p);
+  // a decline with a reason is shown up front too
+  const why = latest && latest.decision === 'declined' && latest.note ? all.find(c => c.decision === 'declined' && c.at === latest.at) || latest : null;
+  const rest = all.filter(c => c !== ask && c !== why), st = shown(p);
+  const fact = (k, v) => el('div', {}, el('dt', {}, k), el('dd', {}, v));
+  const line = c => el('div', { class:'cmt' }, el('small', {}, (c.name || 'Client') + ' · ' + (CLIENT_DID[c.decision] || 'Note') + ' · ' + fullWhen(c.at)), c.note || '');
+  return el('section', { class:'card fbk' + (hot ? ' hot' : ''), id:'clientFeedback', 'aria-label':'Client feedback' },
+    el('div', { class:'card-h' }, el('h3', { style:'display:flex;gap:6px;align-items:center' }, icon('chat'), 'Client feedback'),
+      el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)),
+    el('dl', { class:'facts' },
+      fact('Latest client decision', latest ? CLIENT_DID[latest.decision] || latest.decision : 'No decision yet'),
+      fact('Reviewer', (latest || all[0]).name || 'Not given'),
+      fact('Responded', fullWhen((latest || all[0]).at))),
+    ask ? el('div', { class:'latest' + (hot ? ' changes' : '') },
+      el('span', { class:'what' }, hot ? 'Requested changes' : 'Earlier request for changes'),
+      el('blockquote', {}, ask.note),
+      el('span', { class:'who' }, el('b', {}, ask.name || 'Client'), ' · ' + fullWhen(ask.at))) : null,
+    why ? el('div', { class:'latest declined' },
+      el('span', { class:'what' }, 'Declined'), el('blockquote', {}, why.note),
+      el('span', { class:'who' }, el('b', {}, why.name || 'Client'), ' · ' + fullWhen(why.at))) : null,
+    rest.length ? el('details', { class:'sec small', open: rest.length <= 4 || null },
+      el('summary', {}, 'Feedback history (' + rest.length + ')'), el('div', { class:'in notes' }, ...rest.map(line))) : null,
+    hot ? el('p', { class:'hint' }, 'Once the changes are made, approve the post or move it back to Needs review. The client\u2019s notes stay here.') : null);
 }
 
 // One post written by AI for the day it sits on, with the same guide, examples and events as

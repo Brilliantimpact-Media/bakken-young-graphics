@@ -17,6 +17,9 @@ import Anthropic from '@anthropic-ai/sdk';
 const MODEL = 'claude-opus-5-5';
 export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Brilliant Impact': 'brilliant-impact' };
 const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': 'Bakken-Young Funeral & Cremation Services', 'McMillan': 'McMillan Precision Electric Motors', 'Brilliant Impact': 'Brilliant Impact' };
+// The clients whose months can be sent for review on a private link (clients.js marks the same
+// ones with review: true). Links for any other client don't open.
+export const REVIEW_CLIENTS = ['Spring Forth'];
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const now = () => new Date().toISOString();
 
@@ -325,6 +328,7 @@ const ACTIONS = {
 
   // ---------- client review links ----------
   'review.create': async (env, b, ctx) => {
+    if (!REVIEW_CLIENTS.includes(b.client)) return { ok: false, error: 'Client review isn\u2019t turned on for this client yet' };
     // one link per month: making it again returns the same link, so one already sent keeps working
     const had = await env.DB.prepare('SELECT token FROM reviews WHERE client = ? AND month = ? ORDER BY created_at LIMIT 1').bind(b.client, b.month).first();
     const token = had ? had.token : randomToken();
@@ -332,7 +336,63 @@ const ACTIONS = {
       .bind(token, b.client, b.month, ctx.user, now()).run();
     return { ok: true, url: ctx.origin + '/review/?t=' + token };
   },
+
+  // ---------- live updates and notifications ----------
+  // The open calendar asks every few seconds: the month's revision (did anyone, often a client,
+  // save it?) and the newest client response. Two one-row reads; the full list is only fetched
+  // when the newest response changes.
+  live: async (env, b) => {
+    const [m, r] = await env.DB.batch([
+      env.DB.prepare('SELECT rev FROM months WHERE client = ? AND month = ?').bind(b.client || '', b.month || ''),
+      env.DB.prepare('SELECT MAX(id) AS latest FROM responses')]);
+    return { ok: true, rev: m.results[0] ? m.results[0].rev : 0, latest: (r.results[0] && r.results[0].latest) || 0 };
+  },
+  'notices.list': async (env, b, ctx) => ({ ok: true, ...(await notices(env, ctx.user)) }),
+  'notices.read': async (env, b, ctx) => {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 100);
+    if (ids.length) await env.DB.batch(ids.map(id => env.DB.prepare('INSERT OR IGNORE INTO notice_reads (user, response_id) VALUES (?, ?)').bind(ctx.user, id)));
+    return { ok: true };
+  },
 };
+
+// What clients did on their review links, newest first, for the team's bell. Each response row is
+// one notification; the rows written together by "Approve the whole month" become one. A
+// notification is unread until this team member opens or marks it (anything older than 30 days
+// counts as read, so a first visit isn't a wall of old activity).
+const MONTH_NOTE = 'Approved with the whole month';
+async function notices(env, user) {
+  const rows = (await env.DB.prepare(`SELECT r.id, r.post_id, r.decision, r.note, r.name, r.created_at, v.client, v.month
+    FROM responses r JOIN reviews v ON v.token = r.token ORDER BY r.id DESC LIMIT 200`).all()).results;
+  const items = [], months = new Map();
+  for (const x of rows) {
+    const whole = x.note === MONTH_NOTE;
+    const prev = whole && items.find(i => i.kind === 'month' && i.client === x.client && i.month === x.month && i.at === x.created_at);
+    if (prev) { prev.count++; continue; }
+    if (items.length >= 50) break;
+    const kind = whole ? 'month' : x.decision === 'edited' || /^Edited the (text|graphic)$/.test(x.note || '') ? 'edited' : x.decision;
+    items.push({ id: x.id, kind, client: x.client, clientFull: CLIENT_NAMES[x.client] || x.client, slug: CLIENT_SLUGS[x.client] || null,
+      month: x.month, postId: whole ? null : x.post_id, name: x.name || '', note: whole ? '' : (x.note || ''), at: x.created_at, count: 1 });
+    if (!whole) months.set(x.client + '|' + x.month, [x.client, x.month]);
+  }
+  // each post's topic and date, read from inside the month's JSON without loading it all
+  const pairs = [...months.values()];
+  const found = pairs.length ? await env.DB.batch(pairs.map(([c, m]) => env.DB.prepare(
+    `SELECT json_extract(p.value, '$.id') AS id, json_extract(p.value, '$.title') AS title, json_extract(p.value, '$.hook') AS hook, json_extract(p.value, '$.iso') AS iso
+     FROM months, json_each(months.data, '$.posts') AS p WHERE months.client = ? AND months.month = ?`).bind(c, m))) : [];
+  const posts = new Map();
+  found.forEach((res, i) => res.results.forEach(p => posts.set(pairs[i].join('|') + '|' + p.id, p)));
+  const read = new Set(items.length ? (await env.DB.prepare(`SELECT response_id FROM notice_reads WHERE user = ? AND response_id >= ?`)
+    .bind(user, items[items.length - 1].id).all()).results.map(r => r.response_id) : []);
+  const old = new Date(Date.now() - 30 * 864e5).toISOString();
+  items.forEach(i => {
+    const p = i.postId && posts.get(i.client + '|' + i.month + '|' + i.postId);
+    i.topic = p ? (p.title || p.hook || '') : '';
+    i.iso = p ? p.iso : null;
+    i.gone = !!i.postId && !p;
+    i.read = read.has(i.id) || i.at < old;
+  });
+  return { items, latest: rows.length ? rows[0].id : 0, unread: items.filter(i => !i.read).length };
+}
 
 // ---------- email alerts ----------
 // When a client answers on their review link, the team gets an email. Sent through Resend when
@@ -620,7 +680,8 @@ async function settingsGet(env, client, key) {
 // ---------- the client review page's endpoints ----------
 async function reviewByToken(env, t) {
   if (!t) return null;
-  return env.DB.prepare('SELECT * FROM reviews WHERE token = ?').bind(t).first();
+  const r = await env.DB.prepare('SELECT * FROM reviews WHERE token = ?').bind(t).first();
+  return r && REVIEW_CLIENTS.includes(r.client) ? r : null;
 }
 async function reviewGet(env, t) {
   const r = await reviewByToken(env, t);
@@ -636,6 +697,7 @@ async function reviewGet(env, t) {
   return { ok: true, client: r.client, clientFull: full, slug: CLIENT_SLUGS[r.client] || null, month: r.month, label, clientApproved: data.clientApproved || null,
     posts: (data.posts || []).filter(forClient).sort((a, b2) => a.iso < b2.iso ? -1 : 1).map(p => ({
       id: p.id, iso: p.iso, bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post, title: p.title || '', format: p.format || '',
+      description: p.description || '', photoIdea: p.photoIdea || '', platforms: p.platforms || [],
       slides: (p.slides || []).map((sl, i) => ({ title: sl.title, text: sl.text,
         graphic: p.slideGraphics && p.slideGraphics[i] && p.slideGraphics[i].graphic ? '/api/review/file?t=' + encodeURIComponent(t) + '&k=' + encodeURIComponent(p.slideGraphics[i].graphic.id) : null })),
       graphic: p.graphic && p.graphic.id ? '/api/review/file?t=' + encodeURIComponent(t) + '&k=' + encodeURIComponent(p.graphic.id) : null,
@@ -735,9 +797,9 @@ async function reviewText(env, b) {
       .bind(JSON.stringify(store), rev, at, r.client, r.month, data.rev).run();
     if (res.meta.changes) {
       await env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(b.t, b.postId, 'comment', 'Edited the text', name, at).run();
+        .bind(b.t, b.postId, 'edited', 'Edited the text', name, at).run();
       await alertTeam(env, r, (name || 'The client') + ' edited a post\u2019s text', [(post.title || post.hook || post.iso) + ' (' + post.iso + ')']);
-      return { ok: true, post: { title: post.title, hook: post.noHead ? '' : post.hook, post: post.post, slides: (post.slides || []).map(sl => ({ title: sl.title, text: sl.text })) }, entry: { decision: 'comment', note: 'Edited the text', name, at } };
+      return { ok: true, post: { title: post.title, hook: post.noHead ? '' : post.hook, post: post.post, slides: (post.slides || []).map(sl => ({ title: sl.title, text: sl.text })) }, entry: { decision: 'edited', note: 'Edited the text', name, at } };
     }
   }
   return { ok: false, error: 'Please try again' };

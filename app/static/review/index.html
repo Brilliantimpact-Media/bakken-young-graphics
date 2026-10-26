@@ -66,8 +66,8 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,38px);line-height:1.1;mar
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .spacer{flex:1}
 .who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-.who input{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 10px;width:170px;min-width:0}
-.who input.need{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.who b{color:var(--ink)}
+.who button{border:0;background:none;padding:2px;color:var(--accent);font-weight:500;text-decoration:underline}
 
 /* graphics */
 .media{position:relative;background:var(--pend-soft);overflow:hidden;aspect-ratio:4/5}
@@ -112,17 +112,28 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,38px);line-height:1.1;mar
 .chip{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;border:1px solid var(--line);color:var(--accent);background:var(--accent-soft);text-transform:uppercase;letter-spacing:.04em}
 .count{font-size:12px;color:var(--muted)}
 
-/* dialog */
+/* one post: the feed preview on the left, what it is and the review on the right */
 .scrim{position:fixed;inset:0;z-index:20;background:rgba(8,12,14,.62);display:flex;align-items:center;justify-content:center;padding:16px}
-.dlg{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);width:min(1040px,100%);max-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);overflow:hidden}
-.dlg .left{background:var(--bg);padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:auto;min-width:0}
-.stage{width:min(100%,420px)}
-.stage .media{border-radius:12px;box-shadow:var(--shadow)}
-.dlg .right{padding:24px;overflow:auto;display:flex;flex-direction:column;gap:14px;min-width:0}
-.dlg .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.dlg h3{font-family:var(--display);font-size:22px;margin:4px 0 0;line-height:1.2;font-weight:700}
+.dlg{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);width:min(1120px,100%);max-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'left top' 'left right';overflow:hidden}
+.dlg .left{grid-area:left;background:var(--bg);padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:auto;min-width:0}
+.dlg .right{grid-area:right;padding:16px 26px 26px;overflow:auto;display:flex;flex-direction:column;gap:18px;min-width:0}
+.dlg .top{grid-area:top;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:16px 26px 0}
+.lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 4px}
+.topic{font-family:var(--display);font-size:24px;margin:0;line-height:1.2;font-weight:700;text-wrap:balance}
+.capbox{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre-line;font-size:17px;line-height:1.6;overflow-wrap:anywhere}
+.capbox.empty{color:var(--muted);font-style:italic;font-size:15px}
+.tag{color:var(--accent)}
+.slidelist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.slidelist b{font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 18px;margin:0;padding:14px 0 0;border-top:1px solid var(--line)}
+.facts div{min-width:0}
+.facts dt{font-size:12px;color:var(--muted);font-weight:500}
+.facts dd{margin:2px 0 0;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.extra{font-size:14px;color:var(--ink);margin:0}
+.extra b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.review{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.review h4{margin:0;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.caption{white-space:pre-line;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .go{border:0;border-radius:9px;padding:10px 16px;font-weight:700}
 .go.ok{background:var(--ok);color:#fff}
@@ -131,31 +142,94 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,38px);line-height:1.1;mar
 .go.ghost{background:none;border:1px solid var(--line)}
 .go[disabled]{opacity:.5;cursor:default}
 .go[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent-soft)}
-textarea{width:100%;min-height:76px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
-.box{display:flex;flex-direction:column;gap:8px}
-.box.edit{gap:6px}
+textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.box{display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+.box textarea{background:var(--surface)}
+.box.chg{border-color:var(--warn)}
+.box.edit{gap:6px;background:none;border:0;padding:0}
 .ed{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);font:inherit;color:inherit;min-width:0}
 textarea.ed{resize:vertical;line-height:1.5}
 .slide-ed{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.4fr);gap:6px;align-items:center}
 .slide-ed span{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
-.box label{font-size:13px;font-weight:700}
+.box label{font-size:14px;font-weight:700}
+.box .about{font-size:13px;color:var(--muted);margin:-4px 0 0}
+.ferr{color:var(--no);font-size:13px;font-weight:500;margin:0}
+.thanks{display:flex;gap:12px;align-items:flex-start;background:var(--ok-soft);border-radius:12px;padding:12px 14px;font-size:14px}
+.thanks.changes{background:var(--warn-soft)}
+.thanks .ic{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.thanks.changes .ic{background:var(--warn)}
+.thanks b{display:block}
+.thanks q{display:block;margin-top:4px;color:var(--muted);white-space:pre-line;quotes:'\201c' '\201d'}
+.thanks .btn{margin-top:8px}
 .cmts{display:flex;flex-direction:column;gap:10px}
 .cmt{font-size:14px;background:var(--bg);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-line}
 .cmt small{display:block;color:var(--muted);font-size:12px}
 .hint{font-size:12px;color:var(--muted);margin:0}
 .x{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;flex:none}
-.slides{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,420px)}
-.slides .sl{all:unset;cursor:pointer;width:56px;aspect-ratio:4/5;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--pend-soft);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
-.slides .sl:hover{border-color:var(--accent)}
+.slides{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,440px)}
+.slides .sl{all:unset;cursor:pointer;width:56px;aspect-ratio:4/5;border-radius:6px;overflow:hidden;border:2px solid var(--line);background:var(--pend-soft);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.slides .sl:hover,.slides .sl[aria-current="true"]{border-color:var(--accent)}
 .slides .sl img{width:100%;height:100%;object-fit:cover;display:block}
-.pn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:min(100%,420px);font-size:13px;color:var(--muted)}
+.pn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:min(100%,440px);font-size:13px;color:var(--muted)}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:500}
 .btn[disabled]{opacity:.4;cursor:default}
 .err{margin-top:40px;padding:40px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
 
+/* the feed preview, as the post will look on Facebook or Instagram */
+.fb{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;width:min(100%,440px);flex:none}
+.fb-h{display:flex;gap:10px;align-items:center;padding:12px 14px}
+.fb-h>div{min-width:0;flex:1}
+.fb-h b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb-h small{display:block;color:var(--muted);font-size:12px}
+.fb-av{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-weight:700;background:var(--accent)}
+.fb-av img{width:78%;height:78%;object-fit:contain}
+.fb-media{position:relative;aspect-ratio:4/5;background:var(--pend-soft);display:flex;align-items:center;justify-content:center}
+.fb-media.none{aspect-ratio:auto;min-height:220px}
+.fb-media img{width:100%;height:100%;object-fit:contain;display:block}
+.fb-empty{text-align:center;color:var(--muted);padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;max-width:320px}
+.fb-empty svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.fb-empty b{color:var(--ink);font-size:15px}
+.fb-count{position:absolute;top:10px;right:10px;background:rgba(10,14,16,.68);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums}
+.fb-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#16202a;font-size:18px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0}
+.fb-nav.l{left:8px} .fb-nav.r{right:8px}
+.fb-dots{display:flex;justify-content:center;gap:4px;padding:8px 0 0}
+.fb-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.fb-dots i.on{background:var(--accent)}
+.fb-acts{display:flex;gap:18px;padding:10px 14px 2px;color:var(--muted);font-size:13px;font-weight:700}
+.fb-cap{padding:6px 14px 0;margin-bottom:14px;font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fb-cap.empty{color:var(--muted);font-style:italic}
+
+/* the welcome screen and the name prompt */
+dialog.nm{border:0;border-radius:18px;padding:0;width:min(520px,calc(100% - 32px));background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+dialog.nm::backdrop{background:rgba(8,12,14,.62)}
+.nm form{padding:28px clamp(20px,5vw,34px) 26px;display:flex;flex-direction:column;gap:14px}
+.nm h2{font-family:var(--display);font-size:clamp(24px,5vw,30px);line-height:1.15;margin:0;font-weight:700;text-wrap:balance}
+.nm p{margin:0;color:var(--muted)}
+.nm .for{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.02em}
+.nm ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:s}
+.nm li{display:flex;gap:12px;align-items:flex-start;counter-increment:s;font-size:14px}
+.nm li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.nm li b{display:block}
+.nm li span{color:var(--muted)}
+.nm label{font-weight:700;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.nm input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;font-size:16px}
+.nm input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.nm .row{all:unset;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nm .start{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:16px}
+.nm .skip{background:none;border:0;color:var(--muted);text-decoration:underline;padding:8px}
+
 @media (max-width:860px){
-  .dlg{grid-template-columns:1fr;overflow:auto}
+  /* phones and small tablets: the preview, then the words, with the answer buttons kept in reach */
+  .scrim{padding:0;align-items:stretch}
+  .dlg{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:'top' 'left' 'right';overflow:auto;border-radius:0;max-height:none;height:100%}
   .dlg .left,.dlg .right{overflow:visible}
+  .dlg .left{padding:16px 16px 18px;order:0}
+  .dlg .right{padding:18px 16px 24px}
+  .dlg .top{position:sticky;top:0;z-index:3;background:var(--surface);padding:10px 16px;border-bottom:1px solid var(--line)}
+  .fb-cap{display:none}
+  .decide{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .topic{font-size:21px}
+  .capbox{font-size:16px}
   .row{grid-template-columns:110px minmax(0,1fr);gap:12px;padding:10px}
 }
 @media (max-width:760px){
@@ -166,7 +240,6 @@ textarea.ed{resize:vertical;line-height:1.5}
   .day{min-height:0}
   .day .n .wd{display:inline}
   .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-  .who input{width:130px}
 }
 @media (prefers-reduced-motion:no-preference){.tile,.row{transition:border-color .15s,box-shadow .15s}}
 </style>
@@ -193,11 +266,12 @@ textarea.ed{resize:vertical;line-height:1.5}
     </div>
     <div class="seg" role="group" aria-label="Show" id="filters"></div>
     <div class="spacer"></div>
-    <label class="who">Reviewing as <input id="name" type="text" placeholder="Your name" autocomplete="name"></label>
+    <div class="who" id="who" aria-live="polite"></div>
   </div>
   <main id="main"></main>
 </div>
 <div id="layer"></div>
+<script src="brand.js"></script>
 <script>
 'use strict';
 const T = new URLSearchParams(location.search).get('t');
@@ -213,8 +287,13 @@ const el = (tag, attrs, ...kids) => {
 };
 const STATUS = { pending:'To review', approved:'Approved', changes:'Changes requested', declined:'Declined', edited:'Edited' };
 const FILTERS = [['all','All'], ['pending','To review'], ['approved','Approved'], ['changes','Changes'], ['edited','Edited'], ['declined','Declined']];
+const FORMAT = { static:'Static graphic', carousel:'Carousel', reel:'Reel', story:'Story' };
 const store = { get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
 let DATA = null, VIEW = store.get('review-view') || 'cal', FILTER = 'all', OPEN = -1;
+// who is reviewing: asked once, then remembered on this device for every answer
+let NAME = store.get('review-name');
+// the open post's carousel slide, the answer box being written, and the last answer sent
+let SLIDE = 0, MODE = null, DRAFT = '', DONE = null, BUSY = false;
 
 const dateOf = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDay = iso => dateOf(iso).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
@@ -222,6 +301,9 @@ const shortDay = iso => dateOf(iso).toLocaleDateString('en-US', { weekday:'short
 const statusOf = p => (p.client && p.client.decision) || 'pending';
 const when = at => new Date(at).toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
 const shown = () => DATA.posts.filter(p => FILTER === 'all' || statusOf(p) === FILTER);
+const topicOf = p => p.title || p.hook || 'Untitled post';
+// hashtags in the client's accent colour, as they show in the feed
+const withTags = text => String(text || '').split(/(#[\p{L}\p{N}_]+)/u).map((part, i) => i % 2 ? el('span', { class:'tag' }, part) : part);
 
 async function load(){
   if (!T) return fail('This link is missing its code. Please use the full link you were sent.');
@@ -233,16 +315,66 @@ async function load(){
   $('#sub').textContent = DATA.label + ' · ' + DATA.posts.length + ' posts for your review';
   $('#mlabel').textContent = DATA.label;
   $('#tools').hidden = false;
-  const name = $('#name'); name.value = store.get('review-name');
-  name.addEventListener('input', () => { store.set('review-name', name.value.trim()); name.classList.remove('need'); });
   $('#vCal').onclick = () => setView('cal'); $('#vList').onclick = () => setView('list');
+  showWho();
   render();
   const reopen = new URLSearchParams(location.search).get('open');
   const at = DATA.posts.findIndex(p => p.id === reopen);
   if (at >= 0) openPost(at);
+  // a first visit starts with how the review works and who is reviewing
+  if (!NAME) askName({ welcome: true });
 }
 function fail(msg){ $('#sub').textContent = ''; $('#main').replaceChildren(el('div', { class:'err' }, msg)); }
 function setView(v){ VIEW = v; store.set('review-view', v); render(); }
+
+// ---------- who is reviewing ----------
+function setName(v){ NAME = v.trim().slice(0, 120); store.set('review-name', NAME); showWho(); }
+function showWho(){
+  $('#who').replaceChildren(...(NAME
+    ? ['Reviewing as ', el('b', {}, NAME), ' ', el('button', { type:'button', onclick:() => askName({}) }, 'Change')]
+    : [el('button', { type:'button', onclick:() => askName({}) }, 'Add your name')]));
+}
+// Answers carry the reviewer's name: anything that records one asks for it first, then carries on
+function withName(then){ if (NAME) then(); else askName({ then }); }
+function askName(opts){
+  const welcome = !!opts.welcome;
+  const input = el('input', { type:'text', id:'nmName', autocomplete:'name', placeholder:'Enter your name', maxlength:'120', required:true });
+  input.value = NAME;
+  const err = el('p', { class:'ferr', hidden:true, id:'nmErr' }, 'Please enter your name so the team knows who reviewed.');
+  const dlg = el('dialog', { class:'nm', 'aria-labelledby':'nmTitle' });
+  const form = el('form', { novalidate:true, onsubmit: e => {
+    e.preventDefault();
+    if (!input.value.trim()) { err.hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+    setName(input.value); dlg.close();
+    if (opts.then) opts.then();
+  } },
+    welcome ? [
+      el('div', { class:'for' }, DATA.clientFull + ' · ' + DATA.label),
+      el('h2', { id:'nmTitle' }, 'Welcome to Your Content Review!'),
+      el('p', {}, 'We’ve prepared your upcoming social media content for you to review. Here’s how it works:'),
+      el('ol', {},
+        el('li', {}, el('div', {}, el('b', {}, 'Review your posts'), el('span', {}, 'Read the captions and topics, and preview the graphics.'))),
+        el('li', {}, el('div', {}, el('b', {}, 'Share your feedback'), el('span', {}, 'Approve posts you like, or request changes with a comment.'))),
+        el('li', {}, el('div', {}, el('b', {}, 'Finish your review'), el('span', {}, 'Continue through the calendar until you’ve reviewed everything.'))))
+    ] : [
+      el('h2', { id:'nmTitle' }, NAME ? 'Change your name' : 'Who’s reviewing?'),
+      el('p', {}, 'Your name goes with your approvals and comments, so the Brilliant Impact team knows who answered.')
+    ],
+    el('label', { for:'nmName' }, 'Your name', input),
+    welcome ? el('p', { class:'hint', style:'margin-top:-6px' }, 'So we know who to contact if we have any questions about your feedback.') : null, err,
+    el('div', { class:'row' },
+      el('button', { type:'submit', class:'start' }, welcome ? 'Start Reviewing' : NAME ? 'Save' : 'Continue'),
+      welcome ? null : el('button', { type:'button', class:'skip', onclick:() => dlg.close() }, 'Cancel')),
+    welcome ? el('p', { class:'hint' }, 'You’ll only be asked once on this device. You can change your name at any time.') : null);
+  input.setAttribute('aria-describedby', 'nmErr');
+  input.addEventListener('input', () => { err.hidden = true; input.removeAttribute('aria-invalid'); });
+  dlg.append(form);
+  // the welcome needs a name before the review starts, so Escape doesn't skip it
+  if (welcome) { dlg.addEventListener('keydown', e => { if (e.key === 'Escape') e.preventDefault(); }); dlg.addEventListener('cancel', e => e.preventDefault()); }
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal(); input.focus();
+}
 
 function render(){
   // progress
@@ -264,9 +396,12 @@ function render(){
   if (OPEN >= 0) openPost(OPEN, true);
 }
 
+// the post's graphic, or a carousel's first slide that has one
+const coverOf = p => p.graphic || ((p.slides || []).find(sl => sl.graphic) || {}).graphic || null;
 function media(p, big){
+  const src = coverOf(p);
   return el('div', { class:'media' },
-    p.graphic ? el('img', { src:p.graphic, alt:'Graphic for ' + longDay(p.iso), loading: big ? 'eager' : 'lazy' }) : el('div', { class:'none' }, 'Graphic coming soon'),
+    src ? el('img', { src, alt:'Graphic for ' + longDay(p.iso), loading: big ? 'eager' : 'lazy' }) : el('div', { class:'none' }, p.photoIdea ? 'Graphic in progress' : 'No graphic yet'),
     el('span', { class:'ring ' + statusOf(p), title:STATUS[statusOf(p)] }));
 }
 
@@ -279,9 +414,9 @@ function calendar(list){
     const posts = list.filter(p => p.iso === iso), out = d.getMonth() !== m;
     cells.push(el('div', { class:'day' + (out ? ' out' : '') + (posts.length ? '' : ' blank') },
       el('div', { class:'n' }, el('span', { class:'wd' }, d.toLocaleDateString('en-US', { weekday:'long', month:'long' }) + ' '), String(d.getDate())),
-      posts.length ? el('div', { class:'tiles' }, ...posts.map(p => el('button', { class:'tile', onclick:() => openPost(DATA.posts.indexOf(p)), 'aria-label':'Open the ' + longDay(p.iso) + ' post' },
+      posts.length ? el('div', { class:'tiles' }, ...posts.map(p => el('button', { class:'tile', onclick:() => openPost(DATA.posts.indexOf(p)), 'aria-label':'Open the ' + longDay(p.iso) + ' post: ' + topicOf(p) },
         media(p), el('span', { class:'cap' }, el('span', { class:'meta' }, (p.bucket || 'Post') + ' · ' + STATUS[statusOf(p)]),
-          el('span', { class:'txt' }, p.hook || p.post || ''))))) : null));
+          el('span', { class:'txt' }, p.title || p.hook || p.post || ''))))) : null));
     if (cells.length > 42) break;
   }
   return el('section', { class:'cal' },
@@ -300,32 +435,144 @@ function rows(list){
       el('div', {},
         el('div', { class:'when' }, el('b', {}, longDay(p.iso)), p.bucket ? el('span', { class:'chip' }, p.bucket) : null, pill(p),
           (p.thread || []).length ? el('span', { class:'count' }, p.thread.length + ' note' + (p.thread.length === 1 ? '' : 's')) : null),
-        p.title ? el('div', { class:'hook' }, p.title) : p.hook ? el('div', { class:'hook' }, p.hook) : el('div', { class:'hook muted' }, 'Photo only, no headline on the graphic'),
-        p.format === 'carousel' && (p.slides || []).length ? el('div', { class:'count' }, 'Carousel \u00b7 ' + p.slides.length + ' slides') : null,
-        el('div', { class:'copy' }, p.post || ''))));
+        el('div', { class:'lbl', style:'margin-top:10px' }, 'Topic'),
+        el('div', { class:'hook', style:'margin-top:0' }, topicOf(p)),
+        p.format === 'carousel' && (p.slides || []).length ? el('div', { class:'count' }, 'Carousel · ' + p.slides.length + ' slides') : null,
+        el('div', { class:'lbl', style:'margin-top:10px' }, 'Caption'),
+        el('div', { class:'copy', style:'margin-top:0' }, p.post || ''))));
   });
   return el('section', { class:'list' }, ...out);
 }
 const pill = p => el('span', { class:'pill ' + statusOf(p) }, el('span', { class:'dot' }), STATUS[statusOf(p)]);
 
-// ---------- one post: graphic and copy side by side ----------
+// ---------- one post: the feed preview on the left, what it is and the review on the right ----------
+const PLACEHOLDER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.8"/><path d="M21 15l-5-5L5 21"/></svg>';
+function preview(p){
+  const carousel = p.format === 'carousel' && (p.slides || []).length > 0;
+  // a carousel shows its slides; one without slide graphics yet falls back to the post's graphic
+  const imgs = carousel && p.slides.some(sl => sl.graphic) ? p.slides.map(sl => sl.graphic) : [p.graphic];
+  const n = imgs.length; SLIDE = Math.min(SLIDE, n - 1);
+  const src = imgs[SLIDE];
+  const b = (window.REVIEW_BRAND || {})[DATA.slug] || {};
+  const empty = el('div', { class:'fb-empty' });
+  empty.innerHTML = PLACEHOLDER_ICON;
+  empty.append(el('b', {}, n > 1 ? 'Slide ' + (SLIDE + 1) + ': graphic in progress' : p.photoIdea ? 'Graphic in progress' : 'No graphic for this post yet'),
+    p.photoIdea ? el('span', {}, 'Image idea: ' + p.photoIdea) : el('span', {}, 'Review the caption for now. The graphic will show here when it’s ready.'));
+  const go = d => { SLIDE += d; openPost(OPEN, true); };
+  return el('article', { class:'fb', 'aria-label':'How the post will look in the feed' },
+    el('div', { class:'fb-h' },
+      el('span', { class:'fb-av', style: b.accent ? 'background:' + b.accent : null }, b.logo ? el('img', { src:b.logo, alt:'' }) : (DATA.clientFull || '?').slice(0, 1)),
+      el('div', {}, el('b', {}, DATA.clientFull), el('small', {}, 'Scheduled for ' + shortDay(p.iso) + ((p.platforms || []).length ? ' · ' + p.platforms.join(', ') : '')))),
+    el('div', { class:'fb-media' + (src ? '' : ' none') },
+      src ? el('img', { src, alt:'The post’s graphic' + (n > 1 ? ', slide ' + (SLIDE + 1) + ' of ' + n : '') }) : empty,
+      n > 1 ? el('span', { class:'fb-count' }, (SLIDE + 1) + '/' + n) : null,
+      n > 1 && SLIDE > 0 ? el('button', { class:'fb-nav l', 'aria-label':'Previous slide', onclick:() => go(-1) }, '‹') : null,
+      n > 1 && SLIDE < n - 1 ? el('button', { class:'fb-nav r', 'aria-label':'Next slide', onclick:() => go(1) }, '›') : null),
+    n > 1 ? el('div', { class:'fb-dots', 'aria-hidden':'true' }, ...imgs.map((_, i) => el('i', { class: i === SLIDE ? 'on' : '' }))) : null,
+    el('div', { class:'fb-acts', 'aria-hidden':'true' }, el('span', {}, 'Like'), el('span', {}, 'Comment'), el('span', {}, 'Share')),
+    el('div', { class:'fb-cap' + (p.post ? '' : ' empty') }, p.post ? withTags(p.post) : 'No caption yet'));
+}
+
 function openPost(i, keep){
+  if (OPEN !== i) { SLIDE = 0; MODE = null; DRAFT = ''; DONE = null; }
   OPEN = i;
   const p = DATA.posts[i]; if (!p) return closePost();
   const order = shown(), at = order.indexOf(p);
   const step = d => { const q = order[at + d]; if (q) openPost(DATA.posts.indexOf(q)); };
-  let mode = null;                                     // which response box is open
-  const area = el('textarea', { placeholder:'' });
-  const send = el('button', { class:'go ok' }, 'Send');
-  const box = el('div', { class:'box', hidden:true }, el('label', { for:'resp' }), area, el('div', { class:'actions' }, send,
-    el('button', { class:'go ghost', onclick:() => { box.hidden = true; mode = null; marks(); } }, 'Cancel')));
-  area.id = 'resp';
   const st = statusOf(p);
-  const bApprove = el('button', { class:'go ok', 'aria-pressed':String(st === 'approved'), onclick:() => respond(p, 'approved', '') }, st === 'approved' ? 'Approved ✓' : 'Approve');
-  const bChanges = el('button', { class:'go chg', 'aria-pressed':String(st === 'changes'), onclick:() => ask('changes') }, 'Request changes');
-  const bDecline = el('button', { class:'go no', 'aria-pressed':String(st === 'declined'), onclick:() => ask('declined') }, 'Decline');
-  const bNote = el('button', { class:'go ghost', onclick:() => ask('comment') }, 'Leave feedback');
-  const bEdit = el('button', { class:'go ghost', onclick:() => editText() }, 'Edit text');
+  const carousel = p.format === 'carousel' && (p.slides || []).length > 0;
+
+  // the answer box: what they'd like changed, why they decline, or a comment
+  let box = null;
+  if (MODE) {
+    const area = el('textarea', { id:'resp', 'aria-describedby':'respErr' });
+    area.value = DRAFT;
+    area.placeholder = MODE === 'declined' ? 'e.g. Not the right time for this topic' : MODE === 'changes' ? 'e.g. Please mention the open house on the 14th, and use a photo from the classroom.' : 'Type here…';
+    area.addEventListener('input', () => { DRAFT = area.value; errNode.hidden = true; });
+    const errNode = el('p', { class:'ferr', id:'respErr', hidden:true });
+    const send = el('button', { class:'go ' + (MODE === 'declined' ? 'no' : MODE === 'changes' ? 'chg' : 'ok') },
+      MODE === 'changes' ? 'Send requested changes' : MODE === 'declined' ? 'Decline post' : 'Send comment');
+    send.onclick = () => {
+      const note = area.value.trim();
+      if ((MODE === 'changes' || MODE === 'comment') && !note) { errNode.textContent = MODE === 'changes' ? 'Please describe what you’d like changed.' : 'Please write your comment first.'; errNode.hidden = false; area.focus(); return; }
+      respond(p, MODE, note);
+    };
+    box = el('div', { class:'box' + (MODE === 'changes' ? ' chg' : '') },
+      el('label', { for:'resp' }, MODE === 'changes' ? 'What would you like changed?' : MODE === 'declined' ? 'Why decline it? (optional)' : 'Your comment'),
+      el('p', { class:'about' }, 'On the ' + longDay(p.iso) + ' post: “' + topicOf(p) + '”'),
+      area, errNode,
+      el('div', { class:'actions' }, send, el('button', { class:'go ghost', onclick:() => { MODE = null; DRAFT = ''; openPost(OPEN, true); } }, 'Cancel')));
+  }
+  const ask = kind => withName(() => { MODE = kind; DONE = null; openPost(OPEN, true); const a = $('#resp'); if (a) a.focus(); });
+  const decide = el('div', { class:'actions decide' },
+    el('button', { class:'go ok', 'aria-pressed':String(st === 'approved'), disabled: BUSY, onclick:() => withName(() => respond(p, 'approved', '')) }, st === 'approved' ? 'Approved ✓' : 'Approve'),
+    el('button', { class:'go chg', 'aria-pressed':String(st === 'changes' || MODE === 'changes'), disabled: BUSY, onclick:() => ask('changes') }, 'Request changes'),
+    el('button', { class:'go no', 'aria-pressed':String(st === 'declined' || MODE === 'declined'), disabled: BUSY, onclick:() => ask('declined') }, 'Decline'),
+    el('button', { class:'go ghost', disabled: BUSY, onclick:() => ask('comment') }, 'Comment'),
+    el('button', { class:'go ghost', disabled: BUSY, onclick:() => withName(editText) }, 'Edit text'));
+
+  // after an answer: a thank-you with what was sent, and the way on to the next post
+  const next = order[at + 1];
+  const thanks = DONE && DONE.id === p.id ? el('div', { class:'thanks ' + DONE.decision, role:'status' },
+    el('span', { class:'ic', 'aria-hidden':'true' }, '✓'),
+    el('div', {},
+      el('b', {}, { changes:'Thanks! Your requested changes have been sent to the Brilliant Impact team.', approved:'Thanks! This post is approved.',
+        declined:'This post is declined. The Brilliant Impact team has been told.', comment:'Thanks! Your comment has been sent to the Brilliant Impact team.' }[DONE.decision]),
+      DONE.note ? el('q', {}, DONE.note) : null,
+      next ? el('button', { class:'btn', onclick:() => step(1) }, 'Next post →') : el('span', { class:'hint', style:'display:block;margin-top:6px' }, 'That was the last post in this view.'))) : null;
+
+  const thread = (p.thread || []).slice().reverse();
+  const did = c => ({ approved:'approved', changes:'requested changes', declined:'declined', comment:'commented',
+    edited: c.note === 'Edited the text' ? 'edited the text' : 'edited the graphic' })[c.decision] || 'answered';
+  const facts = [
+    ['Scheduled date', longDay(p.iso)],
+    ['Post format', (FORMAT[p.format] || p.format || 'Static graphic') + (carousel ? ' · ' + p.slides.length + ' slides' : '')],
+    p.bucket ? ['Category', p.bucket] : null,
+    (p.platforms || []).length ? ['Posting to', p.platforms.join(', ')] : null,
+    p.hook && p.hook !== p.title ? ['Headline on the graphic', p.hook] : null].filter(Boolean);
+
+  // a redraw of the same post keeps both columns where they were scrolled to
+  const scrolled = keep ? ['.dlg', '.dlg .left', '.dlg .right'].map(q => { const n = $('#layer ' + q); return n ? n.scrollTop : 0; }) : null;
+  $('#layer').replaceChildren(el('div', { class:'scrim', onclick:e => { if (e.target === e.currentTarget) closePost(); } },
+    el('div', { class:'dlg', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'dlgTitle' },
+      el('div', { class:'left' },
+        preview(p),
+        carousel && p.slides.some(sl => sl.graphic) ? el('div', { class:'slides', 'aria-label':'Slides' }, ...p.slides.map((sl, i) => el('button', { class:'sl', title: sl.title || 'Slide ' + (i + 1),
+          'aria-label':'Show slide ' + (i + 1), 'aria-current': String(i === SLIDE), onclick:() => { SLIDE = i; openPost(OPEN, true); } },
+          sl.graphic ? el('img', { src: sl.graphic, alt:'' }) : el('span', {}, String(i + 1))))) : null,
+        p.editable && DATA.slug ? el('a', { class:'go ghost edit-btn', href:'/review/studio/' + DATA.slug + '/?t=' + encodeURIComponent(T) + '&post=' + encodeURIComponent(p.id),
+          title:'Change the headline, move things, or zoom the photo' }, '✎ Edit this graphic') : null,
+        el('div', { class:'pn' },
+          el('button', { class:'btn', disabled: at <= 0, onclick:() => step(-1), 'aria-label':'Previous post' }, '← Previous'),
+          el('span', {}, 'Post ' + (at + 1) + ' of ' + order.length),
+          el('button', { class:'btn', disabled: at >= order.length - 1, onclick:() => step(1), 'aria-label':'Next post' }, 'Next →'))),
+      el('div', { class:'top' },
+        el('div', { class:'chips' }, el('span', { class:'eyebrow' }, shortDay(p.iso)), pill(p)),
+        el('button', { class:'x', onclick:closePost, 'aria-label':'Close' }, '✕')),
+      el('div', { class:'right' },
+        el('section', { class:'words' },
+          el('div', { class:'lbl' }, 'Topic'),
+          el('h3', { class:'topic', id:'dlgTitle' }, topicOf(p)),
+          el('div', { class:'lbl', style:'margin-top:16px' }, 'Caption'),
+          el('div', { class:'capbox' + (p.post ? '' : ' empty') }, p.post ? withTags(p.post) : 'No caption yet'),
+          carousel ? el('div', { style:'margin-top:16px' }, el('div', { class:'lbl' }, 'Carousel slides'),
+            el('ol', { class:'slidelist' }, ...p.slides.map(sl => el('li', {}, el('b', {}, sl.title || 'Untitled'), sl.text ? ' ' + sl.text : '')))) : null),
+        el('dl', { class:'facts' }, ...facts.map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))),
+        !p.graphic && p.photoIdea && !carousel ? el('p', { class:'extra' }, el('b', {}, 'Image idea'), p.photoIdea) : null,
+        p.description ? el('p', { class:'extra' }, el('b', {}, 'Additional notes'), p.description) : null,
+        el('section', { class:'review', 'aria-label':'Your review' },
+          el('h4', {}, 'Your review'),
+          decide, box, thanks,
+          thread.length ? el('div', { class:'cmts' }, el('div', { class:'lbl' }, 'Feedback on this post'),
+            ...thread.map(c => el('div', { class:'cmt' },
+              el('small', {}, (c.name || 'Someone') + ' ' + did(c) + ' · ' + when(c.at)),
+              c.note && !/^(Edited the (text|graphic)|Approved with the whole month)$/.test(c.note) ? c.note : null))) : null,
+          el('p', { class:'hint' }, 'Your answers save as you go, and the Brilliant Impact team sees them right away.'))))));
+  document.body.style.overflow = 'hidden';
+  if (scrolled) ['.dlg', '.dlg .left', '.dlg .right'].forEach((q, i) => { const n = $('#layer ' + q); if (n) n.scrollTop = scrolled[i]; });
+  if (!keep) $('#layer .x').focus();
+  if (thanks && DONE.fresh) { DONE.fresh = false; thanks.scrollIntoView({ block:'nearest' }); thanks.querySelector('.btn') ? thanks.querySelector('.btn').focus({ preventScroll:true }) : null; }
+
   // the client can change the words themselves: topic, headline, caption and slide words
   function editText(){
     const title = el('input', { type:'text', class:'ed', value: p.title || '' });
@@ -343,69 +590,29 @@ function openPost(i, keep){
       el('div', { class:'actions' }, save, el('button', { class:'go ghost', onclick:() => openPost(DATA.posts.indexOf(p), true) }, 'Cancel')),
       el('p', { class:'hint' }, 'Your changes save to the calendar, and the team sees that you edited the text.'));
     save.onclick = async () => {
-      if (!needName()) return;
-      save.disabled = true;
+      if (BUSY) return;
+      BUSY = true; save.disabled = true;
       try {
-        const r = await fetch('/api/review/text', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ t:T, postId:p.id, name:$('#name').value.trim(),
+        const r = await fetch('/api/review/text', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ t:T, postId:p.id, name:NAME,
           title: title.value, hook: hook ? hook.value : null, post: cap.value, slides: slides.map(([t, x]) => ({ title: t.value, text: x.value })) }) });
         const j = await r.json();
-        if (!j.ok) throw new Error(j.error || 'Couldn\u2019t save that');
+        if (!j.ok) throw new Error(j.error || 'Couldn’t save that');
         Object.assign(p, { title: j.post.title, hook: j.post.hook, post: j.post.post });
         (p.slides || []).forEach((sl, i) => { if (j.post.slides[i]) Object.assign(sl, { title: j.post.slides[i].title, text: j.post.slides[i].text }); });
         p.thread = (p.thread || []).concat([j.entry]);
+        BUSY = false;
         render(); openPost(DATA.posts.indexOf(p), true);
-      } catch (err) { alert(err.message); save.disabled = false; }
+      } catch (err) { BUSY = false; alert(err.message); save.disabled = false; }
     };
     const right = $('#layer .right');
-    right.querySelector('.caption').replaceWith(form);
-    right.querySelector('.actions').hidden = true;
+    right.querySelector('.words').replaceWith(form);
+    right.querySelector('.decide').hidden = true;
     title.focus();
   }
-  function marks(){ [bChanges, bDecline, bNote].forEach(b => b.style.outline = ''); }
-  function ask(kind){
-    mode = kind; box.hidden = false; marks();
-    box.querySelector('label').textContent = kind === 'changes' ? 'What would you like changed?' : kind === 'declined' ? 'Why decline it? (optional)' : 'Your feedback';
-    area.placeholder = kind === 'declined' ? 'e.g. Not the right time for this topic' : 'Type here…';
-    send.textContent = kind === 'changes' ? 'Send changes' : kind === 'declined' ? 'Decline post' : 'Send feedback';
-    send.className = 'go ' + (kind === 'declined' ? 'no' : kind === 'changes' ? 'chg' : 'ok');
-    area.focus();
-  }
-  send.onclick = () => respond(p, mode, area.value.trim());
-
-  const thread = (p.thread || []).slice().reverse();
-  $('#layer').replaceChildren(el('div', { class:'scrim', onclick:e => { if (e.target === e.currentTarget) closePost(); } },
-    el('div', { class:'dlg', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'dlgTitle' },
-      el('div', { class:'left' },
-        el('div', { class:'stage' }, media(p, true)),
-        p.format === 'carousel' && (p.slides || []).some(sl => sl.graphic) ? el('div', { class:'slides' }, ...p.slides.map((sl, i) => el('button', { class:'sl', title: sl.title || 'Slide ' + (i + 1),
-          onclick: () => { const img = $('.dlg .stage img'); if (img && sl.graphic) img.src = sl.graphic; } },
-          sl.graphic ? el('img', { src: sl.graphic, alt:'Slide ' + (i + 1) }) : el('span', {}, String(i + 1))))) : null,
-        p.editable && DATA.slug ? el('a', { class:'go ghost edit-btn', href:'/review/studio/' + DATA.slug + '/?t=' + encodeURIComponent(T) + '&post=' + encodeURIComponent(p.id),
-          title:'Change the headline, move things, or zoom the photo' }, '\u270e Edit this graphic') : null,
-        el('div', { class:'pn' },
-          el('button', { class:'btn', disabled: at <= 0, onclick:() => step(-1), 'aria-label':'Previous post' }, '← Previous'),
-          el('span', {}, 'Post ' + (at + 1) + ' of ' + order.length),
-          el('button', { class:'btn', disabled: at >= order.length - 1, onclick:() => step(1), 'aria-label':'Next post' }, 'Next →'))),
-      el('div', { class:'right' },
-        el('div', { class:'top' },
-          el('div', {}, el('div', { class:'eyebrow' }, longDay(p.iso)),
-            el('h3', { id:'dlgTitle' }, p.title || p.hook || 'Photo only, no headline')),
-          el('button', { class:'x', onclick:closePost, 'aria-label':'Close' }, '✕')),
-        el('div', { class:'chips' }, p.bucket ? el('span', { class:'chip' }, p.bucket) : null, pill(p)),
-        el('div', { class:'caption' }, p.post || ''),
-        el('div', { class:'actions' }, bApprove, bChanges, bDecline, bNote, bEdit),
-        box,
-        thread.length ? el('div', { class:'cmts' }, el('div', { class:'eyebrow' }, 'Notes on this post'),
-          ...thread.map(c => el('div', { class:'cmt' },
-            el('small', {}, (c.name || 'Someone') + ' · ' + ({ approved:'approved', changes:'asked for changes', declined:'declined', comment:'left feedback', edited:'edited the graphic' })[c.decision] + ' · ' + when(c.at)),
-            c.note || ''))) : null,
-        el('p', { class:'hint' }, 'Your answers save as you go, and the team sees them right away.')))));
-  document.body.style.overflow = 'hidden';
-  if (!keep) $('#layer .x').focus();
 }
 function closePost(){ OPEN = -1; $('#layer').replaceChildren(); document.body.style.overflow = ''; }
 document.addEventListener('keydown', e => {
-  if (OPEN < 0 || e.target.closest('textarea, input')) return;
+  if (OPEN < 0 || e.target.closest('textarea, input') || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') closePost();
   const order = shown(), at = order.indexOf(DATA.posts[OPEN]);
   if (e.key === 'ArrowRight' && order[at + 1]) openPost(DATA.posts.indexOf(order[at + 1]));
@@ -416,7 +623,7 @@ document.addEventListener('keydown', e => {
 function approveAllBox(n){
   const box = $('#all'); box.hidden = false;
   const done = DATA.clientApproved;
-  const btn = n.pending ? el('button', { class:'go ok', onclick:approveAll },
+  const btn = n.pending ? el('button', { class:'go ok', onclick:() => withName(approveAll) },
     n.pending === DATA.posts.length ? 'Approve the whole month' : 'Approve the other ' + n.pending + ' post' + (n.pending === 1 ? '' : 's')) : null;
   box.replaceChildren(...[
     btn,
@@ -424,41 +631,41 @@ function approveAllBox(n){
     btn && (n.changes || n.declined) ? el('small', {}, 'Posts you asked to change or declined keep your notes.') : null].filter(Boolean));
 }
 async function approveAll(){
-  if (!needName()) return;
+  if (BUSY) return;
   const n = DATA.posts.filter(p => statusOf(p) === 'pending').length;
   if (!confirm('Approve ' + (n === DATA.posts.length ? 'all ' + n + ' posts for ' + DATA.label : 'the ' + n + ' post' + (n === 1 ? '' : 's') + ' you haven’t answered yet') + '?')) return;
+  BUSY = true;
   try {
     const r = await fetch('/api/review', { method:'POST', headers:{ 'content-type':'application/json' },
-      body: JSON.stringify({ t:T, postId:'*', decision:'approved', name:$('#name').value.trim() }) });
+      body: JSON.stringify({ t:T, postId:'*', decision:'approved', name:NAME }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Couldn’t save that');
-    const name = $('#name').value.trim();
     DATA.posts.forEach(p => { if (j.approved.includes(p.id)) {
-      p.client = { decision:'approved', note:'', name, at:j.at };
-      p.thread = (p.thread || []).concat([{ decision:'approved', note:'Approved with the whole month', name, at:j.at }]); } });
-    DATA.clientApproved = { name, at:j.at };
-    render();
+      p.client = { decision:'approved', note:'', name:NAME, at:j.at };
+      p.thread = (p.thread || []).concat([{ decision:'approved', note:'Approved with the whole month', name:NAME, at:j.at }]); } });
+    DATA.clientApproved = { name:NAME, at:j.at };
   } catch (err) { alert(err.message); }
-}
-function needName(){
-  const name = $('#name');
-  if (name.value.trim()) return true;
-  name.classList.add('need'); name.focus(); alert('Please add your name under “Reviewing as” first, so the team knows who answered.'); return false;
+  BUSY = false;
+  render();
 }
 
+// One answer at a time: the buttons are off while it's sending, so a double click can't send twice
 async function respond(p, decision, note){
-  const name = $('#name');
-  if (!needName()) return;
-  if ((decision === 'changes' || decision === 'comment') && !note) { alert('Please write your feedback first.'); return; }
+  if (BUSY) return;
+  BUSY = true;
+  document.querySelectorAll('#layer .go, #layer textarea').forEach(b => { b.disabled = true; });
+  const sending = document.querySelector('#layer .box .go:not(.ghost)'); if (sending) sending.textContent = 'Sending…';
   try {
     const r = await fetch('/api/review', { method:'POST', headers:{ 'content-type':'application/json' },
-      body: JSON.stringify({ t:T, postId:p.id, decision, note, name:name.value.trim() }) });
+      body: JSON.stringify({ t:T, postId:p.id, decision, note, name:NAME }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Couldn’t save that');
     if (j.client) p.client = j.client;
     if (j.entry && (j.entry.note || decision !== 'comment')) p.thread = (p.thread || []).concat([j.entry]);
-    render();
-  } catch (err) { alert(err.message); }
+    MODE = null; DRAFT = ''; DONE = { id:p.id, decision, note, fresh:true };
+  } catch (err) { alert(err.message + '. Your note is still here, so you can try again.'); }
+  BUSY = false;
+  render();
 }
 load();
 </script>

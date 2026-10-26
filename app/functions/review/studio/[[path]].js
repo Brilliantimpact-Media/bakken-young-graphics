@@ -4,7 +4,7 @@
 // /review), so it only serves files when the request carries a valid review token — in the
 // address (?t=) for the page, then in a cookie scoped to /review for everything the page loads —
 // and only that client's own studio files plus the client list.
-import { CLIENT_SLUGS } from '../../api/[[path]].js';
+import { CLIENT_SLUGS, REVIEW_CLIENTS } from '../../api/[[path]].js';
 
 export async function onRequest({ request, env, params }) {
   const url = new URL(request.url);
@@ -12,7 +12,7 @@ export async function onRequest({ request, env, params }) {
   const cookie = (request.headers.get('cookie') || '').match(/(?:^|;\s*)rv=([^;]+)/);
   const t = url.searchParams.get('t') || (cookie && decodeURIComponent(cookie[1]));
   const review = t ? await env.DB.prepare('SELECT client FROM reviews WHERE token = ?').bind(t).first() : null;
-  if (!review) return new Response('This link isn’t valid', { status: 403 });
+  if (!review || !REVIEW_CLIENTS.includes(review.client)) return new Response('This link isn’t valid', { status: 403 });
   const slug = CLIENT_SLUGS[review.client];
   const path = parts.join('/');
   const allowed = path === 'clients.js' || (slug && (path === slug || path.startsWith(slug + '/')));
