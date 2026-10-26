@@ -69,7 +69,8 @@ const LS = { prefs:'sfa-prefs-v1', drafts:'sfa-drafts-v1', photos:'sfa-photos-v1
 rep("const LOGO_SRC = 'data:image/png;base64,__LOGO_B64__';",
     "const LOGO_SRCS = { 'mark':'data:image/png;base64,__MARK_B64__', 'mark-white':'data:image/png;base64,__MARKW_B64__',\n"
     "  'lockup':'data:image/png;base64,__LOCKUP_B64__', 'lockup-white':'data:image/png;base64,__LOCKUPW_B64__',\n"
-    "  'wordmark':'data:image/png;base64,__WORD_B64__', 'wordmark-white':'data:image/png;base64,__WORDW_B64__' };\nconst LOGOS = {};")
+    "  'wordmark':'data:image/png;base64,__WORD_B64__', 'wordmark-white':'data:image/png;base64,__WORDW_B64__',\n"
+    "  'footer':'data:image/png;base64,__FOOT_B64__', 'footer-white':'data:image/png;base64,__FOOTW_B64__' };\nconst LOGOS = {};")
 rep("const DEFAULT_QUERY = { logo:'sunlight through leaves', headline:'hands holding comfort', event:'person writing notebook', review:'forest canopy looking up' };\n", "")
 rep("""const LOOKS = {
   classic: { label:'White on photo', accent:'#ffffff', text:'#ffffff', shadow:true,  dim:null, fade:null,   shade:{style:'none',color:'#000000',alpha:0.35}, swatch:['#3b4a3e','#fff'] },

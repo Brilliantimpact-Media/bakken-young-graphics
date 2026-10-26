@@ -30,8 +30,8 @@ function loadArt(){
       WAVE = j;
       return Promise.all(Object.keys(j.styles).flatMap(st => Object.keys(j.styles[st].parts).map(part =>
         one('art/waves/' + st + '-' + part + '.png').then(im => { IMG.waves[st + '-' + part] = im; })
-          // the bottom pieces also come without the logo: the website alone, or nothing
-          .then(() => part === 'bottom' ? Promise.all(['site', 'plain'].map(v => one('art/waves/' + st + '-bottom-' + v + '.png').then(im => { if (im) IMG.waves[st + '-bottom-' + v] = im; }))) : null))));
+          // the bottom pieces also come without their logo, for when the logo is its own piece on top
+          .then(() => part === 'bottom' ? Promise.all(['plain'].map(v => one('art/waves/' + st + '-bottom-' + v + '.png').then(im => { if (im) IMG.waves[st + '-bottom-' + v] = im; }))) : null))));
     }).catch(() => WAVE = null),
     fetch('art/notes/index.json').then(r => r.json()).then(list => {
       NOTE_CARDS = list;
@@ -77,7 +77,8 @@ function drawGround(ctx, w, h, style){
 // delete them like anything else.
 let FRAME = [];                     // the frame pieces for the layout pass in flight
 function wavePart(el){ return (el.style || 'a') + '-' + (el.part || 'bottom'); }
-// el.bare: 'site' shows the footer with the website only, 'plain' with nothing on it
+// el.bare: 'plain' shows the footer without its logo (shield and website), for when the logo is
+// its own piece on top
 function waveImg(el){ return (el.bare && IMG.waves[wavePart(el) + '-' + el.bare]) || IMG.waves[wavePart(el)] || null; }
 function waveMeta(el){
   const st = WAVE && WAVE.styles && WAVE.styles[el.style || 'a'];

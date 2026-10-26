@@ -232,6 +232,7 @@ async function buildOption(o){
   if (o.template === 'headline') { addPhoto(o.photo, await libImage(o.photo.url)); }
   if (o.badge) placeBadge('badge-now-enrolling');
   if (o.stickers && o.stickers.length) (o.template === 'scene' ? placeOnHills : placeStickers)(o.stickers);
+  separateLogo();
   return { label: o.label, state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(),
            photos: o.photo ? [o.photo.id] : (o.photos || []).map(x => x.id) };
 }
@@ -269,6 +270,21 @@ function placeOnHills(names){
     const sw = Math.min(w*0.22, room/a), sh = sw*a;
     S.els.push({ id:'sticker-' + i + '-' + Date.now().toString(36), type:'sticker', name:nm, x:xs[i]*w, y:ground - sh, w:sw, rot:(Math.random() - 0.5)*0.16 });
   });
+}
+
+// The footer's logo (shield and website together) becomes its own piece, in exactly the same
+// spot, so the graphic looks as it always has but the logo can be switched, moved or deleted.
+// Where the logo sits in each footer piece (1080 wide), measured from the artwork.
+const FOOT_LOGO = { a:{ x:53, y:64, w:571, white:true }, b:{ x:53, y:140, w:571, white:true }, c:{ x:122, y:78, w:836, white:false } };
+function separateLogo(){
+  const foot = S.els.find(e => e.type === 'wave' && e.part !== 'top' && !e.flip && !e.bare);
+  const g = foot && FOOT_LOGO[foot.style || 'a'];
+  if (!g || !IMG.waves[(foot.style || 'a') + '-bottom-plain'] || S.els.some(e => e.type === 'logo')) return null;
+  const k = foot.w / 1080;
+  foot.bare = 'plain';
+  const el = logoEl({ id: 'logo-footer', x: foot.x + g.x * k, y: foot.y + g.y * k, w: g.w * k, variant: g.white ? 'footer-white' : 'footer' });
+  S.els.push(el);
+  return el;
 }
 
 // Their posts use several borders, not just the blue wave, so the three options each get a
