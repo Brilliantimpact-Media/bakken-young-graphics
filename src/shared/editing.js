@@ -210,7 +210,6 @@
 .brandgrid img{max-width:100%;height:46px;object-fit:contain;display:block}
 .brandgrid button.tall img{height:90px}
 .brandgrid.logos img{height:40px}
-.brandgrid small{font-size:10.5px;font-weight:600;line-height:1.2;text-align:center}
 .brandrow{display:flex;gap:6px;margin:0 0 8px}
 .addtabs{display:flex;width:100%;margin:0 0 8px}
 .addtabs button{flex:1;padding:6px 4px}
@@ -220,25 +219,27 @@
     const stickers = $('#stickerRow');
     if (stickers) {
       const borders = h('div', { class:'brandgrid', id:'brandBorders' });
-      // the borders the team chose (Spring Forth's own exports), none of them carrying the logo
+      // the team's picks plus the original white footer, none of them carrying the logo
       const PICKS = [
         { style:'a', part:'bottom', bare:'plain', name:'Wave footer' },
         { style:'d', part:'bottom', bare:'plain', name:'Wave footer, crest left' },
         { style:'b', part:'bottom', bare:'plain', name:'Arch footer' },
+        { style:'c', part:'bottom', bare:'plain', name:'White footer', dark:true },
         { style:'a', part:'top', bare:'', name:'Wave header' },
         { style:'e', part:'side', bare:'', name:'Side frames' },
       ];
       for (const pk of PICKS) {
         if (!WAVE.styles[pk.style] || !WAVE.styles[pk.style].parts[pk.part]) continue;
         const src = 'art/waves/' + pk.style + '-' + pk.part + (pk.bare ? '-' + pk.bare : '') + '.png';
-        borders.append(h('button', { class: pk.part === 'side' ? 'tall' : '', title:'Put this on the graphic', onclick: () => putBorder(pk.style, pk.part, pk.bare) },
-          h('img', { src, alt:'' }), h('small', {}, pk.name)));
+        borders.append(h('button', { class: (pk.part === 'side' ? 'tall' : '') + (pk.dark ? ' dark' : ''), title: pk.name, 'aria-label': pk.name, onclick: () => putBorder(pk.style, pk.part, pk.bare) },
+          h('img', { src, alt:'' })));
       }
       const logos = h('div', { class:'brandgrid logos', id:'brandLogos' });
       for (const [key, src] of Object.entries(LOGO_SRCS)) {
         const base = key.replace('-white', ''), white = key.endsWith('-white');
-        logos.append(h('button', { class: white ? 'dark' : '', title: 'Add this logo, or swap the selected one', onclick: () => putLogo(key) },
-          h('img', { src, alt:'' }), h('small', {}, (LOGO_NAMES[base] || base) + (white ? ' · white' : ''))));
+        const name = (LOGO_NAMES[base] || base) + (white ? ', white' : '');
+        logos.append(h('button', { class: white ? 'dark' : '', title: name, 'aria-label': name, onclick: () => putLogo(key) },
+          h('img', { src, alt:'' })));
       }
       // stickers, borders and logos share one spot, with a switch between them
       const stickerHint = stickers.previousElementSibling;
