@@ -132,7 +132,7 @@ function layout(){
       els.push(cap);
     }
   }
-  else { // 'headline' and 'photo' — a headline always sits with a photo
+  else if (S.template === 'headline' || S.template === 'photo') { // a headline always sits with a photo (note, list and quote placed theirs above)
     const hl = byId('headline')?.text ?? 'Learning By Doing';
     const sb = byId('sub')?.text ?? '';
     const tw = pos === 'tl' ? w*0.76 : w - m*2;
