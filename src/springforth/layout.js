@@ -31,6 +31,8 @@ function layout(){
     const had = (S.els || []).find(e => e.type === 'wave' && e.part === part);
     frame.push(had || newWaveEl(part));
   }
+  // side frames sit beside everything; they aren't a top or bottom piece, so they come along as they are
+  (S.els || []).filter(e => e.type === 'wave' && e.part === 'side').forEach(e => frame.push(e));
   FRAME = frame;                    // what waveCeiling/waveFloor measure against this pass
   const head = (waveCeiling(0.05, 0.95) + 0.045)*h;       // first line of type clears the top wave
 
@@ -132,7 +134,7 @@ function layout(){
       els.push(cap);
     }
   }
-  else { // 'headline' and 'photo' — a headline always sits with a photo
+  else if (S.template === 'headline' || S.template === 'photo') { // a headline always sits with a photo (note, list and quote placed theirs above)
     const hl = byId('headline')?.text ?? 'Learning By Doing';
     const sb = byId('sub')?.text ?? '';
     const tw = pos === 'tl' ? w*0.76 : w - m*2;

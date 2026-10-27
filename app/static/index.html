@@ -588,7 +588,9 @@ const hasStudio = () => client().graphics !== false;
 const curKey = () => keyOf(ST.y, ST.m);
 const monthOf = (slug, key) => ST.months[slug + '|' + key];
 const cur = () => monthOf(ST.slug, curKey());
-const reviewer = () => store.get('cal-reviewer');
+// who is working: the name on the account they signed in with (Google, or the email for a
+// one-time code); a typed name only where there's no sign-in (local testing)
+const reviewer = () => (ST.me && (ST.me.name || ST.me.email)) || store.get('cal-reviewer');
 
 // The account's settings: the team's saved ones over the defaults in clients.js
 function account(){
@@ -790,7 +792,10 @@ async function boot(){
   $('#mSignOut').onclick = signOut;
   // who is signed in, from Cloudflare Access (absent when running locally)
   fetch('/cdn-cgi/access/get-identity', { credentials:'same-origin' }).then(r => r.ok ? r.json() : null)
-    .then(id => { if (id && id.email) { const w = $('#mWho'); w.textContent = 'Signed in as ' + id.email; w.title = id.email; w.hidden = false; } }).catch(() => {});
+    .then(id => { if (id && id.email) {
+      const name = String(id.name || (id.idp_claims && id.idp_claims.name) || '').trim();
+      ST.me = { email: id.email, name: name && !name.includes('@') ? name : '' };
+      if (ST.open && WS.mode === 'content') renderWorkspace(); const w = $('#mWho'); w.textContent = 'Signed in as ' + id.email; w.title = id.email; w.hidden = false; } }).catch(() => {});
   $('#mDownload').onclick = downloadMonth;
   const bell = $('#bellBtn'), panel = $('#bellPanel');
   bell.onclick = e => { e.stopPropagation(); if (panel.hidden) openBell(); else closeBell(); };
@@ -1516,7 +1521,7 @@ function editorSide(p){
       el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); noteBox.value = ''; touch(p); renderWorkspace(); } }, 'Add note'))),
       thread.length ? el('div', { class:'notes' },
         ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
-      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', 'data-k':'_who', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
+      ST.me ? el('p', { class:'hint' }, 'Signed in as ', el('b', {}, reviewer())) : el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', 'data-k':'_who', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
     slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic.')) : null,
     section('sched', 'Date, category and format', true,
       el('div', { class:'two' }, field('Scheduled date', date), field('Category', catSel)),
