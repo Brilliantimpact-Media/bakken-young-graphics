@@ -3829,6 +3829,7 @@ cv.addEventListener('pointercancel', endTouch, true);
 .brandgrid button.dark{background:#2b3b44;color:#e7ebe6}
 .brandgrid button:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .brandgrid img{max-width:100%;height:46px;object-fit:contain;display:block}
+.brandgrid button.tall img{height:90px}
 .brandgrid.logos img{height:40px}
 .brandgrid small{font-size:10.5px;font-weight:600;line-height:1.2;text-align:center}
 .brandrow{display:flex;gap:6px;margin:0 0 8px}
@@ -3840,16 +3841,19 @@ cv.addEventListener('pointercancel', endTouch, true);
     const stickers = $('#stickerRow');
     if (stickers) {
       const borders = h('div', { class:'brandgrid', id:'brandBorders' });
-      // every border piece: each style's bottom (with and without its logo) and its top
-      for (const st of Object.keys(WAVE.styles)) for (const part of ['bottom', 'top']) {
-        if (!WAVE.styles[st].parts[part]) continue;
-        // footers always come without their logo; the logo is its own piece
-        const variants = part === 'bottom' ? (IMG.waves[st + '-bottom-plain'] ? [['plain', '']] : []) : [['', '']];
-        for (const [bare, extra] of variants) {
-          const src = 'art/waves/' + st + '-' + part + (bare ? '-' + bare : '') + '.png';
-          borders.append(h('button', { title:'Put this ' + (part === 'top' ? 'header' : 'footer') + ' on the graphic', onclick: () => putBorder(st, part, bare) },
-            h('img', { src, alt:'' }), h('small', {}, (BORDER_NAMES[st] || st) + (part === 'top' ? ' · header' : extra))));
-        }
+      // the borders the team chose (Spring Forth's own exports), none of them carrying the logo
+      const PICKS = [
+        { style:'a', part:'bottom', bare:'plain', name:'Wave footer' },
+        { style:'d', part:'bottom', bare:'plain', name:'Wave footer, crest left' },
+        { style:'b', part:'bottom', bare:'plain', name:'Arch footer' },
+        { style:'a', part:'top', bare:'', name:'Wave header' },
+        { style:'e', part:'side', bare:'', name:'Side frames' },
+      ];
+      for (const pk of PICKS) {
+        if (!WAVE.styles[pk.style] || !WAVE.styles[pk.style].parts[pk.part]) continue;
+        const src = 'art/waves/' + pk.style + '-' + pk.part + (pk.bare ? '-' + pk.bare : '') + '.png';
+        borders.append(h('button', { class: pk.part === 'side' ? 'tall' : '', title:'Put this on the graphic', onclick: () => putBorder(pk.style, pk.part, pk.bare) },
+          h('img', { src, alt:'' }), h('small', {}, pk.name)));
       }
       const logos = h('div', { class:'brandgrid logos', id:'brandLogos' });
       for (const [key, src] of Object.entries(LOGO_SRCS)) {
@@ -3863,7 +3867,7 @@ cv.addEventListener('pointercancel', endTouch, true);
       const panes = {
         stickers: h('div', { class:'pane' }),
         borders: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a header or footer to put it on the graphic.'), borders,
-          h('div', { class:'brandrow' }, btn('No header', 'Take the top border off', () => noBorder('top')), btn('No footer', 'Take the bottom border off', () => noBorder('bottom')))),
+          h('div', { class:'brandrow' }, btn('No header', 'Take the top border off', () => noBorder('top')), btn('No footer', 'Take the bottom border off', () => noBorder('bottom')), btn('No sides', 'Take the side frames off', () => noBorder('side')))),
         logos: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a logo to add it, or to swap the one you have selected. Then drag it anywhere.'), logos),
       };
       const tabs = h('div', { class:'seg addtabs', role:'tablist', 'aria-label':'Add to the graphic' });
@@ -4220,7 +4224,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610271505"></script>
+<script src="../clients.js?v=202610271519"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
