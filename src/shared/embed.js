@@ -72,6 +72,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       else { layout(); const el = byId('headline'); if (el) el.text = p.hook; }
     } else layout();
     tidy(); uniqueIds(); currentDraftId = null;
+    // the footer's logo starts as its own piece here too, the way generated graphics have it
+    if (typeof separateLogo === 'function') separateLogo();
     renderQuickFields(); syncControls(); renderInspector(); renderResults(); fitCanvas(); render();
     return 'headline';
   }

@@ -2115,6 +2115,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       else { layout(); const el = byId('headline'); if (el) el.text = p.hook; }
     } else layout();
     tidy(); uniqueIds(); currentDraftId = null;
+    // the footer's logo starts as its own piece here too, the way generated graphics have it
+    if (typeof separateLogo === 'function') separateLogo();
     renderQuickFields(); syncControls(); renderInspector(); renderResults(); fitCanvas(); render();
     return 'headline';
   }
@@ -3926,7 +3928,7 @@ cv.addEventListener('pointercancel', endTouch, true);
     if (el.type === 'image') { const hint = box.querySelector('p.hint'); if (hint) hint.textContent = 'Drag to move, corners to resize, the round handle to rotate. Double-click to edit the photo inside.'; }
     const row = (label, ...c) => h('div', { class:'row' }, h('label', {}, label), ...c);
     // logos and borders are chosen from the pictures in Media, Branding
-    if ((el.type === 'logo' || el.type === 'wave') && $('#brandSec')) {
+    if ((el.type === 'logo' || el.type === 'wave') && $('#addPanes')) {
       box.querySelectorAll('.row').forEach(r => { const t = ((r.querySelector(':scope > label') || {}).textContent || '').trim(); if (['Logo', 'Colour', 'Style', 'Edge'].includes(t)) r.remove(); });
       box.append(h('div', { class:'ed-grid' }, btn(el.type === 'logo' ? 'Choose another logo' : 'Choose another border', 'Opens Branding in the Media tab', () => openBranding(el.type === 'logo' ? 'logos' : 'borders'))));
     }
@@ -3953,9 +3955,11 @@ cv.addEventListener('pointercancel', endTouch, true);
   const footerVariants = el => typeof IMG !== 'undefined' && IMG.waves && !!IMG.waves[(el.style || 'a') + '-bottom-plain'];
   const BORDER_NAMES = { a:'Blue wave', b:'Plain wave', c:'White footer' };
   const LOGO_NAMES = { lockup:'Stacked', mark:'Shield', wordmark:'Wide', footer:'Shield + website' };
+  let showPane = () => {};
   function openBranding(which){
     const t = document.querySelector('.rail-tabs [data-tab="media"]'); if (t) t.click();
-    const target = $(which === 'borders' ? '#brandBorders' : '#brandLogos') || $('#brandSec');
+    showPane(which);
+    const target = $('#addPanes');
     if (target) setTimeout(() => target.scrollIntoView({ behavior:'smooth', block:'start' }), 50);
   }
   function putBorder(style, part, bare){
@@ -3987,7 +3991,7 @@ cv.addEventListener('pointercancel', endTouch, true);
   }
   // built once the studio's artwork has loaded (the borders come from it)
   function buildBranding(){
-  if (!(has('logoEl') && typeof WAVE !== 'undefined' && WAVE && WAVE.styles && typeof LOGO_SRCS !== 'undefined') || $('#brandSec')) return;
+  if (!(has('logoEl') && typeof WAVE !== 'undefined' && WAVE && WAVE.styles && typeof LOGO_SRCS !== 'undefined') || $('#addPanes')) return;
     const css2 = document.createElement('style');
     css2.textContent = `
 .brandgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
@@ -3998,7 +4002,11 @@ cv.addEventListener('pointercancel', endTouch, true);
 .brandgrid img{max-width:100%;height:46px;object-fit:contain;display:block}
 .brandgrid.logos img{height:40px}
 .brandgrid small{font-size:10.5px;font-weight:600;line-height:1.2;text-align:center}
-.brandrow{display:flex;gap:6px;margin:0 0 8px}`;
+.brandrow{display:flex;gap:6px;margin:0 0 8px}
+.addtabs{display:flex;width:100%;margin:0 0 8px}
+.addtabs button{flex:1;padding:6px 4px}
+.addtabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+#addPanes .pane[hidden]{display:none}`;
     document.head.append(css2);
     const stickers = $('#stickerRow');
     if (stickers) {
@@ -4006,9 +4014,9 @@ cv.addEventListener('pointercancel', endTouch, true);
       // every border piece: each style's bottom (with and without its logo) and its top
       for (const st of Object.keys(WAVE.styles)) for (const part of ['bottom', 'top']) {
         if (!WAVE.styles[st].parts[part]) continue;
-        const variants = part === 'bottom' ? [['', ''], ['plain', ' · no logo']] : [['', '']];
+        // footers always come without their logo; the logo is its own piece
+        const variants = part === 'bottom' ? (IMG.waves[st + '-bottom-plain'] ? [['plain', '']] : []) : [['', '']];
         for (const [bare, extra] of variants) {
-          if (bare && !IMG.waves[st + '-bottom-plain']) continue;
           const src = 'art/waves/' + st + '-' + part + (bare ? '-' + bare : '') + '.png';
           borders.append(h('button', { title:'Put this ' + (part === 'top' ? 'header' : 'footer') + ' on the graphic', onclick: () => putBorder(st, part, bare) },
             h('img', { src, alt:'' }), h('small', {}, (BORDER_NAMES[st] || st) + (part === 'top' ? ' · header' : extra))));
@@ -4020,15 +4028,31 @@ cv.addEventListener('pointercancel', endTouch, true);
         logos.append(h('button', { class: white ? 'dark' : '', title: 'Add this logo, or swap the selected one', onclick: () => putLogo(key) },
           h('img', { src, alt:'' }), h('small', {}, (LOGO_NAMES[base] || base) + (white ? ' · white' : ''))));
       }
-      const sec = h('div', { id:'brandSec' },
-        h('div', { class:'subh' }, 'Branding'),
-        h('p', { class:'hint', style:'margin:0 0 6px' }, 'Borders: click one to put it on the graphic.'),
-        borders,
-        h('div', { class:'brandrow' }, btn('No header', 'Take the top border off', () => noBorder('top')), btn('No footer', 'Take the bottom border off', () => noBorder('bottom'))),
-        h('p', { class:'hint', style:'margin:8px 0 6px' }, 'Logos: click one to add it, or to swap the logo you have selected. Then drag it anywhere.'),
-        logos);
-      // right after the stickers, before the photos
-      stickers.after(sec);
+      // stickers, borders and logos share one spot, with a switch between them
+      const stickerHint = stickers.previousElementSibling;
+      const stickerHead = stickerHint && stickerHint.previousElementSibling;
+      const panes = {
+        stickers: h('div', { class:'pane' }),
+        borders: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a header or footer to put it on the graphic.'), borders,
+          h('div', { class:'brandrow' }, btn('No header', 'Take the top border off', () => noBorder('top')), btn('No footer', 'Take the bottom border off', () => noBorder('bottom')))),
+        logos: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a logo to add it, or to swap the one you have selected. Then drag it anywhere.'), logos),
+      };
+      const tabs = h('div', { class:'seg addtabs', role:'tablist', 'aria-label':'Add to the graphic' });
+      const names = { stickers:'Stickers', borders:'Borders', logos:'Logos' };
+      showPane = which => {
+        if (!panes[which]) which = 'stickers';
+        try { localStorage.setItem('ed-add-pane', which); } catch {}
+        Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== which; });
+        tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === which)));
+      };
+      Object.keys(panes).forEach(k => tabs.append(h('button', { role:'tab', 'data-k': k, onclick: () => showPane(k) }, names[k])));
+      const all = h('div', { id:'addPanes' }, tabs, panes.stickers, panes.borders, panes.logos);
+      stickers.before(all);
+      if (stickerHint && stickerHint.classList.contains('hint')) panes.stickers.append(stickerHint);
+      panes.stickers.append(stickers);
+      if (stickerHead && stickerHead.classList.contains('subh')) stickerHead.textContent = 'Add to the graphic';
+      let last = 'stickers'; try { last = localStorage.getItem('ed-add-pane') || 'stickers'; } catch {}
+      showPane(last);
     }
     // the toolbar's Logo button opens the logos
     const addText = $('#addText');
@@ -4367,7 +4391,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610271456"></script>
+<script src="../clients.js?v=202610271505"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
