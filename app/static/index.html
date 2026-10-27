@@ -396,6 +396,9 @@ details.sec.small .in{padding:12px 14px}
 .pc-day.has small{color:var(--muted)}
 .pc-day.past{opacity:.35;cursor:not-allowed;background:transparent}
 .pc-day:not(.has):not(.past):hover{border-color:var(--accent)}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.hist figure{margin:0;display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);min-width:0}
+.hist img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--pend-soft)}
 .slidepick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .slidepick .sp{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;background:var(--surface-2);font-size:12px;font-weight:500;position:relative;min-width:0}
 .slidepick .sp:has(input:checked){border-color:var(--no);background:var(--no-soft)}
@@ -1476,6 +1479,13 @@ function graphicTools(p){
     el('p', { class:'hint' }, carousel ? 'Select as many images as you like (PNG, JPEG or WebP). Drag the slides above to change their order.'
       : 'PNG, JPEG or WebP, 1080 × 1350 px (4:5). Uploads are kept exactly as they are, never cropped.'),
     null);
+  const gone = deletedImages(p);
+  if (gone.length) tools.append(el('details', { class:'sec small', open: store.get('ws-open-del') !== '0' || null, ontoggle: e => store.set('ws-open-del', e.target.open ? '1' : '0') },
+    el('summary', {}, 'Deleted images (' + gone.length + ')'),
+    el('div', { class:'in' }, el('div', { class:'hist' }, ...gone.map(item => el('figure', {},
+      el('img', { src: item.graphic.url, alt:'' }),
+      el('figcaption', {}, (item.carousel ? 'Slide ' + (item.at + 1) + ' · ' : '') + when(item.when)),
+      el('button', { class:'btn sm', disabled: busy, onclick: () => restoreImage(p.id, item) }, icon('undo'), 'Restore')))))));
   return tools;
 }
 
@@ -2055,7 +2065,54 @@ async function removeGraphic(p){
 // the same picture: the same file version, or a copy of it (a slide's graphic is re-saved under one
 // file name, so the name alone doesn't tell two versions apart; when it was saved does)
 const sameGfx = (a, b) => !!(a && b) && (a.url === b.url || (!!a.savedAt && a.savedAt === b.savedAt && (a.keptFrom || a.id) === (b.keptFrom || b.id)));
-const undoable = p => { const h = (p.graphicHistory || []).slice(-1)[0]; return h && (!!h.slideGraphics === (p.format === 'carousel')) ? h : null; };
+// the pictures a saved entry holds, each with the spot it was in
+const entryImages = h => h.slideGraphics ? h.slideGraphics.map((sg, i) => sg && sg.graphic ? Object.assign({ at: i, carousel: true }, sg) : null).filter(Boolean)
+  : h.graphic ? [{ graphic: h.graphic, design: h.design, carousel: false }] : [];
+const inPost = (p, g) => [p.graphic].concat((p.slideGraphics || []).map(x => x && x.graphic)).some(x => sameGfx(x, g));
+// the last entry that would still change something (one whose pictures are all back already is skipped)
+const undoable = p => { const hs = p.graphicHistory || [];
+  for (let i = hs.length - 1; i >= 0; i--) { const h = hs[i]; if (!!h.slideGraphics !== (p.format === 'carousel')) return null; if (entryImages(h).some(sg => !inPost(p, sg.graphic))) return h; }
+  return null; };
+// Every picture that was deleted or replaced and isn't on the post now, once each, newest first
+const gfxKey = g => (g.keptFrom || g.id) + '@' + (g.savedAt || g.url);
+function deletedImages(p){
+  const seen = new Set(), out = [];
+  (p.graphicHistory || []).slice().reverse().forEach(h => entryImages(h).forEach(sg => {
+    const k = gfxKey(sg.graphic); if (seen.has(k)) return; seen.add(k);
+    if (!inPost(p, sg.graphic)) out.push(Object.assign({ when: h.at }, sg));
+  }));
+  return out;
+}
+// Puts one deleted picture back: on its own slide (back where it was, with its words, if the slide
+// was deleted), or as the post's graphic. A picture it replaces shows up under Deleted images.
+async function restoreImage(id, item){
+  let p = findPost(id); if (!p) return;
+  const carousel = p.format === 'carousel';
+  WS.gbusy = 'Restoring\u2026'; renderOpen(p);
+  try {
+    if (carousel) {
+      let at = item.slideId ? p.slides.findIndex(sl => sl.id === item.slideId) : -1;
+      if (at >= 0 && ((p.slideGraphics || [])[at] || {}).graphic) { p = await snapshotGraphic(p, 'Replaced by a restored image'); at = p.slides.findIndex(sl => sl.id === item.slideId); }
+      const gs = p.slideGraphics = p.slideGraphics || [];
+      while (gs.length < p.slides.length) gs.push(null);
+      if (at < 0) {
+        at = item.carousel ? Math.min(item.at, p.slides.length) : p.slides.length;
+        p.slides.splice(at, 0, Object.assign(newSlide(item.title), { id: item.slideId || newSlide('').id, text: item.text || '' }));
+        gs.splice(at, 0, null);
+      }
+      gs[at] = { graphic: clone(item.graphic), design: item.design ? clone(item.design) : null };
+      const first = gs.find(x => x && x.graphic) || {};
+      p.graphic = first.graphic || null; p.design = first.design || null;
+      WS.pv = at;
+    } else {
+      if (anyGraphic(p)) p = await snapshotGraphic(p, 'Replaced by a restored image');
+      p.graphic = clone(item.graphic); p.design = item.design ? clone(item.design) : null;
+    }
+    delete p.graphicError; p.graphicSetAt = new Date().toISOString();
+    touch(p); toast('Image restored.');
+  } catch (err) { toast('Couldn\u2019t restore it: ' + err.message); }
+  finally { WS.gbusy = ''; const q = findPost(id); if (q) renderOpen(q); }
+}
 const undoLabel = h => (h.why || 'last change').replace(/^Replaced by an? /, 'replace by ').toLowerCase() + ' (' + when(h.at) + ')';
 async function undoGraphic(id){
   let p = findPost(id); const h = p && undoable(p); if (!h) return;
@@ -2077,7 +2134,7 @@ async function undoGraphic(id){
     const first = gs.find(x => x && x.graphic) || {};
     p.graphic = first.graphic || null; p.design = first.design || null;
   } else { p.graphic = h.graphic ? clone(h.graphic) : null; p.design = h.design ? clone(h.design) : null; }
-  p.graphicHistory = p.graphicHistory.slice(0, -1);
+  p.graphicHistory = p.graphicHistory.slice(0, p.graphicHistory.lastIndexOf(h));
   delete p.graphicError; p.graphicSetAt = new Date().toISOString();
   touch(p); toast('Undone.'); renderOpen(p);
 }
