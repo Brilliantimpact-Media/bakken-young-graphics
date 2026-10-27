@@ -1669,7 +1669,7 @@ async function keepCopy(g){
   if (!g || !g.id) return null;
   if (g.source === 'upload' || g.kept) return clone(g);
   const j = await api('graphic.keep', { client: client().name, id: g.id });
-  return Object.assign(clone(g), { id: j.id, url: j.url, kept: true });
+  return Object.assign(clone(g), { id: j.id, url: j.url, kept: true, keptFrom: g.keptFrom || g.id });
 }
 const HISTORY_MAX = 10, HISTORY_DESIGNS = 3;
 function pushHistory(p, entry){
@@ -1679,13 +1679,14 @@ function pushHistory(p, entry){
 }
 // Puts the current graphic aside under Earlier graphics. Resolves to the post (re-found, in case a
 // save swapped its object while the copies were made).
-async function snapshotGraphic(p, why){
+// `only`: slide positions to keep (a slide being deleted); the others are left out of the entry.
+async function snapshotGraphic(p, why, only){
   if (!anyGraphic(p)) return p;
   const carousel = p.format === 'carousel';
   const entry = { at: new Date().toISOString(), by: reviewer() || 'team', why,
     graphic: carousel ? null : await keepCopy(p.graphic), design: !carousel && p.design ? clone(p.design) : null,
     slideGraphics: carousel ? await Promise.all((p.slideGraphics || []).map(async (s, i) => { const sl = p.slides[i];
-      return s && s.graphic ? { graphic: await keepCopy(s.graphic), design: s.design ? clone(s.design) : null, slideId: sl ? sl.id : null, title: sl ? sl.title || '' : '', text: sl ? sl.text || '' : '' } : null; })) : null };
+      return s && s.graphic && (!only || only.includes(i)) ? { graphic: await keepCopy(s.graphic), design: s.design ? clone(s.design) : null, slideId: sl ? sl.id : null, title: sl ? sl.title || '' : '', text: sl ? sl.text || '' : '' } : null; })) : null };
   const q = findPost(p.id) || p;
   pushHistory(q, entry); q.graphicSetAt = entry.at;
   return q;
@@ -1974,7 +1975,7 @@ async function rebuildSlide(id, slideId){
   const at = p.slides.findIndex(sl => sl.id === slideId); if (at < 0) return;
   if (((p.slideGraphics || [])[at] || {}).graphic) {
     try {
-      p = await snapshotGraphic(p, 'Slide ' + (at + 1) + ' rebuilt');
+      p = await snapshotGraphic(p, 'Slide ' + (at + 1) + ' rebuilt', [at]);
       const k = p.slides.findIndex(sl => sl.id === slideId); if (k < 0) return;
       p.slideGraphics[k] = null;
       const first = (p.slideGraphics || []).find(sg => sg && sg.graphic) || {};
@@ -1993,7 +1994,7 @@ async function deleteSlide(p, i){
   if (p.slides.length === 1 && !g) return;
   WS.gbusy = 'Deleting\u2026'; renderWorkspace();
   try {
-    if (g) p = await snapshotGraphic(p, 'Deleted slide ' + (i + 1));
+    if (g) p = await snapshotGraphic(p, 'Deleted slide ' + (i + 1), [i]);
     const at = p.slides.findIndex(x => x.id === sl.id); if (at < 0) return;
     const gs = p.slideGraphics = p.slideGraphics || [];
     if (p.slides.length === 1) gs[0] = null;
@@ -2028,7 +2029,7 @@ function removeCarouselGraphics(p){
     const id = p.id;
     WS.gbusy = 'Deleting\u2026'; renderWorkspace();
     try {
-      p = await snapshotGraphic(p, which.length === slides.length ? 'Deleted' : 'Deleted slide' + (which.length === 1 ? ' ' + (which[0] + 1) : 's ' + which.map(i => i + 1).join(', ')));
+      p = await snapshotGraphic(p, which.length === slides.length ? 'Deleted' : 'Deleted slide' + (which.length === 1 ? ' ' + (which[0] + 1) : 's ' + which.map(i => i + 1).join(', ')), which.length === slides.length ? null : which);
       which.forEach(i => { if (p.slideGraphics && p.slideGraphics[i]) p.slideGraphics[i] = null; });
       if (!(p.slideGraphics || []).some(sg => sg && sg.graphic)) p.slideGraphics = [];
       const first = (p.slideGraphics || []).find(sg => sg && sg.graphic) || {};
@@ -2058,12 +2059,22 @@ async function removeGraphic(p){
 }
 async function restoreGraphic(p, h){
   const id = p.id;
-  const have = new Set((p.slideGraphics || []).filter(sg => sg && sg.graphic).map(sg => sg.graphic.url));
-  const missing = h.slideGraphics && p.format === 'carousel' ? h.slideGraphics.filter(sg => sg && sg.graphic && !have.has(sg.graphic.url)) : [];
-  if (missing.length && have.size) {
-    const pick = await choose('Bring these images back', 'This carousel has ' + have.size + ' image' + (have.size === 1 ? '' : 's') + ' now. Keep them and add the ' + missing.length + ' from this earlier version, or switch to the earlier version as it was?', [
-      ['replace', 'Use the earlier version only', 'btn'], ['add', 'Keep mine and add ' + (missing.length === 1 ? 'it' : 'these ' + missing.length) + ' back', 'btn primary']]);
-    if (!pick) return;
+  const now = (p.slideGraphics || []).filter(sg => sg && sg.graphic).map(sg => sg.graphic);
+  const have = new Set(now.flatMap(g => [g.id, g.keptFrom, g.url]).filter(Boolean));
+  const stillThere = sg => have.has(sg.graphic.id) || have.has(sg.graphic.keptFrom) || have.has(sg.graphic.url)
+    || (sg.slideId && p.slides.some((sl, i) => sl.id === sg.slideId && ((p.slideGraphics || [])[i] || {}).graphic));
+  const saved = h.slideGraphics ? h.slideGraphics.map((sg, i) => sg && sg.graphic ? Object.assign({ at: i }, sg) : null).filter(Boolean) : [];
+  const missing = p.format === 'carousel' ? saved.filter(sg => !stillThere(sg)) : [];
+  if (p.format === 'carousel' && saved.length && !missing.length && now.length) { toast(saved.length === 1 ? 'That image is already in the carousel.' : 'Those images are already in the carousel.'); return; }
+  // only what's missing comes back, into the spot it was in; the slides there now stay as they are
+  if (missing.length && now.length) {
+    const one = missing.length === 1;
+    const pick = await choose(one ? 'Bring this slide back?' : 'Bring these ' + missing.length + ' slides back?',
+      (one ? 'It goes' : 'They go') + ' back where ' + (one ? 'it was' : 'they were') + '. The other slides stay as they are.'
+        + (missing.length < saved.length ? ' Or swap the whole carousel for this earlier version.' : ''),
+      (missing.length < saved.length ? [['replace', 'Use the whole earlier version', 'btn']] : [['no', 'Cancel', 'btn']])
+        .concat([['add', one ? 'Bring it back' : 'Bring them back', 'btn primary']]));
+    if (!pick || pick === 'no') return;
     if (pick === 'add') return addBackSlides(p, missing);
   } else if (!(await ask('Use this earlier graphic again?', anyGraphic(p) ? 'The current one is kept under Earlier graphics.' : '', 'Use this graphic'))) return;
   WS.gbusy = 'Restoring…'; renderWorkspace();
@@ -2100,9 +2111,14 @@ async function addBackSlides(p, missing){
     while (gs.length < p.slides.length) gs.push(null);
     for (const sg of clone(missing)) {
       let at = sg.slideId ? p.slides.findIndex(sl => sl.id === sg.slideId) : -1;
-      // a slide that's still here keeps its words; a new one only takes them when the old slide is gone
-      if (at < 0 || (gs[at] && gs[at].graphic)) { p.slides.push(at < 0 ? Object.assign(newSlide(sg.title), { text: sg.text || '' }) : newSlide('')); at = p.slides.length - 1; }
+      if (at < 0 || (gs[at] && gs[at].graphic)) {
+        // a slide that's gone comes back where it was, with its words; otherwise a new slide after it
+        const gone = at < 0, pos = gone ? Math.min(sg.at != null ? sg.at : p.slides.length, p.slides.length) : at + 1;
+        p.slides.splice(pos, 0, gone ? Object.assign(newSlide(sg.title), { id: sg.slideId || newSlide('').id, text: sg.text || '' }) : newSlide(''));
+        gs.splice(pos, 0, null); at = pos;
+      }
       gs[at] = { graphic: sg.graphic, design: sg.design || null };
+      WS.pv = at;
     }
     const first = gs.find(s => s && s.graphic) || {};
     p.graphic = first.graphic || null; p.design = first.design || null;
