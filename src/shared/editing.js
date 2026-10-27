@@ -95,7 +95,13 @@
   function setPhotoMode(photo, on){ cropMode = on ? photo.id : null; renderInspector(); render(); }
   // the bar follows changes of selection and mode (cheap when nothing changed)
   const _render = render;
-  render = function(){ _render.apply(this, arguments); syncBar(); };
+  render = function(){ _render.apply(this, arguments); syncBar(); syncBlend(); };
+  // on blue paper the blue borders disappear, so they dim and a note says so
+  const onBlue = () => S.bg && S.bg.kind !== 'photo' && ['sky', 'deep'].includes(S.bg.ground);
+  function syncBlend(){
+    const g = document.getElementById('brandBorders'), n = document.getElementById('blendNote'); if (!g) return;
+    const b = onBlue(); g.classList.toggle('onblue', b); if (n) n.hidden = !b;
+  }
 
   // the photo-adjustment sliders become undoable
   ['#dim', '#zoom', '#fade', '#fadeSize', '#fadePos', '#bgReset'].forEach(sel => { const n = $(sel); if (n) { n.addEventListener('pointerdown', () => step()); n.addEventListener('keydown', () => step()); } });
@@ -170,8 +176,10 @@
     const target = $('#addPanes');
     if (target) setTimeout(() => target.scrollIntoView({ behavior:'smooth', block:'start' }), 50);
   }
+  const footNow = () => { const f = S.els.find(e => e.type === 'wave' && e.part === 'bottom' && !e.flip); return f ? { y: f.y } : null; };
   function putBorder(style, part, bare){
     pushUndo();
+    const was = footNow();
     const m = (WAVE && WAVE.styles[style] && WAVE.styles[style].parts[part]) || { y: part === 'top' ? 0 : 0.8 };
     let el = S.els.find(e => e.type === 'wave' && e.part === part);
     if (el) Object.assign(el, { style, bare: bare || undefined, x: 0, w: W(), y: m.y * H(), flip: false });
@@ -179,14 +187,17 @@
     const has = p => S.els.some(e => e.type === 'wave' && e.part === p);
     S.wave = has('top') && has('bottom') ? 'both' : has('top') ? 'top' : 'bottom'; S.waveWas = null; S.waveStyle = style;
     try { layout(); } catch {}
+    if (part === 'bottom' && typeof fitFooterLogo === 'function') fitFooterLogo(was);
     after();
   }
   function noBorder(part){
     pushUndo();
+    const was = footNow();
     S.els = S.els.filter(e => !(e.type === 'wave' && (part === 'all' || e.part === part)));
     const has = p => S.els.some(e => e.type === 'wave' && e.part === p);
     S.wave = has('top') && has('bottom') ? 'both' : has('top') ? 'top' : has('bottom') ? 'bottom' : 'none'; S.waveWas = null;
     try { layout(); } catch {}
+    if ((part === 'bottom' || part === 'all') && typeof fitFooterLogo === 'function') fitFooterLogo(was);
     after();
   }
   function putLogo(variant){
@@ -206,6 +217,9 @@
 .brandgrid.logos{grid-template-columns:repeat(3,minmax(0,1fr))}
 .brandgrid button{border:1px solid var(--line);border-radius:8px;background:#eef1f2;padding:6px;cursor:pointer;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1e2622}
 .brandgrid button.dark{background:#2b3b44;color:#e7ebe6}
+.brandgrid.onblue button.blue{opacity:.4}
+.brandgrid.onblue button.blue:hover{opacity:.75}
+.blendnote{margin:0 0 6px;font-size:12px;color:#e2a93b}
 .brandgrid button:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .brandgrid img{max-width:100%;height:46px;object-fit:contain;display:block}
 .brandgrid button.tall img{height:90px}
@@ -231,7 +245,8 @@
       for (const pk of PICKS) {
         if (!WAVE.styles[pk.style] || !WAVE.styles[pk.style].parts[pk.part]) continue;
         const src = 'art/waves/' + pk.style + '-' + pk.part + (pk.bare ? '-' + pk.bare : '') + '.png';
-        borders.append(h('button', { class: (pk.part === 'side' ? 'tall' : '') + (pk.dark ? ' dark' : ''), title: pk.name, 'aria-label': pk.name, onclick: () => putBorder(pk.style, pk.part, pk.bare) },
+        borders.append(h('button', { class: (pk.part === 'side' ? 'tall' : '') + (pk.dark ? ' dark' : ' blue'), title: pk.name, 'aria-label': pk.name,
+            onclick: () => { putBorder(pk.style, pk.part, pk.bare); if (!pk.dark && onBlue()) toast('Blue borders blend into blue paper. The white footer, or a lighter paper, stands out.'); } },
           h('img', { src, alt:'' })));
       }
       const logos = h('div', { class:'brandgrid logos', id:'brandLogos' });
@@ -246,7 +261,8 @@
       const stickerHead = stickerHint && stickerHint.previousElementSibling;
       const panes = {
         stickers: h('div', { class:'pane' }),
-        borders: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a header or footer to put it on the graphic.'), borders,
+        borders: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a header or footer to put it on the graphic.'),
+          h('p', { class:'blendnote', id:'blendNote', hidden:true }, 'This paper is blue, so the blue borders blend in. The white footer stands out.'), borders,
           h('div', { class:'brandrow' }, btn('No header', 'Take the top border off', () => noBorder('top')), btn('No footer', 'Take the bottom border off', () => noBorder('bottom')), btn('No sides', 'Take the side frames off', () => noBorder('side')))),
         logos: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a logo to add it, or to swap the one you have selected. Then drag it anywhere.'), logos),
       };
@@ -257,6 +273,7 @@
         try { localStorage.setItem('ed-add-pane', which); } catch {}
         Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== which; });
         tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === which)));
+        syncBlend();
       };
       Object.keys(panes).forEach(k => tabs.append(h('button', { role:'tab', 'data-k': k, onclick: () => showPane(k) }, names[k])));
       const all = h('div', { id:'addPanes' }, tabs, panes.stickers, panes.borders, panes.logos);

@@ -70,13 +70,15 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
 .eyebrow .home{color:inherit;text-decoration:none}
 .eyebrow .home:hover{color:var(--accent);text-decoration:underline}
-.clientpick{display:flex;align-items:center;gap:10px;margin-top:4px}
+.clientpick{display:flex;align-items:center;gap:10px;margin-top:4px;min-width:0;max-width:100%}
+.head > div:first-child{min-width:0;max-width:100%}
 .clientpick select{width:auto;font-family:var(--display);font-size:clamp(24px,3.6vw,36px);font-weight:700;line-height:1.1;border:0;background:transparent;padding:2px 34px 2px 0;
-  -webkit-appearance:none;appearance:none;cursor:pointer;max-width:100%;
+  -webkit-appearance:none;appearance:none;cursor:pointer;max-width:100%;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%235d6b73' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
 .clientpick .logo{height:34px;max-width:140px;object-fit:contain;border-radius:8px;padding:6px 10px;box-sizing:border-box}
 .head-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .saving{font-size:12px;color:var(--muted);min-width:70px;text-align:right}
+.saving:empty{min-width:0}
 .menu-wrap{position:relative}
 .menu{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);padding:6px;z-index:30;display:flex;flex-direction:column}
 .menu button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:14px}
@@ -129,7 +131,10 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .fbk .facts dd{margin:0;font-weight:700}
 .tile .cfb{display:flex;align-items:flex-start;gap:4px;font-size:11px;line-height:1.35;font-weight:700;color:var(--warn);min-width:0;overflow-wrap:anywhere}
 .tile .cfb .i{width:12px;height:12px;margin-top:1px}
-.tile .pill{max-width:100%;white-space:normal}
+/* the status stays on one line in a narrow day; it shortens with … before it would wrap */
+.tile .pill{display:block;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;font-size:10.5px}
+.tile .pill .dot{display:inline-block;margin-right:4px;vertical-align:1px}
+.tilewrap{max-width:100%}
 .tile .cfb.quiet{color:var(--muted)}
 
 /* progress */
@@ -186,7 +191,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tilewrap:hover .tdel,.tdel:focus-visible{opacity:1}
 .tdel:hover{color:var(--no);border-color:var(--no)}
 @media (hover:none){.tdel{opacity:.8}}
-.tile{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--surface);min-width:0;overflow:hidden;position:relative}
+.tile{all:unset;box-sizing:border-box;display:block;width:100%;max-width:100%;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--surface);min-width:0;overflow:hidden;position:relative}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cat,var(--line-2))}
 .tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}
 .tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -270,6 +275,8 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
 .ws{position:fixed;inset:0;z-index:35;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr)}
 .ws-h{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
 .ws-h .t{min-width:0;flex:1}
+.ws-h .wsnav{display:flex;gap:6px;flex:none}
+@media (max-width:760px){ .ws-h{gap:8px;padding:10px 12px} .ws-h .saving{display:none} .ws-h .wsnav{margin-left:auto} .ws-h .modes{order:5;flex:1 1 100%} .ws-h .modes button{flex:1} }
 .ws-h .t .eyebrow{font-size:11px}
 .ws-h h2{font-family:var(--display);font-size:20px;margin:0;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ws-b{display:grid;grid-template-columns:minmax(330px,420px) minmax(0,1fr);min-height:0}
@@ -280,11 +287,17 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
 .decide{display:flex;flex-wrap:wrap;gap:6px}
 .decide .btn{flex:1}
 .slides{display:flex;flex-direction:column;gap:8px}
-.slide{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2)}
-.slide .k{font-size:12px;font-weight:700;color:var(--muted);padding-top:8px;text-align:center}
+.slide{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2)}
+.slide.on{border-color:var(--accent)}
+.slide .k{font-size:12px;font-weight:700;color:var(--muted);padding-top:4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;background:none;border:0}
+.slide .k img,.slide .k .none{width:40px;aspect-ratio:4/5;object-fit:cover;border-radius:5px;border:1px solid var(--line);background:var(--pend-soft);display:flex;align-items:center;justify-content:center;font-size:8px;line-height:1.1;color:var(--muted);padding:2px;box-sizing:border-box}
+.slide.busy .k .none{background:var(--accent-soft);color:var(--accent)}
+.slide-add{display:flex;flex-wrap:wrap;gap:6px}
 .slide .f{display:flex;flex-direction:column;gap:6px}
 .slide .f input,.slide .f textarea{padding:6px 9px;font-size:13px}
-.slide .ops{display:flex;flex-direction:column;gap:2px}
+.slide .ops{display:grid;grid-template-columns:repeat(2,auto);gap:2px}
+.slide .ops button:disabled{opacity:.35;cursor:default}
+.slide .ops button.ai{color:var(--accent)}
 .slide .ops button{border:0;background:none;color:var(--muted);padding:3px;border-radius:6px;display:inline-flex}
 .slide .ops button:hover{background:var(--pend-soft);color:var(--ink)}
 .notes{display:flex;flex-direction:column;gap:8px}
@@ -385,7 +398,8 @@ details.sec.small .in{padding:12px 14px}
 .pc-day.extra{box-shadow:inset 0 0 0 2px var(--accent)}
 .pc-day.has{opacity:.5;cursor:default}
 .pc-day.has small{color:var(--muted)}
-.pc-day:not(.has):hover{border-color:var(--accent)}
+.pc-day.past{opacity:.35;cursor:not-allowed;background:transparent}
+.pc-day:not(.has):not(.past):hover{border-color:var(--accent)}
 .slidepick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .slidepick .sp{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;background:var(--surface-2);font-size:12px;font-weight:500;position:relative;min-width:0}
 .slidepick .sp:has(input:checked){border-color:var(--no);background:var(--no-soft)}
@@ -455,7 +469,7 @@ details.sec.small .in{padding:12px 14px}
       <div class="menu-wrap">
         <button class="btn icon" id="moreBtn" aria-haspopup="menu" aria-expanded="false" title="More"><svg class="i"><use href="#i-more"/></svg></button>
         <div class="menu" id="moreMenu" role="menu" hidden>
-          <button id="mApproveAll" role="menuitem"><svg class="i"><use href="#i-check"/></svg>Approve all posts this month</button>
+          <button id="mApproveAll" role="menuitem"><svg class="i"><use href="#i-check"/></svg>Approve everything in Needs review</button>
           <button id="mReview" role="menuitem"><svg class="i"><use href="#i-link"/></svg>Send for client review</button>
           <button id="mDownload" role="menuitem"><svg class="i"><use href="#i-down"/></svg>Download month (graphics and captions)</button>
           <button id="mPrint" role="menuitem"><svg class="i"><use href="#i-print"/></svg>Printable report</button>
@@ -549,8 +563,8 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const FORMAT_LABEL = { static:'Static graphic', carousel:'Carousel', reel:'Reel', story:'Story' };
 const STATUS = {
-  draft:{ label:'Draft' }, review:{ label:'Needs review' }, revision:{ label:'Needs revision' },
-  approved:{ label:'Approved' }, graphic:{ label:'Graphic generated' }, rejected:{ label:'Rejected' } };
+  draft:{ label:'Draft' }, review:{ label:'Needs review', short:'To review' }, revision:{ label:'Needs revision', short:'Revise' },
+  approved:{ label:'Approved' }, graphic:{ label:'Graphic generated', short:'Ready' }, rejected:{ label:'Rejected' } };
 const STATUS_ORDER = ['draft','review','revision','approved','graphic','rejected'];
 const pad = n => String(n).padStart(2, '0');
 const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
@@ -764,19 +778,28 @@ async function signOut(){
   if (ST.open) await closeWorkspace();
   const pending = () => saving || Object.values(ST.months).some(m => m.needsSave);
   for (let i = 0; pending() && i < 40; i++) { if (!saving) saveAll(); await new Promise(r => setTimeout(r, 250)); }
-  if (pending() && !confirm('Some changes haven’t saved yet. Sign out anyway?')) return;
+  if (pending() && !(await ask('Sign out anyway?', 'Some changes haven’t saved yet.', 'Sign out', true))) return;
   ST.signingOut = true;
   location.href = '/cdn-cgi/access/logout';
 }
 window.addEventListener('beforeunload', e => { if (ST.signingOut) return; if (Object.values(ST.months).some(m => m.needsSave) || saving || WS.dirty || WS.uploading || GEN.cur) { e.preventDefault(); e.returnValue = ''; } });
 
+// The client name is a dropdown; it's as wide as the name showing, not the longest name in the list
+function fitClientPick(){
+  const sel = $('#client'), o = sel.options[sel.selectedIndex]; if (!o) return;
+  const cs = getComputedStyle(sel), c = fitClientPick.c || (fitClientPick.c = document.createElement('canvas').getContext('2d'));
+  c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  sel.style.width = Math.ceil(c.measureText(o.text).width + 44) + 'px';
+}
 // ---------- start-up ----------
 async function boot(){
   const sel = $('#client');
   sel.replaceChildren(...CLIENTS.map(c => el('option', { value: c.slug }, c.full || c.name)));
   if (!CLIENTS.some(c => c.slug === ST.slug)) ST.slug = CLIENTS[0] && CLIENTS[0].slug;
-  sel.value = ST.slug;
-  sel.onchange = () => { ST.slug = sel.value; store.set('cal-client', ST.slug); go(); };
+  sel.value = ST.slug; fitClientPick();
+  if (document.fonts) document.fonts.ready.then(fitClientPick);
+  addEventListener('resize', fitClientPick);
+  sel.onchange = () => { ST.slug = sel.value; store.set('cal-client', ST.slug); fitClientPick(); go(); };
   $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
   $('#today').onclick = () => { ST.y = now.getFullYear(); ST.m = now.getMonth(); go(); };
   $('#planNext').onclick = () => { step(1, true); };
@@ -929,7 +952,7 @@ async function openNotice(n){
   markRead([n]); closeBell();
   if (!CLIENTS.some(c => c.slug === n.slug)) { toast('That client isn\u2019t on this calendar'); return; }
   if (ST.open) await closeWorkspace();
-  ST.slug = n.slug; store.set('cal-client', n.slug); $('#client').value = n.slug;
+  ST.slug = n.slug; store.set('cal-client', n.slug); $('#client').value = n.slug; fitClientPick();
   ST.y = Number(n.month.slice(0, 4)); ST.m = Number(n.month.slice(5)) - 1;
   await go();
   const m = cur();
@@ -958,7 +981,8 @@ function render(){
   $('#legend').replaceChildren(...STATUS_ORDER.map(s => el('span', { class:'s-' + s }, el('span', { class:'dot' }), n[s] + ' ' + STATUS[s].label.toLowerCase())));
   $('#filters').replaceChildren(...[['all', 'All']].concat(STATUS_ORDER.map(s => [s, STATUS[s].label])).filter(([k]) => k === 'all' || n[k] || ST.filter === k)
     .map(([k, label]) => el('button', { 'aria-pressed': String(ST.filter === k), onclick: () => { ST.filter = k; render(); } }, label + (k === 'all' ? '' : ' ' + n[k]))));
-  const waiting = n.draft + n.review;
+  // only posts waiting for review; drafts aren't ready to approve
+  const waiting = n.review;
   $('#approveAllBtn').hidden = !waiting;
   $('#approveAllBtn').lastChild.textContent = 'Approve all (' + waiting + ')';
   const ready = n.approved;
@@ -1002,7 +1026,8 @@ function tileBtn(p, k, st, cover){
     el('span', { class:'body' },
       el('span', { class:'meta' }, el('span', { class:'cat', style: k ? '--catText:' + k.color : null }, p.bucket || 'No category'), fmtBadge(p)),
       el('span', { class:'ttl' + (p.title || p.hook || p.post ? '' : ' muted') }, titleOf(p)),
-      el('span', { class:'pill s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
+      // a day box is narrow, so the tile says it in a word or two (the full name shows on hover)
+      el('span', { class:'pill s-' + st, title: STATUS[st].label }, el('span', { class:'dot' }), STATUS[st].short || STATUS[st].label),
       clientMark(p),
       p.graphicError ? el('span', { class:'err' }, 'Graphic failed. Open to retry') : null));
 }
@@ -1092,7 +1117,16 @@ function addPost(iso){
 }
 
 // ---------- 1. writing the month (words only) ----------
+// kept for ten minutes per client and month, so writing slide after slide doesn't reload them each time
+const EXAMPLES = {};
 async function pastExamples(beforeKey){
+  const k = ST.slug + '|' + beforeKey, hit = EXAMPLES[k];
+  if (hit && Date.now() - hit.at < 600000) return hit.list;
+  const list = await loadExamples(beforeKey);
+  EXAMPLES[k] = { at: Date.now(), list };
+  return list;
+}
+async function loadExamples(beforeKey){
   const c = client(), out = [];
   const j = await api('cal.list', { client: c.name }).catch(() => ({}));
   const keys = (j.months || []).map(x => x.month).filter(k => k < beforeKey).sort().slice(-8);
@@ -1110,31 +1144,35 @@ function openGenerate(){
   const extra = new Set(), skip = new Set();
   const weekdays = () => days.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value);
   const takenNow = () => new Set(m.data.posts.filter(p => !(keepDrafts.checked && replaceable.includes(p))).map(p => p.iso));
+  // days that have passed are never written for, and can't be picked
+  const today = () => isoOf(new Date());
   const chosenDates = () => {
-    const wd = weekdays(), taken = takenNow(), out = [];
+    const wd = weekdays(), taken = takenNow(), out = [], t = today();
     for (let d = new Date(ST.y, ST.m, 1); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) {
       const iso = isoOf(d), usual = wd.includes(DAYS[d.getDay()]);
-      if (!taken.has(iso) && ((usual && !skip.has(iso)) || extra.has(iso))) out.push(iso);
+      if (iso >= t && !taken.has(iso) && ((usual && !skip.has(iso)) || extra.has(iso))) out.push(iso);
     }
     return out;
   };
   const pickCal = el('div', { class:'pickcal', hidden: true });
   const summary = el('p', { class:'hint' });
   const drawPick = () => {
-    const wd = weekdays(), taken = takenNow(), on = new Set(chosenDates());
+    const wd = weekdays(), taken = takenNow(), on = new Set(chosenDates()), t = today();
     const first = new Date(ST.y, ST.m, 1), lead = (first.getDay() + 6) % 7, cells = [];
     for (let i = 0; i < lead; i++) cells.push(el('span', { class:'pc-blank' }));
     for (let d = new Date(first); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) {
-      const iso = isoOf(d), usual = wd.includes(DAYS[d.getDay()]), evs = eventsOn(iso), has = taken.has(iso);
-      cells.push(el('button', { type:'button', class:'pc-day' + (on.has(iso) ? ' on' : '') + (extra.has(iso) ? ' extra' : '') + (has ? ' has' : ''), disabled: has,
-        'aria-pressed': String(on.has(iso)), title: has ? 'Already has a post' : (evs.map(e => e.title).join(', ') || (usual ? 'A usual posting day' : 'Add this day')),
+      const iso = isoOf(d), usual = wd.includes(DAYS[d.getDay()]), evs = eventsOn(iso), has = taken.has(iso), past = iso < t;
+      cells.push(el('button', { type:'button', class:'pc-day' + (on.has(iso) ? ' on' : '') + (extra.has(iso) ? ' extra' : '') + (has ? ' has' : '') + (past ? ' past' : ''), disabled: has || past,
+        'aria-pressed': String(on.has(iso)), title: past ? 'This day has passed' : has ? 'Already has a post' : (evs.map(e => e.title).join(', ') || (usual ? 'A usual posting day' : 'Add this day')),
         onclick: () => { if (usual) { skip.has(iso) ? skip.delete(iso) : skip.add(iso); } else { extra.has(iso) ? extra.delete(iso) : extra.add(iso); } drawPick(); } },
         el('b', {}, String(d.getDate())), evs.length ? el('small', {}, evs[0].title) : has ? el('small', {}, 'Has a post') : null));
     }
     pickCal.replaceChildren(el('div', { class:'pc-dow' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => el('span', {}, x))), el('div', { class:'pc-grid' }, ...cells),
-      el('p', { class:'hint' }, 'Tap a day to add it, or tap a usual day to skip it. Days with an event show its name.'));
+      el('p', { class:'hint' }, 'Tap a day to add it, or tap a usual day to skip it. Days with an event show its name. Days that have passed are greyed out.'));
     const ex = [...extra].filter(iso => on.has(iso)).sort(), sk = [...skip].filter(iso => wd.includes(DAYS[dateOf(iso).getDay()]) && !taken.has(iso));
-    summary.textContent = on.size + ' day' + (on.size === 1 ? '' : 's') + ' to write' + (ex.length ? ', including ' + ex.map(shortDay).join(', ') : '') + (sk.length ? '. Skipping ' + sk.sort().map(shortDay).join(', ') : '') + '.';
+    const gone = isoOf(new Date(ST.y, ST.m + 1, 0)) < t, some = !gone && isoOf(new Date(ST.y, ST.m, 1)) < t;
+    summary.textContent = gone ? 'This month has passed, so there are no days left to write for.'
+      : on.size + ' day' + (on.size === 1 ? '' : 's') + ' to write' + (ex.length ? ', including ' + ex.map(shortDay).join(', ') : '') + (sk.length ? '. Skipping ' + sk.sort().map(shortDay).join(', ') : '') + '.' + (some ? ' Days that have passed are left out.' : '');
   };
   const pickBtn = el('button', { type:'button', class:'btn sm', onclick: () => { pickCal.hidden = !pickCal.hidden; pickBtn.lastChild.textContent = pickCal.hidden ? 'Choose specific days' : 'Hide the calendar'; drawPick(); } }, icon('cal'), 'Choose specific days');
   days.forEach(l => l.querySelector('input').addEventListener('change', drawPick));
@@ -1168,7 +1206,7 @@ function openGenerate(){
   drawPick();
   go.onclick = async () => {
     const pick = chosenDates();
-    if (!pick.length) { msg.textContent = 'Pick at least one day to write for.'; return; }
+    if (!pick.length) { msg.textContent = isoOf(new Date(ST.y, ST.m + 1, 0)) < today() ? 'This month has passed. Pick a month that\u2019s coming up.' : 'Pick at least one day to write for.'; return; }
     go.disabled = true; dlg.busy = true;
     try {
       const n = await generateMonth(m, pick, notes.value.trim(), keepDrafts.checked ? replaceable : [], t => { prog.replaceChildren(el('div', { class:'r' }, el('b', {}, t))); });
@@ -1215,9 +1253,9 @@ async function generateMonth(m, chosen, notes, replace, progress){
 // ---------- 2. review and approval ----------
 function approveAll(){
   const m = cur(); if (!m) return;
-  const todo = m.data.posts.filter(p => p.status === 'draft' || p.status === 'review');
-  const held = m.data.posts.filter(p => p.status === 'revision' || p.status === 'rejected');
-  if (!todo.length) { toast(held.length ? 'Nothing left to approve. ' + held.length + ' post' + (held.length === 1 ? ' needs' : 's need') + ' revision or ' + (held.length === 1 ? 'was' : 'were') + ' rejected.' : 'Nothing to approve this month.'); return; }
+  const todo = m.data.posts.filter(p => p.status === 'review');
+  const held = m.data.posts.filter(p => p.status === 'revision' || p.status === 'rejected' || p.status === 'draft');
+  if (!todo.length) { toast(held.length ? 'Nothing is waiting for review. ' + held.length + ' post' + (held.length === 1 ? ' is' : 's are') + ' a draft, need' + (held.length === 1 ? 's' : '') + ' revision or ' + (held.length === 1 ? 'was' : 'were') + ' rejected.' : 'Nothing to approve this month.'); return; }
   const approve = () => {
     todo.forEach(p => { p.status = 'approved'; p.approved = true; p.feedback.push({ note: 'Approved with the whole month', name: reviewer(), at: new Date().toISOString(), decision:'approved' }); m.dirty.add(p.id); });
     touch(); render();
@@ -1355,9 +1393,10 @@ function wsHead(p){
     hasStudio() ? el('div', { class:'seg modes', role:'group', 'aria-label':'Editor' }, mode('content', 'Content Editor'), mode('graphic', 'Graphic Editor')) : null,
     el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
     el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
-    el('button', { class:'btn icon', title:'Delete this post', 'aria-label':'Delete this post', onclick: () => deletePost(p) }, icon('trash')),
-    el('button', { class:'btn icon', title:'Previous post', 'aria-label':'Previous post', disabled: at <= 0, onclick: () => goToPost(posts[at - 1].id) }, icon('left')),
-    el('button', { class:'btn icon', title:'Next post', 'aria-label':'Next post', disabled: at >= posts.length - 1, onclick: () => goToPost(posts[at + 1].id) }, icon('right')));
+    el('span', { class:'wsnav' },
+      el('button', { class:'btn icon', title:'Delete this post', 'aria-label':'Delete this post', onclick: () => deletePost(p) }, icon('trash')),
+      el('button', { class:'btn icon', title:'Previous post', 'aria-label':'Previous post', disabled: at <= 0, onclick: () => goToPost(posts[at - 1].id) }, icon('left')),
+      el('button', { class:'btn icon', title:'Next post', 'aria-label':'Next post', disabled: at >= posts.length - 1, onclick: () => goToPost(posts[at + 1].id) }, icon('right'))));
 }
 // Switching modes saves what the studio has first, so nothing is lost on the way out
 async function setMode(mode, then){
@@ -1472,6 +1511,7 @@ function editorSide(p){
   const noteBox = el('textarea', { rows:2, placeholder:'Feedback or creative direction for this post', 'data-k':'_note' });
   const thread = (p.feedback || []).slice().reverse().filter(f => f.note).slice(0, 12);
 
+  const aiOn = !!(ST.ping && ST.ping.ai);
   // schedule and format
   const cats = categories();
   const catSel = cats.length
@@ -1487,16 +1527,30 @@ function editorSide(p){
   const evInput = text('event', 'None', { list:'evlist' });
   const evList = el('datalist', { id:'evlist' }, ...monthEvs.map(e => el('option', { value: e.title })));
 
-  const slides = p.format === 'carousel' ? el('div', { class:'slides' }, ...p.slides.map((s, i) => el('div', { class:'slide' },
-      el('span', { class:'k' }, String(i + 1)),
+  // each slide: its picture, its words, and what can be done to it (move, write with AI, build its
+  // graphic, delete). Clicking the picture shows that slide in the preview.
+  const building = canBuild() && p.status === 'approved';
+  const slides = p.format === 'carousel' ? el('div', { class:'slides' }, ...p.slides.map((s, i) => {
+    const g = ((p.slideGraphics || [])[i] || {}).graphic, busyNow = slideBuilding(p, s), writing = WS.slideBusy === s.id;
+    return el('div', { class:'slide' + (i === WS.pv ? ' on' : '') + (busyNow ? ' busy' : '') },
+      el('button', { class:'k', type:'button', title:'Show slide ' + (i + 1) + ' in the preview', onclick: () => { WS.pv = i; renderWorkspace(); } },
+        String(i + 1), g ? el('img', { src: g.url, alt:'' }) : el('span', { class:'none' }, busyNow ? 'Building' : 'No image')),
       el('div', { class:'f' },
-        el('input', { type:'text', value: s.title, placeholder:'Words on this slide', 'data-k':'sl-t-' + s.id, oninput: e => edit(() => { s.title = e.target.value; }) }),
-        el('textarea', { rows:2, value: s.text, placeholder:'Supporting line or notes', 'data-k':'sl-x-' + s.id, oninput: e => edit(() => { s.text = e.target.value; }) })),
+        el('input', { type:'text', value: s.title, placeholder:'Words on this slide', 'data-k':'sl-t-' + s.id, disabled: writing, oninput: e => edit(() => { s.title = e.target.value; }) }),
+        el('textarea', { rows:2, value: s.text, placeholder: writing ? 'Writing\u2026' : 'Supporting line, or a rough idea for AI to write up', 'data-k':'sl-x-' + s.id, disabled: writing, oninput: e => edit(() => { s.text = e.target.value; }) })),
       el('div', { class:'ops' },
-        el('button', { title:'Move up', 'aria-label':'Move slide ' + (i + 1) + ' up', disabled: i === 0, onclick: () => { moveSlide(p, i, -1); } }, icon('up')),
-        el('button', { title:'Move down', 'aria-label':'Move slide ' + (i + 1) + ' down', disabled: i === p.slides.length - 1, onclick: () => { moveSlide(p, i, 1); } }, icon('down')),
-        el('button', { title:'Remove slide', 'aria-label':'Remove slide ' + (i + 1), onclick: () => { p.slides.splice(i, 1); if (p.slideGraphics) p.slideGraphics.splice(i, 1); if (ST.open.slide >= p.slides.length) ST.open.slide = Math.max(0, p.slides.length - 1); p.textAt = p.graphicSetAt = new Date().toISOString(); touch(p); renderWorkspace(); slidesChanged(p); } }, icon('trash'))))),
-    el('button', { class:'btn sm', onclick: () => { p.slides.push({ id: 'sl' + Math.random().toString(36).slice(2, 9), title:'', text:'' }); p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); } }, icon('plus'), 'Add a slide')) : null;
+        el('button', { title:'Move earlier', 'aria-label':'Move slide ' + (i + 1) + ' earlier', disabled: i === 0, onclick: () => reorderSlides(p, i, i - 1) }, icon('up')),
+        el('button', { title:'Move later', 'aria-label':'Move slide ' + (i + 1) + ' later', disabled: i === p.slides.length - 1, onclick: () => reorderSlides(p, i, i + 1) }, icon('down')),
+        el('button', { class:'ai', title: aiOn ? 'Write this slide with AI (uses what\u2019s typed as a starting idea)' : 'AI writing isn\u2019t set up', 'aria-label':'Write slide ' + (i + 1) + ' with AI', disabled: !aiOn || !!WS.slideBusy, onclick: () => writeSlide(p.id, s.id) }, icon('sparkle')),
+        el('button', { title: !building ? (canBuild() ? 'Approve the post to build slide graphics' : 'Graphics can\u2019t be built automatically for this client') : g ? 'Rebuild this slide\u2019s graphic' : 'Build this slide\u2019s graphic',
+          'aria-label':(g ? 'Rebuild' : 'Build') + ' the graphic for slide ' + (i + 1), disabled: !building || busyNow, onclick: () => rebuildSlide(p.id, s.id) }, icon('image')),
+        el('button', { title:'Delete slide', 'aria-label':'Delete slide ' + (i + 1), disabled: p.slides.length === 1 && !g, onclick: () => deleteSlide(p, i) }, icon('trash'))));
+  }),
+    el('div', { class:'slide-add' },
+      el('button', { class:'btn sm', onclick: () => addSlide(p.id, false) }, icon('plus'), 'Add a slide'),
+      aiOn ? el('button', { class:'btn sm', disabled: !!WS.slideBusy, onclick: () => addSlide(p.id, true) }, icon('sparkle'), 'Add a slide with AI') : null,
+      building && emptySlides(p).length && anyGraphic(p) ? el('button', { class:'btn sm', disabled: GEN.busy(p.id), onclick: () => buildSlides(p, emptySlides(p).map(sl => sl.id)) }, icon('image'),
+        'Build ' + (emptySlides(p).length === 1 ? 'the empty slide' : 'the ' + emptySlides(p).length + ' empty slides')) : null)) : null;
 
   const noHead = el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, el('input', { type:'checkbox', checked: !!p.noHead,
     onchange: e => { p.noHead = e.target.checked; p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); } }), 'No headline on the graphic (photo only)');
@@ -1505,7 +1559,6 @@ function editorSide(p){
 
   // an empty post (made with +) can be written by AI for its own day
   const empty = !(p.title || '').trim() && !(p.post || '').trim();
-  const aiOn = !!(ST.ping && ST.ping.ai);
   const about = el('input', { type:'text', placeholder:'Optional: what it should be about (e.g. invite families to the Business Fair)', 'data-k':'_about' });
   const write = el('button', { class:'btn primary', disabled: !aiOn, onclick: () => writePost(p.id, about.value.trim(), write) }, icon('sparkle'), 'Write this post with AI');
   const aiBar = empty ? el('div', { class:'card aibar' },
@@ -1526,7 +1579,7 @@ function editorSide(p){
       thread.length ? el('div', { class:'notes' },
         ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
       ST.me ? el('p', { class:'hint' }, 'Signed in as ', el('b', {}, reviewer())) : el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', 'data-k':'_who', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
-    slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic.')) : null,
+    slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic, built to match the others. The sparkle button writes a slide with AI; type a rough idea in it first to steer it. A slide with no words becomes a photo slide.')) : null,
     section('sched', 'Date, category and format', true,
       el('div', { class:'two' }, field('Scheduled date', date), field('Category', catSel)),
       el('div', { class:'two' }, field('Format', fmtSel), field('Event or holiday', el('div', {}, evInput, evList))),
@@ -1674,8 +1727,8 @@ async function uploadGraphics(id, files, how){
   const broken = files.find((f, i) => !sizes[i]); if (broken) { toast(broken.name + ' couldn’t be read as an image.'); return; }
   // the feed's shape is 4:5; anything else is stored as it is, never cropped, after a warning
   const offShape = files.filter((f, i) => Math.abs(sizes[i].w / sizes[i].h - 0.8) > 0.01);
-  if (offShape.length && !confirm(offShape.map(f => { const s = sizes[files.indexOf(f)]; return f.name + ' is ' + s.w + ' × ' + s.h + ' px'; }).join('\n')
-    + '\n\nThe feed uses the 4:5 shape (1080 × 1350 px). The file is kept exactly as it is, not cropped or stretched, so the platform may crop it when it’s posted. Upload anyway?')) return;
+  if (offShape.length && !(await ask('Upload anyway?', offShape.map(f => { const s = sizes[files.indexOf(f)]; return f.name + ' is ' + s.w + ' × ' + s.h + ' px'; }).join('. ')
+    + '. The feed uses the 4:5 shape (1080 × 1350 px). The file is kept exactly as it is, not cropped or stretched, so the platform may crop it when it’s posted.', 'Upload anyway'))) return;
   const c = client(), [y, mo] = p.iso.split('-').map(Number), label = MONTHS[mo - 1] + ' ' + y;
   WS.uploading = (WS.uploading || 0) + 1; WS.gbusy = 'Uploading ' + (files.length > 1 ? files.length + ' images' : files[0].name) + '…';
   if (ST.open && ST.open.id === id) renderWorkspace();
@@ -1738,19 +1791,53 @@ function choose(title, sub, options){
     btns.forEach((b, i) => { b.onclick = () => { close(); finish(options[i][0]); }; });
   });
 }
+// A yes/no question in the app's own window (browsers can quietly block their built-in pop-ups,
+// which leaves a button that seems to do nothing). Resolves to true for yes.
+function ask(title, sub, yes, danger){
+  return choose(title, sub, [['no', 'Cancel', 'btn'], ['yes', yes, danger ? 'btn no' : 'btn primary']]).then(v => v === 'yes');
+}
+// A short answer in words; resolves to the text, or null if it's closed
+function askText(title, sub, ph, yes, required){
+  return new Promise(res => {
+    let done = false; const finish = v => { if (done) return; done = true; res(v); };
+    const box = el('textarea', { rows:3, placeholder: ph || '', style:'width:100%' });
+    const msg = el('p', { class:'hint', hidden:true }, 'Write a few words first.');
+    const go = el('button', { class:'btn primary' }, yes);
+    const dlg = dialog(title, sub, [box, msg], [el('span', { class:'grow' }), go]);
+    const close = dlg.close; dlg.close = () => { close(); finish(null); };
+    go.onclick = () => { const v = box.value.trim(); if (required && !v) { msg.hidden = false; box.focus(); return; } close(); finish(v); };
+    setTimeout(() => box.focus(), 30);
+  });
+}
 const newSlide = title => ({ id: 'sl' + Math.random().toString(36).slice(2, 9), title: title || '', text:'' });
 // Single image <-> carousel. A single image becomes slide 1; going back keeps slide 1's image and
 // puts the other slides' images under Earlier graphics and their words under Earlier wording.
 async function changeFormat(id, fmt, quiet){
   let p = findPost(id); if (!p || p.format === fmt) return p;
+  // with words already written, Claude can rewrite the post to suit its new format
+  const extra = (p.slideGraphics || []).filter((sg, i) => i > 0 && sg && sg.graphic).length;
+  let how = null;
+  if (!quiet && ['static', 'carousel'].includes(fmt) && ['static', 'carousel'].includes(p.format) && ST.ping && ST.ping.ai && (p.post || p.title || '').trim()) {
+    const toCar = fmt === 'carousel';
+    how = await choose(toCar ? 'Make this a carousel?' : 'Make this a single image?',
+      (toCar ? 'Claude can turn the idea into slides and adjust the caption to introduce them. Or switch and write the slides yourself.'
+        : 'Claude can fold the slides into one strong headline and a caption that carries their points. Or switch and keep the words as they are.')
+      + (anyGraphic(p) && !activeUpload(p)
+        ? (toCar ? ' Just switching keeps the current graphic as slide 1. A rewrite puts it under Earlier graphics, and new slides are built when the post is approved.'
+          : ' Just switching keeps slide 1\u2019s image' + (extra ? ' (the others go to Earlier graphics)' : '') + '. A rewrite puts them all under Earlier graphics, and a new graphic is built when the post is approved.')
+        : !toCar && extra ? ' Slide 1\u2019s image stays; the other ' + extra + ' image' + (extra === 1 ? ' goes' : 's go') + ' to Earlier graphics.' : '')
+      + (p.status === 'approved' ? ' A rewrite goes back to Needs review.' : ''),
+      [['keep', 'Just switch', 'btn'], ['ai', toCar ? 'Rewrite it as a carousel' : 'Rewrite it as a single image', 'btn primary']]);
+    if (!how) return null;
+    p = findPost(id) || p;
+  }
   if (fmt === 'carousel') {
     if (!p.slides.length) p.slides = anyGraphic(p) || quiet ? [newSlide(p.noHead ? '' : (p.hook || p.title))] : [newSlide(p.noHead ? '' : (p.hook || p.title)), newSlide(''), newSlide('')];
     if (p.graphic && p.graphic.id && !(p.slideGraphics || []).some(sg => sg && sg.graphic)) p.slideGraphics = [{ graphic: p.graphic, design: p.design || null }];
     p.format = 'carousel';
   } else {
-    const extra = (p.slideGraphics || []).filter((sg, i) => i > 0 && sg && sg.graphic).length;
     if (p.format === 'carousel') {
-      if (extra && !confirm('Make this a single image? Slide 1\u2019s image stays. The other ' + extra + ' image' + (extra === 1 ? ' goes' : 's go') + ' to Earlier graphics, where you can bring ' + (extra === 1 ? 'it' : 'them') + ' back.')) return null;
+      if (extra && !how && !(await ask('Make this a single image?', 'Slide 1\u2019s image stays. The other ' + extra + ' image' + (extra === 1 ? ' goes' : 's go') + ' to Earlier graphics, where you can bring ' + (extra === 1 ? 'it' : 'them') + ' back.', 'Make it a single image'))) return null;
       if (extra) p = await snapshotGraphic(p, 'Carousel made a single image');
       if (p.slides.length > 1 && p.slides.some(sl => (sl.title || '').trim() || (sl.text || '').trim())) p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
       const first = (p.slideGraphics || [])[0];
@@ -1763,7 +1850,53 @@ async function changeFormat(id, fmt, quiet){
   touch(p);
   if (ST.open && ST.open.id === id) renderWorkspace();
   render();
+  if (how === 'ai') p = (await reformat(id, fmt)) || findPost(id) || p;
   return p;
+}
+// Claude rewrites the post for its new format (slides for a carousel, one idea for a single image)
+async function reformat(id, fmt){
+  let p = findPost(id); if (!p) return null;
+  const c = client(), a = account(), m = findMonth(p);
+  WS.gbusy = fmt === 'carousel' ? 'Writing the slides\u2026' : 'Rewriting for a single image\u2026';
+  renderOpen(p);
+  try {
+    const examples = await pastExamples(m.key);
+    const j = await api('ai.regen', { client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
+      strategy: a.strategy, examples, instruction: '', toFormat: fmt,
+      post: postForAI(p), others: m.data.posts.filter(x => x.id !== id).map(x => ({ iso: x.iso, bucket: x.bucket, title: x.title, hook: x.hook })) });
+    const x = (j.posts || [])[0]; if (!x) throw new Error('Nothing came back');
+    p = findPost(id); if (!p) return null;
+    // the graphics show the old words, so they go to Earlier graphics and approving builds a fresh
+    // set for the new version (an uploaded design is the team's own work and stays)
+    if (anyGraphic(p) && !activeUpload(p)) {
+      p = await snapshotGraphic(p, 'Before the rewrite as ' + (fmt === 'carousel' ? 'a carousel' : 'a single image'));
+      p.graphic = null; p.design = null; p.slideGraphics = []; p.graphicSetAt = new Date().toISOString();
+    }
+    applyRewrite(p, Object.assign({}, x, { format: fmt }), fmt === 'carousel' ? 'Rewritten as a carousel' : 'Rewritten as a single image');
+    toast(fmt === 'carousel' ? 'Rewritten as ' + p.slides.length + ' slides. Check them, then approve' + (canBuild() ? ' to build the slide graphics.' : '.') : 'Rewritten as a single image. Check it, then approve.');
+    return p;
+  } catch (err) { toast('Switched, but couldn\u2019t rewrite it: ' + err.message); return findPost(id); }
+  finally { WS.gbusy = ''; const q = findPost(id); if (q) renderOpen(q); }
+}
+// The post as Claude sees it for a rewrite
+const postForAI = p => ({ iso: p.iso, title: p.title, description: p.description, bucket: p.bucket, format: p.format, hook: p.hook, post: p.post,
+  slides: (p.slides || []).map(sl => ({ title: sl.title, text: sl.text })), feedback: (p.feedback || []).filter(f => f.note) });
+// Puts a rewrite on the post. The words it had go under Earlier wording; slides keep their ids
+// (and so their graphics) by position, and a slide that's gone takes its graphic to Earlier graphics.
+function applyRewrite(p, x, note){
+  const a = account();
+  p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+  const fmt = a.formats.includes(x.format) ? x.format : p.format;
+  const slides = fmt === 'carousel' ? (x.slides || []).map((sl, i) => ({ id: (p.slides[i] && p.slides[i].id) || newSlide('').id, title: sl.title || '', text: sl.text || '' })) : [];
+  if (fmt === 'carousel' && (p.slideGraphics || []).length > slides.length && p.slideGraphics.slice(slides.length).some(sg => sg && sg.graphic)) {
+    pushHistory(p, { at: new Date().toISOString(), by: reviewer() || 'team', why: 'Slides removed by a rewrite', graphic: null, design: null,
+      slideGraphics: p.slideGraphics.map((sg, i) => i >= slides.length && sg && sg.graphic ? Object.assign(clone(sg), { slideId: p.slides[i] && p.slides[i].id, title: p.slides[i] && p.slides[i].title, text: p.slides[i] && p.slides[i].text }) : null) });
+    p.slideGraphics = p.slideGraphics.slice(0, slides.length);
+  }
+  Object.assign(p, { title: x.title, description: x.description, bucket: x.bucket || p.bucket, format: fmt, platforms: x.platforms && x.platforms.length ? x.platforms : p.platforms,
+    event: x.event || '', hook: p.noHead ? '' : x.hook, post: x.post, slides, notes: x.notes, photoIdea: x.photoIdea, status: 'review', approved: false });
+  p.feedback.push({ note: note, name: reviewer(), at: new Date().toISOString(), decision:'review' }); p.textAt = new Date().toISOString();
+  touch(p);
 }
 // Moves one slide, its words and its image together, to a new place in the carousel
 function reorderSlides(p, from, to){
@@ -1789,7 +1922,7 @@ function slideStrip(p){
         ondragover: e => { e.preventDefault(); e.currentTarget.classList.add('over'); },
         ondragleave: e => e.currentTarget.classList.remove('over'),
         ondrop: e => { e.preventDefault(); e.currentTarget.classList.remove('over'); const from = dragFrom != null ? dragFrom : Number(e.dataTransfer.getData('text/plain')); reorderSlides(p, from, i); } },
-      g ? el('img', { src: g.url, alt:'' }) : el('span', { class:'none' }, 'No image'), el('small', {}, String(i + 1))),
+      g ? el('img', { src: g.url, alt:'' }) : el('span', { class:'none' }, slideBuilding(p, sl) ? 'Building\u2026' : 'No image'), el('small', {}, String(i + 1))),
       el('button', { class:'st-del', disabled: !!WS.gbusy, title:'Delete slide ' + (i + 1), 'aria-label':'Delete slide ' + (i + 1), onclick: () => deleteSlide(p, i) }, '\u00d7'));
   });
   const at = WS.pv, n = p.slides.length;
@@ -1799,6 +1932,58 @@ function slideStrip(p){
       el('span', { class:'hint' }, 'Drag the slides to change their order'),
       el('button', { class:'btn sm', disabled: at <= 0, title:'Move this slide earlier', onclick: () => reorderSlides(p, at, at - 1) }, icon('left'), 'Earlier'),
       el('button', { class:'btn sm', disabled: at >= n - 1, title:'Move this slide later', onclick: () => reorderSlides(p, at, at + 1) }, 'Later', icon('right'))));
+}
+// A new slide at the end of the carousel: blank to fill in, or written by AI to fit the others
+// (and, on an approved post, given a graphic that matches the other slides).
+function addSlide(id, withAI){
+  const p = findPost(id); if (!p) return;
+  const sl = newSlide('');
+  p.slides.push(sl);
+  WS.pv = p.slides.length - 1; p.textAt = new Date().toISOString();
+  touch(p); renderOpen(p);
+  if (withAI) writeSlide(id, sl.id);
+}
+// The words for one slide, written by AI to fit between the slides around it. Whatever is typed
+// on the slide is its starting idea. A slide with no graphic yet gets one built (approved posts).
+async function writeSlide(id, slideId){
+  let p = findPost(id); if (!p || WS.slideBusy) return;
+  const c = client(), a = account(), m = findMonth(p);
+  const i0 = p.slides.findIndex(sl => sl.id === slideId); if (i0 < 0) return;
+  WS.slideBusy = slideId; renderOpen(p);
+  try {
+    const examples = await pastExamples(m.key);
+    const cur0 = p.slides[i0];
+    const j = await api('ai.slide', { client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
+      strategy: a.strategy, examples, index: i0, instruction: [cur0.title, cur0.text].filter(x => (x || '').trim()).join('. '), post: postForAI(p) });
+    p = findPost(id); if (!p) return;
+    const at = p.slides.findIndex(sl => sl.id === slideId); if (at < 0) return;
+    const sl = p.slides[at];
+    if ((sl.title || '').trim() || (sl.text || '').trim()) p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+    sl.title = j.slide.title || ''; sl.text = j.slide.text || '';
+    p.textAt = new Date().toISOString(); touch(p);
+    const g = ((p.slideGraphics || [])[at] || {}).graphic;
+    if (!g && p.status === 'approved' && canBuild()) { WS.slideBusy = null; buildSlides(p, [slideId]); toast('Slide ' + (at + 1) + ' written. Building its graphic\u2026'); }
+    else toast('Slide ' + (at + 1) + ' written.' + (g ? ' Its graphic still shows the old words: use the picture button to rebuild it.' : p.status !== 'approved' && canBuild() ? ' Its graphic is built when the post is approved.' : ''));
+  } catch (err) { toast('Couldn\u2019t write the slide: ' + err.message); }
+  finally { WS.slideBusy = null; const q = findPost(id); if (q) renderOpen(q); }
+}
+// Builds (or rebuilds) one slide's graphic to match the others. A graphic it replaces goes to
+// Earlier graphics first.
+async function rebuildSlide(id, slideId){
+  let p = findPost(id); if (!p) return;
+  const at = p.slides.findIndex(sl => sl.id === slideId); if (at < 0) return;
+  if (((p.slideGraphics || [])[at] || {}).graphic) {
+    try {
+      p = await snapshotGraphic(p, 'Slide ' + (at + 1) + ' rebuilt');
+      const k = p.slides.findIndex(sl => sl.id === slideId); if (k < 0) return;
+      p.slideGraphics[k] = null;
+      const first = (p.slideGraphics || []).find(sg => sg && sg.graphic) || {};
+      p.graphic = first.graphic || null; p.design = first.design || null;
+      if (!first.graphic) p.slideGraphics = [];
+      p.graphicSetAt = new Date().toISOString(); touch(p);
+    } catch (err) { toast('Couldn\u2019t put the current graphic aside: ' + err.message); return; }
+  }
+  buildSlides(p, [slideId]);
 }
 // Takes one slide out of the carousel, its image and words together. The image goes to Earlier
 // graphics first, so it can come back; the last slide stays, only losing its image.
@@ -1859,7 +2044,7 @@ function removeCarouselGraphics(p){
 }
 async function removeGraphic(p){
   if (p.format === 'carousel' && (p.slideGraphics || []).filter(sg => sg && sg.graphic).length > 1) return removeCarouselGraphics(p);
-  if (!confirm('Delete this graphic?\n\nOnly the graphic is removed. The post stays, with its caption, topic, date, category and approval. You can bring the graphic back under Earlier graphics.')) return;
+  if (!(await ask('Delete this graphic?', 'Only the graphic is removed. The post stays, with its caption, topic, date, category and approval. You can bring the graphic back under Earlier graphics.', 'Delete graphic', true))) return;
   const id = p.id;
   WS.gbusy = 'Removing…'; renderWorkspace();
   try {
@@ -1880,7 +2065,7 @@ async function restoreGraphic(p, h){
       ['replace', 'Use the earlier version only', 'btn'], ['add', 'Keep mine and add ' + (missing.length === 1 ? 'it' : 'these ' + missing.length) + ' back', 'btn primary']]);
     if (!pick) return;
     if (pick === 'add') return addBackSlides(p, missing);
-  } else if (!confirm('Use this earlier graphic again?' + (anyGraphic(p) ? ' The current one is kept under Earlier graphics.' : ''))) return;
+  } else if (!(await ask('Use this earlier graphic again?', anyGraphic(p) ? 'The current one is kept under Earlier graphics.' : '', 'Use this graphic'))) return;
   WS.gbusy = 'Restoring…'; renderWorkspace();
   try {
     p = await snapshotGraphic(p, 'Replaced by an earlier graphic');
@@ -1931,17 +2116,17 @@ async function generateGraphic(){
   const p = ST.open && findPost(ST.open.id); if (!p || !WS.ready) return;
   if (p.status !== 'approved') { toast('Approve the post first'); return; }
   if (anyGraphic(p)) {
-    if (!confirm(activeUpload(p) ? 'Replace your uploaded design with AI-built options? The upload is kept under Earlier graphics.' : 'Build new options? The current graphic is kept under Earlier graphics.')) return;
+    if (!(await ask(activeUpload(p) ? 'Replace your uploaded design?' : 'Build new options?', activeUpload(p) ? 'AI builds new options. The upload is kept under Earlier graphics.' : 'The current graphic is kept under Earlier graphics.', 'Build new options'))) return;
     WS.busy = 'save'; updateGraphicBar(p);
     try { await flushStudio(); await snapshotGraphic(findPost(p.id) || p, 'Replaced by AI options'); touch(findPost(p.id) || p); }
     catch (err) { WS.busy = ''; updateGraphicBar(p); toast('Couldn’t put the current graphic aside, so nothing was changed: ' + err.message); return; }
   }
   studioDo('generate');
 }
-function askNote(p, status){
-  const why = prompt(status === 'rejected' ? 'Why reject it? (optional)' : 'What needs to change?');
+async function askNote(p, status){
+  const why = status === 'rejected' ? await askText('Reject this post?', 'Why? (optional) It goes with the post, so the next version avoids it.', 'e.g. Not the right month for this topic', 'Reject')
+    : await askText('What needs to change?', 'Write it so the next version gets it right.', 'e.g. Mention the open house on the 14th', 'Send back for revision', true);
   if (why == null) return;
-  if (status === 'revision' && !why.trim()) { toast('Write what needs to change, so the next version gets it right'); return; }
   setStatus(p, status, why.trim()); renderWorkspace(); render();
 }
 function moveSlide(p, i, d){
@@ -1967,8 +2152,8 @@ async function moveDate(p, v, input){
     if (anyGraphic(p) && !activeUpload(p) && WS.mode === 'graphic' && WS.ready && WS.frameFor === p.id) setTimeout(() => studioDo('save'), 300);
   } catch (err) { input.value = p.iso; toast('Couldn’t move it: ' + err.message); }
 }
-function deletePost(p){
-  if (!confirm('Delete this post' + (p.title ? ' (“' + p.title + '”)' : '') + ' on ' + shortDay(p.iso) + '? Only this post is removed, with its graphic. Other posts on that day and the rest of the month stay.')) return;
+async function deletePost(p){
+  if (!(await ask('Delete this post?', (p.title ? '“' + p.title + '” on ' : 'The post on ') + shortDay(p.iso) + '. Only this post is removed, with its graphic. Other posts on that day and the rest of the month stay.', 'Delete post', true))) return;
   const m = findMonth(p); m.data.posts = m.data.posts.filter(x => x !== p); m.deleted.add(p.id); touch(null, m);
   if (ST.open && ST.open.id === p.id) closeWorkspace(); else render();
   toast('Post deleted');
@@ -1978,22 +2163,19 @@ function versionOf(p, by){
            slides: clone(p.slides || []), notes: p.notes || '', photoIdea: p.photoIdea || '', at: new Date().toISOString(), by };
 }
 async function regenerate(p, how, btn){
-  if (p.status === 'approved' && !confirm('This post is approved. Write a new version and send it back to Needs review?')) return;
+  if (p.status === 'approved' && !(await ask('Rewrite an approved post?', 'This post is approved. A new version goes back to Needs review.', 'Write a new version'))) return;
   btn.disabled = true; btn.lastChild.textContent = 'Writing…';
   try {
     const c = client(), a = account(), m = findMonth(p);
     const examples = await pastExamples(m.key);
     const j = await api('ai.regen', { client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
       strategy: a.strategy, examples, instruction: how,
-      post: { iso: p.iso, title: p.title, description: p.description, bucket: p.bucket, format: p.format, hook: p.hook, post: p.post, feedback: p.feedback.filter(f => f.note) },
-      others: m.data.posts.filter(x => x !== p).map(x => ({ iso: x.iso, bucket: x.bucket, title: x.title, hook: x.hook })) });
+      post: postForAI(p), others: m.data.posts.filter(x => x !== p).map(x => ({ iso: x.iso, bucket: x.bucket, title: x.title, hook: x.hook })) });
     const x = (j.posts || [])[0]; if (!x) throw new Error('Nothing came back');
     p = findPost(p.id) || p;
-    p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
-    Object.assign(p, { title: x.title, description: x.description, bucket: x.bucket, format: a.formats.includes(x.format) ? x.format : p.format, platforms: x.platforms && x.platforms.length ? x.platforms : p.platforms,
-      event: x.event, hook: p.noHead ? '' : x.hook, post: x.post, slides: x.format === 'carousel' ? x.slides : [], notes: x.notes, photoIdea: x.photoIdea, status: 'review', approved: false });
-    p.feedback.push({ note: 'Regenerated' + (how ? ': ' + how : ''), name: reviewer(), at: new Date().toISOString(), decision:'review' }); p.textAt = new Date().toISOString();
-    touch(p); renderWorkspace(true); render(); toast('New version written. Review it before approving.');
+    // the format only changes when the instruction asks for it; the slides follow the format
+    applyRewrite(p, x, 'Regenerated' + (how ? ': ' + how : ''));
+    renderWorkspace(true); render(); toast('New version written. Review it before approving.');
   } catch (err) { toast('Couldn’t regenerate: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Rewrite this post'; }
 }
 
@@ -2129,18 +2311,36 @@ function onStudioMessage(e){
 // Approving a post builds its graphic in a hidden studio, one post at a time, and it shows up in
 // the preview when it's saved. Never for a post that already has a graphic or an uploaded design,
 // and a result that arrives after someone uploaded or removed a graphic is dropped.
-const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, busy: id => GEN.cur === id || GEN.queue.includes(id) };
+// GEN.only: for a carousel that already has graphics, the slides (by id) still to build; they're
+// made to match the slides that are there.
+const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, only:{}, busy: id => GEN.cur === id || GEN.queue.includes(id) };
+const canBuild = () => !!(client().autoGraphics && ST.ping && ST.ping.ai);
+const emptySlides = p => p.format === 'carousel' ? p.slides.filter((sl, i) => !(((p.slideGraphics || [])[i] || {}).graphic)) : [];
 function autoGraphic(p, asked){
   const c = client();
+  // a carousel with some graphics already: approving fills the slides that have none (never for uploads)
+  if (canBuild() && p.status === 'approved' && anyGraphic(p) && p.format === 'carousel' && !activeUpload(p) && emptySlides(p).length) return buildSlides(p, emptySlides(p).map(sl => sl.id));
   if (!c.autoGraphics || !(ST.ping && ST.ping.ai) || p.status !== 'approved' || anyGraphic(p) || GEN.busy(p.id)) { if (asked && anyGraphic(p)) toast('This post already has a graphic'); return; }
   GEN.queue.push(p.id); genNext();
   if (ST.open && ST.open.id === p.id) renderWorkspace();
 }
+// Builds graphics for some slides of a carousel only, in the style of its other slides
+function buildSlides(p, ids){
+  if (!canBuild()) { toast('Graphics can\u2019t be built automatically for this client'); return; }
+  if (p.status !== 'approved') { toast('Approve the post first. Its slide graphics are built after that.'); return; }
+  if (!anyGraphic(p)) { if (GEN.cur !== p.id && !GEN.queue.includes(p.id)) { GEN.queue.push(p.id); genNext(); } return renderOpen(p); }
+  GEN.only[p.id] = [...new Set((GEN.only[p.id] || []).concat(ids))];
+  if (GEN.cur !== p.id && !GEN.queue.includes(p.id)) GEN.queue.push(p.id);
+  genNext(); renderOpen(p);
+}
+const renderOpen = p => { if (ST.open && ST.open.id === p.id && WS.mode === 'content') renderWorkspace(); render(); };
+// is this slide's graphic being built right now (or waiting to be)?
+const slideBuilding = (p, sl) => GEN.busy(p.id) && (!GEN.only[p.id] ? !anyGraphic(p) : GEN.only[p.id].includes(sl.id));
 function genNext(){
   if (GEN.cur || !GEN.queue.length) return;
   GEN.cur = GEN.queue.shift();
   const p = findPost(GEN.cur);
-  if (!p || p.status !== 'approved' || anyGraphic(p)) { GEN.cur = null; return genNext(); }
+  if (!p || p.status !== 'approved' || (anyGraphic(p) && !GEN.only[GEN.cur])) { delete GEN.only[GEN.cur]; GEN.cur = null; return genNext(); }
   GEN.startedAt = new Date().toISOString(); GEN.post = clone(p); GEN.mine = false;
   if (GEN.frame) GEN.frame.remove();
   GEN.frame = el('iframe', { class:'batchframe', src: '/' + ST.slug + '/?embed=1', title:'Graphic builder', 'aria-hidden':'true' });
@@ -2148,7 +2348,7 @@ function genNext(){
   clearTimeout(GEN.t); GEN.t = setTimeout(() => genDone('The graphic builder didn\u2019t answer. Try Create graphic again.'), 180000);
 }
 function genDone(err){
-  const id = GEN.cur; clearTimeout(GEN.t);
+  const id = GEN.cur; clearTimeout(GEN.t); delete GEN.only[id];
   if (err && id) { const p = findPost(id); if (p) { p.graphicError = err; touch(p); } toast(err); }
   GEN.cur = null; GEN.mine = false; const f = GEN.frame; GEN.frame = null; setTimeout(() => f && f.remove(), 500);
   if (ST.open && ST.open.id === id && WS.mode === 'content') renderWorkspace();
@@ -2157,12 +2357,22 @@ function genDone(err){
 function onGenMessage(msg){
   if (msg.type === 'ready') {
     if (!msg.canGenerate) return genDone('This studio can\u2019t build graphics on its own.');
-    GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    const only = GEN.only[GEN.cur], p = findPost(GEN.cur);
+    if (only && p) {
+      // the slides as they are now: one that was removed meanwhile, or got an image, is left alone
+      const idx = p.slides.map((sl, i) => only.includes(sl.id) && !(((p.slideGraphics || [])[i] || {}).graphic) ? i : -1).filter(i => i >= 0);
+      if (!idx.length) return genDone();
+      GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'slides', post: clone(p), only: idx, ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (msg.type === 'saved') {
     const p = findPost(msg.postId);
-    // someone uploaded, restored or removed a graphic while this was building: theirs stands
-    if (!p || activeUpload(p) || ((p.graphicSetAt || '') > GEN.startedAt && !GEN.mine)) return;
+    // someone uploaded, restored or removed a graphic while this was building: theirs stands.
+    // Building only some slides, a slide that got an image meanwhile (or was removed) keeps it.
+    if (GEN.only[msg.postId]) {
+      const at = p ? p.slides.findIndex(sl => sl.id === msg.slideId) : -1;
+      if (at < 0 || ((p.slideGraphics || [])[at] || {}).graphic) return;
+    } else if (!p || activeUpload(p) || ((p.graphicSetAt || '') > GEN.startedAt && !GEN.mine)) return;
     GEN.mine = true; attachSaved(msg);
     if (ST.open && ST.open.id === p.id && WS.mode === 'content') renderWorkspace();
     render();
@@ -2254,7 +2464,8 @@ function onBatchMessage(msg){
 }
 function finishBatch(){
   BATCH.running = false; if (BATCH.dlg) BATCH.dlg.busy = false; if (BATCH.redo) BATCH.redo.disabled = false; clearTimeout(BATCH.readyT);
-  if (BATCH.go) { BATCH.go.disabled = false; BATCH.go.lastChild.textContent = 'Run again'; }
+  // finished: the button closes the window (opening Generate graphics again lists only what still needs one)
+  if (BATCH.go) { const g = BATCH.go, d = BATCH.dlg; g.disabled = false; g.className = 'btn primary'; g.replaceChildren('Done'); g.onclick = () => { if (d) d.close(); }; }
   setTimeout(() => { if (!BATCH.running && BATCH.frame) { BATCH.frame.remove(); BATCH.frame = null; } }, 1000);
 }
 
@@ -2311,8 +2522,8 @@ async function downloadMonth(){
 }
 
 // ---------- earlier versions of a post's words ----------
-function restoreVersion(p, v){
-  if (!confirm('Restore the version from ' + when(v.at) + '? What\u2019s there now is kept as an earlier version too.')) return;
+async function restoreVersion(p, v){
+  if (!(await ask('Restore this version?', 'The version from ' + when(v.at) + '. What\u2019s there now is kept as an earlier version too.', 'Restore'))) return;
   p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
   ['title', 'description', 'bucket', 'format', 'hook', 'post', 'notes', 'photoIdea'].forEach(f => { if (v[f] != null && v[f] !== '') p[f] = v[f]; });
   if (Array.isArray(v.slides) && v.slides.length) p.slides = clone(v.slides);

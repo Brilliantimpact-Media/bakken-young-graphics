@@ -407,6 +407,9 @@ canvas#c{border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.12),0 18px 48px rgba
 html.embed .top, html.embed #calSec, html.embed #monthSec, html.embed #welcome, html.embed #genBtn, html.embed #calGen,
 html.embed #driveBtn, html.embed .rail-tabs [data-tab="calendar"]{display:none!important}
 html.embed body{background:var(--ground)}
+/* drafts belong to the stand-alone studio; in the calendar every change saves to the post */
+html.embed #right .sec:has(#drafts){display:none}
+html.embed.opening .panel,html.embed.opening .toolbar{visibility:hidden}
 html.embed .app{grid-template-columns:272px minmax(0,1fr) 248px;gap:10px;padding:10px;min-height:100vh}
 html.embed .panel{top:10px;max-height:calc(100vh - 20px)}
 html.embed .toolbar .tb-gap{flex:1}
@@ -2047,7 +2050,7 @@ if (CLIENT_EDIT) { if (window.__studioReady) clientEditStart(); else window.addE
 // (build, edit and render graphics) on request. Nothing here saves the month; each finished
 // graphic is uploaded and handed back to the dashboard, which attaches it to the post.
 //
-// Messages from the dashboard:   open · generate · save · batch
+// Messages from the dashboard:   open · generate · save · batch · slides
 // Messages back:                 ready · opened · options · saved · progress · failed · batchDone · error
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 
@@ -2065,6 +2068,11 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   cover.id = 'buildCover'; cover.setAttribute('role', 'status'); cover.append(document.createElement('span'));
   (document.querySelector('.canvas-wrap') || document.body).append(cover);
   const coverText = t => { cover.firstChild.textContent = t; };
+  // until the first post is on the canvas, the panels wait out of sight and the canvas says
+  // it's opening, so nobody sees the studio's blank start-up page and default settings
+  document.documentElement.classList.add('opening'); cover.classList.add('show'); coverText('Opening\u2026');
+  const opened = () => { document.documentElement.classList.remove('opening'); };
+  setTimeout(() => { opened(); if (!busy) cover.classList.remove('show'); }, 20000);
 
   // Two pieces with the same name confuse selection (the handles land on the other one), so
   // any repeat gets a name of its own and becomes a separate, editable piece.
@@ -2476,6 +2484,38 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         tell(Object.assign({ type:'saved', manual: true }, out));
         break;
       }
+      // Graphics for some of a carousel's slides only (a slide that was added, or left empty).
+      // They match a slide that already has a design: same layout, border and colours, with the
+      // slide's own words and a photo the other slides don't use.
+      case 'slides': {
+        if (!STUDIO.specsFor) throw new Error('This studio can\u2019t build graphics on its own yet.');
+        await flush(); CUR = null; hideWelcome();
+        const only = (msg.only || []).filter(k => post.slides && post.slides[k]);
+        const sgs = post.slideGraphics || [];
+        const offered = new Set();
+        sgs.forEach((sg, i) => { if (!sg || !sg.design || !sg.design.state || only.includes(i)) return;
+          (sg.design.state.els || []).forEach(e => { if (e.type === 'image' && e.libId) offered.add(e.libId); });
+          if (sg.design.src && sg.design.src.id) offered.add(sg.design.src.id); });
+        const t = sgs.findIndex((sg, i) => sg && sg.design && sg.design.state && !only.includes(i));
+        if (t < 0) {
+          let plan = null;
+          if (msg.ai && canAI()) { try { plan = await aiPlan(post, offered); } catch {} }
+          const { built } = await carouselWithQA(post, plan, !!msg.ai);
+          for (const k of only) if (built[k]) { useBuilt(built[k]); const u = await upload(post, k); delete u.snap; tell(Object.assign({ type:'saved' }, u)); }
+        } else {
+          for (const k of only) {
+            await loadDesign(sgs[t].design);
+            const h = byId('headline'); if (h) h.text = postLike(post, k).hook || '';
+            layout();
+            const ph = freshPhoto(post, k, offered);
+            if (ph) { offered.add(ph.id); await swapPhoto(ph); }
+            useBuilt(capture('Slide ' + (k + 1), ph ? [ph.id] : []));
+            const u = await upload(post, k); delete u.snap; tell(Object.assign({ type:'saved' }, u));
+          }
+        }
+        tell({ type:'batchDone', postId: post.id });
+        break;
+      }
       case 'batch': {
         if (!STUDIO.specsFor) throw new Error('This studio can’t build graphics on its own yet.');
         const offered = new Set(), order = frameOrder();
@@ -2496,16 +2536,16 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   // that's been overtaken by a newer one is skipped.
   let queue = Promise.resolve(), openSeq = 0;
   async function run(msg){
-    busy = true; cover.classList.add('show'); coverText(msg.type === 'generate' ? 'Building the graphic\u2026' : msg.type === 'batch' ? 'Building graphics\u2026' : 'Loading\u2026');
+    busy = true; cover.classList.add('show'); coverText(msg.type === 'generate' ? 'Building the graphic\u2026' : msg.type === 'batch' || msg.type === 'slides' ? 'Building graphics\u2026' : 'Loading\u2026');
     try { await handle(msg); }
     catch (err) { console.error(err); tell({ type:'error', request: msg.type, postId: msg.post && msg.post.id, error: String(err && err.message || err) }); }
-    finally { busy = false; cover.classList.remove('show'); }
+    finally { busy = false; cover.classList.remove('show'); opened(); }
   }
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
     const msg = e.data;
     if (msg.type === 'open') { const mine = ++openSeq; queue = queue.then(() => mine === openSeq ? run(msg) : null); }
-    else { if (msg.type === 'generate' || msg.type === 'batch') openSeq++; queue = queue.then(() => run(msg)); }
+    else { if (msg.type === 'generate' || msg.type === 'batch' || msg.type === 'slides') openSeq++; queue = queue.then(() => run(msg)); }
   });
 
   // Say hello once start-up is done (fonts, photo library, the saved session).
@@ -3887,7 +3927,13 @@ cv.addEventListener('pointercancel', endTouch, true);
   function setPhotoMode(photo, on){ cropMode = on ? photo.id : null; renderInspector(); render(); }
   // the bar follows changes of selection and mode (cheap when nothing changed)
   const _render = render;
-  render = function(){ _render.apply(this, arguments); syncBar(); };
+  render = function(){ _render.apply(this, arguments); syncBar(); syncBlend(); };
+  // on blue paper the blue borders disappear, so they dim and a note says so
+  const onBlue = () => S.bg && S.bg.kind !== 'photo' && ['sky', 'deep'].includes(S.bg.ground);
+  function syncBlend(){
+    const g = document.getElementById('brandBorders'), n = document.getElementById('blendNote'); if (!g) return;
+    const b = onBlue(); g.classList.toggle('onblue', b); if (n) n.hidden = !b;
+  }
 
   // the photo-adjustment sliders become undoable
   ['#dim', '#zoom', '#fade', '#fadeSize', '#fadePos', '#bgReset'].forEach(sel => { const n = $(sel); if (n) { n.addEventListener('pointerdown', () => step()); n.addEventListener('keydown', () => step()); } });
@@ -3962,8 +4008,10 @@ cv.addEventListener('pointercancel', endTouch, true);
     const target = $('#addPanes');
     if (target) setTimeout(() => target.scrollIntoView({ behavior:'smooth', block:'start' }), 50);
   }
+  const footNow = () => { const f = S.els.find(e => e.type === 'wave' && e.part === 'bottom' && !e.flip); return f ? { y: f.y } : null; };
   function putBorder(style, part, bare){
     pushUndo();
+    const was = footNow();
     const m = (WAVE && WAVE.styles[style] && WAVE.styles[style].parts[part]) || { y: part === 'top' ? 0 : 0.8 };
     let el = S.els.find(e => e.type === 'wave' && e.part === part);
     if (el) Object.assign(el, { style, bare: bare || undefined, x: 0, w: W(), y: m.y * H(), flip: false });
@@ -3971,14 +4019,17 @@ cv.addEventListener('pointercancel', endTouch, true);
     const has = p => S.els.some(e => e.type === 'wave' && e.part === p);
     S.wave = has('top') && has('bottom') ? 'both' : has('top') ? 'top' : 'bottom'; S.waveWas = null; S.waveStyle = style;
     try { layout(); } catch {}
+    if (part === 'bottom' && typeof fitFooterLogo === 'function') fitFooterLogo(was);
     after();
   }
   function noBorder(part){
     pushUndo();
+    const was = footNow();
     S.els = S.els.filter(e => !(e.type === 'wave' && (part === 'all' || e.part === part)));
     const has = p => S.els.some(e => e.type === 'wave' && e.part === p);
     S.wave = has('top') && has('bottom') ? 'both' : has('top') ? 'top' : has('bottom') ? 'bottom' : 'none'; S.waveWas = null;
     try { layout(); } catch {}
+    if ((part === 'bottom' || part === 'all') && typeof fitFooterLogo === 'function') fitFooterLogo(was);
     after();
   }
   function putLogo(variant){
@@ -3998,11 +4049,13 @@ cv.addEventListener('pointercancel', endTouch, true);
 .brandgrid.logos{grid-template-columns:repeat(3,minmax(0,1fr))}
 .brandgrid button{border:1px solid var(--line);border-radius:8px;background:#eef1f2;padding:6px;cursor:pointer;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1e2622}
 .brandgrid button.dark{background:#2b3b44;color:#e7ebe6}
+.brandgrid.onblue button.blue{opacity:.4}
+.brandgrid.onblue button.blue:hover{opacity:.75}
+.blendnote{margin:0 0 6px;font-size:12px;color:#e2a93b}
 .brandgrid button:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .brandgrid img{max-width:100%;height:46px;object-fit:contain;display:block}
 .brandgrid button.tall img{height:90px}
 .brandgrid.logos img{height:40px}
-.brandgrid small{font-size:10.5px;font-weight:600;line-height:1.2;text-align:center}
 .brandrow{display:flex;gap:6px;margin:0 0 8px}
 .addtabs{display:flex;width:100%;margin:0 0 8px}
 .addtabs button{flex:1;padding:6px 4px}
@@ -4012,32 +4065,36 @@ cv.addEventListener('pointercancel', endTouch, true);
     const stickers = $('#stickerRow');
     if (stickers) {
       const borders = h('div', { class:'brandgrid', id:'brandBorders' });
-      // the borders the team chose (Spring Forth's own exports), none of them carrying the logo
+      // the team's picks plus the original white footer, none of them carrying the logo
       const PICKS = [
         { style:'a', part:'bottom', bare:'plain', name:'Wave footer' },
         { style:'d', part:'bottom', bare:'plain', name:'Wave footer, crest left' },
         { style:'b', part:'bottom', bare:'plain', name:'Arch footer' },
+        { style:'c', part:'bottom', bare:'plain', name:'White footer', dark:true },
         { style:'a', part:'top', bare:'', name:'Wave header' },
         { style:'e', part:'side', bare:'', name:'Side frames' },
       ];
       for (const pk of PICKS) {
         if (!WAVE.styles[pk.style] || !WAVE.styles[pk.style].parts[pk.part]) continue;
         const src = 'art/waves/' + pk.style + '-' + pk.part + (pk.bare ? '-' + pk.bare : '') + '.png';
-        borders.append(h('button', { class: pk.part === 'side' ? 'tall' : '', title:'Put this on the graphic', onclick: () => putBorder(pk.style, pk.part, pk.bare) },
-          h('img', { src, alt:'' }), h('small', {}, pk.name)));
+        borders.append(h('button', { class: (pk.part === 'side' ? 'tall' : '') + (pk.dark ? ' dark' : ' blue'), title: pk.name, 'aria-label': pk.name,
+            onclick: () => { putBorder(pk.style, pk.part, pk.bare); if (!pk.dark && onBlue()) toast('Blue borders blend into blue paper. The white footer, or a lighter paper, stands out.'); } },
+          h('img', { src, alt:'' })));
       }
       const logos = h('div', { class:'brandgrid logos', id:'brandLogos' });
       for (const [key, src] of Object.entries(LOGO_SRCS)) {
         const base = key.replace('-white', ''), white = key.endsWith('-white');
-        logos.append(h('button', { class: white ? 'dark' : '', title: 'Add this logo, or swap the selected one', onclick: () => putLogo(key) },
-          h('img', { src, alt:'' }), h('small', {}, (LOGO_NAMES[base] || base) + (white ? ' · white' : ''))));
+        const name = (LOGO_NAMES[base] || base) + (white ? ', white' : '');
+        logos.append(h('button', { class: white ? 'dark' : '', title: name, 'aria-label': name, onclick: () => putLogo(key) },
+          h('img', { src, alt:'' })));
       }
       // stickers, borders and logos share one spot, with a switch between them
       const stickerHint = stickers.previousElementSibling;
       const stickerHead = stickerHint && stickerHint.previousElementSibling;
       const panes = {
         stickers: h('div', { class:'pane' }),
-        borders: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a header or footer to put it on the graphic.'), borders,
+        borders: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a header or footer to put it on the graphic.'),
+          h('p', { class:'blendnote', id:'blendNote', hidden:true }, 'This paper is blue, so the blue borders blend in. The white footer stands out.'), borders,
           h('div', { class:'brandrow' }, btn('No header', 'Take the top border off', () => noBorder('top')), btn('No footer', 'Take the bottom border off', () => noBorder('bottom')), btn('No sides', 'Take the side frames off', () => noBorder('side')))),
         logos: h('div', { class:'pane' }, h('p', { class:'hint', style:'margin:0 0 6px' }, 'Click a logo to add it, or to swap the one you have selected. Then drag it anywhere.'), logos),
       };
@@ -4048,6 +4105,7 @@ cv.addEventListener('pointercancel', endTouch, true);
         try { localStorage.setItem('ed-add-pane', which); } catch {}
         Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== which; });
         tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === which)));
+        syncBlend();
       };
       Object.keys(panes).forEach(k => tabs.append(h('button', { role:'tab', 'data-k': k, onclick: () => showPane(k) }, names[k])));
       const all = h('div', { id:'addPanes' }, tabs, panes.stickers, panes.borders, panes.logos);
@@ -4395,7 +4453,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202610271519"></script>
+<script src="../clients.js?v=202610271646"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

@@ -4,7 +4,7 @@
 // (build, edit and render graphics) on request. Nothing here saves the month; each finished
 // graphic is uploaded and handed back to the dashboard, which attaches it to the post.
 //
-// Messages from the dashboard:   open · generate · save · batch
+// Messages from the dashboard:   open · generate · save · batch · slides
 // Messages back:                 ready · opened · options · saved · progress · failed · batchDone · error
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 
@@ -22,6 +22,11 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   cover.id = 'buildCover'; cover.setAttribute('role', 'status'); cover.append(document.createElement('span'));
   (document.querySelector('.canvas-wrap') || document.body).append(cover);
   const coverText = t => { cover.firstChild.textContent = t; };
+  // until the first post is on the canvas, the panels wait out of sight and the canvas says
+  // it's opening, so nobody sees the studio's blank start-up page and default settings
+  document.documentElement.classList.add('opening'); cover.classList.add('show'); coverText('Opening\u2026');
+  const opened = () => { document.documentElement.classList.remove('opening'); };
+  setTimeout(() => { opened(); if (!busy) cover.classList.remove('show'); }, 20000);
 
   // Two pieces with the same name confuse selection (the handles land on the other one), so
   // any repeat gets a name of its own and becomes a separate, editable piece.
@@ -433,6 +438,38 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         tell(Object.assign({ type:'saved', manual: true }, out));
         break;
       }
+      // Graphics for some of a carousel's slides only (a slide that was added, or left empty).
+      // They match a slide that already has a design: same layout, border and colours, with the
+      // slide's own words and a photo the other slides don't use.
+      case 'slides': {
+        if (!STUDIO.specsFor) throw new Error('This studio can\u2019t build graphics on its own yet.');
+        await flush(); CUR = null; hideWelcome();
+        const only = (msg.only || []).filter(k => post.slides && post.slides[k]);
+        const sgs = post.slideGraphics || [];
+        const offered = new Set();
+        sgs.forEach((sg, i) => { if (!sg || !sg.design || !sg.design.state || only.includes(i)) return;
+          (sg.design.state.els || []).forEach(e => { if (e.type === 'image' && e.libId) offered.add(e.libId); });
+          if (sg.design.src && sg.design.src.id) offered.add(sg.design.src.id); });
+        const t = sgs.findIndex((sg, i) => sg && sg.design && sg.design.state && !only.includes(i));
+        if (t < 0) {
+          let plan = null;
+          if (msg.ai && canAI()) { try { plan = await aiPlan(post, offered); } catch {} }
+          const { built } = await carouselWithQA(post, plan, !!msg.ai);
+          for (const k of only) if (built[k]) { useBuilt(built[k]); const u = await upload(post, k); delete u.snap; tell(Object.assign({ type:'saved' }, u)); }
+        } else {
+          for (const k of only) {
+            await loadDesign(sgs[t].design);
+            const h = byId('headline'); if (h) h.text = postLike(post, k).hook || '';
+            layout();
+            const ph = freshPhoto(post, k, offered);
+            if (ph) { offered.add(ph.id); await swapPhoto(ph); }
+            useBuilt(capture('Slide ' + (k + 1), ph ? [ph.id] : []));
+            const u = await upload(post, k); delete u.snap; tell(Object.assign({ type:'saved' }, u));
+          }
+        }
+        tell({ type:'batchDone', postId: post.id });
+        break;
+      }
       case 'batch': {
         if (!STUDIO.specsFor) throw new Error('This studio can’t build graphics on its own yet.');
         const offered = new Set(), order = frameOrder();
@@ -453,16 +490,16 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   // that's been overtaken by a newer one is skipped.
   let queue = Promise.resolve(), openSeq = 0;
   async function run(msg){
-    busy = true; cover.classList.add('show'); coverText(msg.type === 'generate' ? 'Building the graphic\u2026' : msg.type === 'batch' ? 'Building graphics\u2026' : 'Loading\u2026');
+    busy = true; cover.classList.add('show'); coverText(msg.type === 'generate' ? 'Building the graphic\u2026' : msg.type === 'batch' || msg.type === 'slides' ? 'Building graphics\u2026' : 'Loading\u2026');
     try { await handle(msg); }
     catch (err) { console.error(err); tell({ type:'error', request: msg.type, postId: msg.post && msg.post.id, error: String(err && err.message || err) }); }
-    finally { busy = false; cover.classList.remove('show'); }
+    finally { busy = false; cover.classList.remove('show'); opened(); }
   }
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
     const msg = e.data;
     if (msg.type === 'open') { const mine = ++openSeq; queue = queue.then(() => mine === openSeq ? run(msg) : null); }
-    else { if (msg.type === 'generate' || msg.type === 'batch') openSeq++; queue = queue.then(() => run(msg)); }
+    else { if (msg.type === 'generate' || msg.type === 'batch' || msg.type === 'slides') openSeq++; queue = queue.then(() => run(msg)); }
   });
 
   // Say hello once start-up is done (fonts, photo library, the saved session).

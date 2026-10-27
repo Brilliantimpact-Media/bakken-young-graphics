@@ -275,7 +275,8 @@ function placeOnHills(names){
 // The footer's logo (shield and website together) becomes its own piece, in exactly the same
 // spot, so the graphic looks as it always has but the logo can be switched, moved or deleted.
 // Where the logo sits in each footer piece (1080 wide), measured from the artwork.
-const FOOT_LOGO = { a:{ x:53, y:64, w:571, white:true }, b:{ x:53, y:140, w:571, white:true }, c:{ x:122, y:78, w:836, white:false } };
+const FOOT_LOGO = { a:{ x:53, y:64, w:571, white:true }, b:{ x:53, y:140, w:571, white:true }, c:{ x:122, y:78, w:836, white:false },
+  d:{ x:53, y:100, w:571, white:true } };   // d has no logo of its own: it takes the same spot as a
 function separateLogo(){
   const foot = S.els.find(e => e.type === 'wave' && e.part !== 'top' && !e.flip && !e.bare);
   const g = foot && FOOT_LOGO[foot.style || 'a'];
@@ -285,6 +286,19 @@ function separateLogo(){
   const el = logoEl({ id: 'logo-footer', x: foot.x + g.x * k, y: foot.y + g.y * k, w: g.w * k, variant: g.white ? 'footer-white' : 'footer' });
   S.els.push(el);
   return el;
+}
+
+// When the footer changes, the logo that sat in it moves with it: into the new footer's own spot,
+// white on the blue footers and in colour on the white one. With no footer, that logo goes too.
+// A logo someone moved up out of the footer is left where they put it.
+function fitFooterLogo(was){
+  const logo = S.els.find(e => e.type === 'logo' && /^footer/.test(e.variant || ''));
+  if (!logo || (was && logo.y + logo.w * 0.1 < was.y)) return;
+  const foot = S.els.find(e => e.type === 'wave' && e.part === 'bottom' && !e.flip);
+  if (!foot) { S.els = S.els.filter(e => e !== logo); if (S.sel === logo.id) S.sel = null; return; }
+  const g = FOOT_LOGO[foot.style || 'a']; if (!g) return;
+  const k = foot.w / 1080;
+  Object.assign(logo, { x: foot.x + g.x * k, y: foot.y + g.y * k, w: g.w * k, rot: 0, variant: g.white ? 'footer-white' : 'footer' });
 }
 
 // Their posts use several borders, not just the blue wave, so the three options each get a

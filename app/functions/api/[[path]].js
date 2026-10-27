@@ -213,13 +213,18 @@ const ACTIONS = {
     b.events = events;
     const others = (b.others || []).map(o => '- ' + o.iso + ' [' + o.bucket + '] ' + (o.title || o.hook || '')).join('\n');
     const user =
-      (b.instruction ? 'Rewrite this post. Instruction from the reviewer: ' + b.instruction : 'Write a fresh concept for this date: a different angle from the one below.') + '\n\n' +
+      (b.instruction ? 'Rewrite this post. Instruction from the reviewer: ' + b.instruction : b.toFormat ? 'Adapt this post to a new format, keeping its idea.' : 'Write a fresh concept for this date: a different angle from the one below.') + '\n\n' +
       'Current post:\nDate: ' + p.iso + '\nTitle: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nFormat: ' + (p.format || '') +
-      '\nDescription: ' + (p.description || '') + '\nHook: ' + (p.hook || '') + '\nCaption:\n' + (p.post || '') + '\n\n' +
+      '\nDescription: ' + (p.description || '') + '\nHook: ' + (p.hook || '') + '\nCaption:\n' + (p.post || '') + '\n' +
+      ((p.slides || []).length ? 'Slides:\n' + p.slides.map((sl, i) => (i + 1) + '. ' + (sl.title || '(no words yet)') + (sl.text ? ': ' + sl.text : '')).join('\n') + '\n' : '') + '\n' +
       ((p.feedback || []).length ? 'Earlier feedback on it:\n' + p.feedback.map(f => '- ' + f.note).join('\n') + '\n\n' : '') +
       (events.length ? 'EVENT CALENDAR for the month (the only events you may mention):\n' + events.map(e => '- ' + e.date + ': ' + e.title + (e.details ? '. ' + e.details : '')).join('\n') + '\n\n' : '') +
       (others ? 'Other posts this month (do not repeat them):\n' + others + '\n\n' : '') +
-      'Keep the date. Keep the category and format unless the instruction asks to change them. Return exactly one post.';
+      (b.toFormat ? 'Change the format to ' + b.toFormat + ' (' + (FORMAT_HINTS[b.toFormat] || b.toFormat) + '). ' +
+        (b.toFormat === 'carousel' ? 'Turn the idea into ' + (b.slideCount ? b.slideCount : '3 to 6') + ' slides that build from a hook slide to a closing invitation, and adjust the caption so it introduces the carousel (for example inviting people to swipe). '
+          : 'Fold the carousel into one strong idea: one hook for the single graphic, and a caption that carries the key points the slides made. Return no slides. ') +
+        'Keep the topic and the message; change only what the new format needs. ' : '') +
+      'Keep the date. Keep the category' + (b.toFormat ? '' : ' and format') + ' unless the instruction asks to change ' + (b.toFormat ? 'it' : 'them') + '. Return exactly one post.';
     return { ok: true, posts: await claude(env, b, user, 8000) };
   },
   // ---------- art direction for a graphic (after the post is approved) ----------
@@ -308,6 +313,23 @@ const ACTIONS = {
     return { ok: true, results: out.results || [] };
   },
 
+  // The words for one carousel slide, written to fit between the slides around it
+  'ai.slide': async (env, b) => {
+    const p = b.post || {}, slides = p.slides || [], i = Math.max(0, Math.min(slides.length - 1, b.index || 0));
+    if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) return { ok: true, slide: { title: 'Sample slide ' + (i + 1) + (b.instruction ? ': ' + b.instruction : ''), text: 'A supporting line for slide ' + (i + 1) } };
+    const { system, content } = await voiceContext(env, b);
+    content.push({ type: 'text', text:
+      'This carousel post is being built slide by slide. Write slide ' + (i + 1) + ' of ' + slides.length + '.\n\n' +
+      'Topic: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nHook: ' + (p.hook || '') + '\nDescription: ' + (p.description || '') + '\nCaption:\n' + (p.post || '') + '\n\n' +
+      'The slides, in order (slide ' + (i + 1) + ' is the one to write; leave the others as they are):\n' +
+      slides.map((sl, k) => (k + 1) + '. ' + (k === i ? '>>> THIS SLIDE' + (sl.title ? ' (now: ' + sl.title + (sl.text ? ': ' + sl.text : '') + ')' : '') : (sl.title || '(empty)') + (sl.text ? ': ' + sl.text : ''))).join('\n') + '\n\n' +
+      (b.instruction ? 'What this slide should be about, from the team: ' + b.instruction + '\n\n' : '') +
+      'Make it fit its place: the first slide hooks, middle slides each carry one point, the last one closes with an invitation. Do not repeat another slide. ' +
+      'Return the words on the slide (title, under 10 words) and one supporting line (text).' });
+    const schema = { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string' } }, required: ['title', 'text'], additionalProperties: false };
+    const out = await callClaude(env, { system, content, schema, maxTokens: 1500, effort: 'low' });
+    return { ok: true, slide: { title: out.title || '', text: out.text || '' } };
+  },
   // kept for older studio pages: the same as regenerating with an instruction
   'ai.rewrite': async (env, b) => ACTIONS['ai.regen'](env, b),
   // Read an uploaded school or event calendar (PDF, image or text) into a list of events to check.
@@ -582,7 +604,13 @@ const EVENT_SCHEMA = {
 // AI_FAKE=1 (local testing only, in .dev.vars): sample posts instead of calling Claude
 function fakePosts(b) {
   const pick = (list, i) => (list && list.length ? list[i % list.length] : '');
-  if (b.post) return [Object.assign({}, b.post, { title: (b.post.title || 'Post') + ' (regenerated)', post: '(regenerated: ' + (b.instruction || 'fresh take') + ') ' + b.post.post })];
+  if (b.post) {
+    const format = b.toFormat || b.post.format, n = b.slideCount || 3;
+    const slides = format !== 'carousel' ? [] : (!b.toFormat && (b.post.slides || []).length) ? b.post.slides
+      : Array.from({ length: n }, (x, i) => ({ title: 'Rewritten slide ' + (i + 1), text: 'Supporting line ' + (i + 1) }));
+    return [Object.assign({}, b.post, { format, slides, title: (b.post.title || 'Post') + ' (regenerated)', post: '(regenerated: ' + (b.instruction || (b.toFormat ? 'as ' + b.toFormat : 'fresh take')) + ') ' + b.post.post,
+      notes: b.post.notes || '', photoIdea: b.post.photoIdea || '', event: b.post.event || '', platforms: b.post.platforms || [] })];
+  }
   return b.dates.map((d, i) => {
     const n = (b.already || []).length + i, format = pick(b.formats || ['static'], n);
     const ev = (b.events || []).find(e => e.date.slice(0, 7) === d.iso.slice(0, 7));
