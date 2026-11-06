@@ -63,7 +63,8 @@ come up as a finished floor unless the post asks for one.
 
 A client can offer more than one look. `clients.js` lists them under `styles`, and the calendar
 asks which one to use, with an example of each, whenever a graphic is generated (the last choice
-is remembered per client on that device, and is what approving a post builds with). `STUDIO.styles` in the adapter names the same looks, and each one is simply `S.style` in
+is remembered per client on that device). Approving a post opens the editor and asks too, so
+its options can be compared; a client with one look still builds in the background. `STUDIO.styles` in the adapter names the same looks, and each one is simply `S.style` in
 `layout()`, so every graphic stays fully editable. "All three" gives one option in each look on a
 single post, and rotates the looks across a month. Integrity Flooring has Classic (their Canva
 look), Reveal and Gallery.

@@ -1281,7 +1281,8 @@ function approveAll(){
     held.length ? el('p', { class:'hint' }, held.length + ' post' + (held.length === 1 ? ' marked Needs revision or Rejected stays' : 's marked Needs revision or Rejected stay') + ' as ' + (held.length === 1 ? 'it is' : 'they are') + (hasStudio() ? ' and won\u2019t get graphics.' : '.')) : null],
     [el('span', { class:'grow' }), only, both]);
   only.onclick = () => { approve(); dlg.close(); toast(todo.length + ' posts approved.' + (hasStudio() ? ' Generate Graphics is ready.' : '')); };
-  if (both) both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(true); };
+  // with a choice of styles the month's window waits for one, rather than starting straight away
+  if (both) both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(!hasStyles()); };
 }
 async function reviewLink(){
   if (!client().review) return;
@@ -1447,9 +1448,9 @@ function previewSide(p){
     : g && g.url ? el('img', { src: g.url, alt:'The post\u2019s graphic' + (n > 1 ? ', slide ' + (WS.pv + 1) : '') })
       : el('div', { class:'fb-empty' }, icon('image'), el('b', {}, n > 1 ? 'Slide ' + (WS.pv + 1) + ': no graphic yet' : 'No graphic added yet'),
           el('span', {}, p.status === 'approved' ? (canAI ? 'Create one now, open the Graphic Editor, or upload your own design.' : 'Open the Graphic Editor, or upload your own design.')
-            : canAI ? 'The graphic is created when the post is approved. You can also upload your own design.' : hasStudio() ? 'Upload your own design, or make one in the Graphic Editor.' : 'Upload the design or photo for this post.'),
+            : canAI ? (hasStyles() ? 'Approve the post to choose a style for its graphic. You can also upload your own design.' : 'The graphic is created when the post is approved. You can also upload your own design.') : hasStudio() ? 'Upload your own design, or make one in the Graphic Editor.' : 'Upload the design or photo for this post.'),
           el('div', { class:'row2' },
-            p.status === 'approved' && canAI ? el('button', { class:'btn sm gfx', onclick: async () => { if (await chooseStyle() !== null) autoGraphic(p, true); } }, icon('sparkle'), 'Create graphic') : null,
+            p.status === 'approved' && canAI ? el('button', { class:'btn sm gfx', onclick: () => hasStyles() ? setMode('graphic', 'generate') : autoGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
             el('button', { class:'btn sm primary', onclick: () => pickUpload(p) }, icon('upload'), 'Upload your own'))),
     n > 1 ? el('span', { class:'fb-count' }, (WS.pv + 1) + '/' + n) : null,
     n > 1 && WS.pv > 0 ? el('button', { class:'fb-nav l', 'aria-label':'Previous slide', onclick: () => { WS.pv--; renderWorkspace(); } }, icon('left')) : null,
@@ -1518,7 +1519,9 @@ function editorSide(p){
 
   // review
   const decide = el('div', { class:'decide' },
-    el('button', { class:'btn ok', onclick: () => { const was = p.status; setStatus(p, 'approved'); if (was !== 'approved') autoGraphic(p); renderWorkspace(); render(); } }, icon('check'), p.status === 'approved' ? 'Approved' : 'Approve'),
+    el('button', { class:'btn ok', onclick: () => { const was = p.status; setStatus(p, 'approved');
+      if (was !== 'approved' && hasStyles()) { render(); return setMode('graphic', 'generate'); }
+      if (was !== 'approved') autoGraphic(p); renderWorkspace(); render(); } }, icon('check'), p.status === 'approved' ? 'Approved' : 'Approve'),
     el('button', { class:'btn warn', onclick: () => askNote(p, 'revision') }, 'Needs revision'),
     el('button', { class:'btn no', onclick: () => askNote(p, 'rejected') }, 'Reject'));
   const back = p.status !== 'review' ? el('button', { class:'btn link', onclick: () => { setStatus(p, 'review'); renderWorkspace(); render(); } }, 'Move back to Needs review') : null;
@@ -2234,7 +2237,7 @@ function graphicSide(p){
       el('p', {}, cover ? 'This post has a graphic, but its content is ' + STATUS[p.status].label.toLowerCase() + '. Approve it again to edit or regenerate the graphic.'
         : 'Approve the post’s content first. That way no time goes into graphics for posts that change or get rejected.'),
       cover ? el('img', { src: cover, alt:'', style:'width:200px;border-radius:10px;display:block;margin-bottom:12px' }) : null,
-      el('button', { class:'btn ok', onclick: () => { setStatus(p, 'approved'); renderWorkspace(true); render(); } }, icon('check'), 'Approve content'),
+      el('button', { class:'btn ok', onclick: () => { setStatus(p, 'approved'); render(); if (hasStyles()) return setMode('graphic', 'generate'); renderWorkspace(true); } }, icon('check'), 'Approve content'),
       el('div', { class:'concept' }, el('div', { class:'lbl' }, 'The concept'),
         el('div', { class:'hd' }, p.noHead ? 'Photo only, no headline' : (p.hook || p.title || 'No headline yet')),
         p.format === 'carousel' && p.slides.length ? el('ol', { style:'margin:0;padding-left:18px' }, ...p.slides.map(s => el('li', {}, el('b', {}, s.title || 'Untitled slide'), s.text ? ' ' + s.text : ''))) : null,
@@ -2365,6 +2368,9 @@ function curStyle(){
   const list = client().styles || [], v = store.get(styleKey());
   return list.length ? (list.some(s => s.id === v) ? v : list[0].id) : undefined;
 }
+// A client with several looks picks one in the editor, where its options can be compared, so
+// approving a post or creating its graphic goes there and asks, rather than building in the background.
+const hasStyles = () => !!(client().styles || []).length && canBuild();
 // The looks as picture cards. `pick` runs with the look clicked; `sel` marks the one chosen so far.
 function styleCards(pick, sel, allText){
   const list = client().styles || [];
