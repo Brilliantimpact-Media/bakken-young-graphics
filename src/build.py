@@ -57,6 +57,18 @@ def build_springforth():
     html = head_extras(inject.apply(html, 'springforth'), 'Spring Forth Academy social graphics studio', 'logo.png')
     (ROOT/'springforth/index.html').write_text(html); print('springforth   ok')
 
+def build_integrity():
+    src = ROOT/'src/template-integrity-flooring.html'
+    if not src.exists(): print('integrity     (no template yet)'); return
+    A = ROOT/'assets/integrity-flooring'
+    html = ship_logos('integrity-flooring', src.read_text(), [
+        ('__MARK_B64__', A/'larrys-red.png'), ('__MARKW_B64__', A/'larrys-white.png'),
+        ('__LOCKUP_B64__', A/'logo-red.png'), ('__LOCKUPW_B64__', A/'logo-white.png'),
+        ('__WORD_B64__', A/'lockup-red.png'), ('__WORDW_B64__', A/'lockup-white.png'),
+        ('__FOOT_B64__', A/'chip.png'), ('__FOOTW_B64__', A/'chip-white.png')])
+    html = head_extras(inject.apply(html, 'integrity-flooring'), 'Integrity Flooring social graphics studio', 'logo.png')
+    (ROOT/'integrity-flooring/index.html').write_text(html); print('integrity     ok')
+
 def build_welcome():
     p = ROOT/'index.html'; html = p.read_text()
     if 'name="robots"' not in html:
@@ -66,4 +78,4 @@ def build_welcome():
     p.write_text(html); print('welcome       ok')
 
 if __name__ == '__main__':
-    build_bakken_young(); build_mcmillan(); build_springforth(); build_welcome()
+    build_bakken_young(); build_mcmillan(); build_springforth(); build_integrity(); build_welcome()

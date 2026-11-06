@@ -10,13 +10,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const app = join(here, '..'), root = join(app, '..'), out = join(app, 'public');
 
 execFileSync('python3', [join(root, 'src/make-springforth.py')], { stdio: 'inherit' });
+execFileSync('python3', [join(root, 'src/make-integrity.py')], { stdio: 'inherit' });
 execFileSync('python3', [join(root, 'src/build.py')], { stdio: 'inherit' });
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const skip = src => /Canva Photos|\.DS_Store/.test(src);
 for (const f of ['index.html', 'clients.js']) cpSync(join(root, f), join(out, f));
-for (const d of ['bakken-young', 'mcmillan', 'springforth', 'brilliant-impact']) {
+for (const d of ['bakken-young', 'mcmillan', 'springforth', 'integrity-flooring', 'brilliant-impact']) {
   if (existsSync(join(root, d))) cpSync(join(root, d), join(out, d), { recursive: true, filter: src => !skip(src) });
 }
 cpSync(join(app, 'static'), out, { recursive: true });
@@ -56,7 +57,7 @@ writeFileSync(join(out, 'index.html'), welcome);
 // Each studio's content categories, read from its adapter (src/<slug>/studio.js, STUDIO.buckets),
 // so the dashboard shows and offers exactly the categories the studio already uses.
 const categories = {}, autoGraphics = {};
-for (const d of ['bakken-young', 'mcmillan', 'springforth', 'brilliant-impact']) {
+for (const d of ['bakken-young', 'mcmillan', 'springforth', 'integrity-flooring', 'brilliant-impact']) {
   const file = join(root, 'src', d, 'studio.js');
   // a captions-only client has no studio, so no categories from one yet
   const src = existsSync(file) ? readFileSync(file, 'utf8') : '';

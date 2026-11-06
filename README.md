@@ -11,7 +11,7 @@ Live: https://simplylexmarie.com/Graphic_Generator/ (served by GitHub Pages from
 - `index.html` — welcome page / client picker (reads `clients.js`)
 - `clients.js` — one entry per client: name, colors, logo, folder, and optional `calendar`
   settings (Google Sheet ID, column letters, Save-to-Drive endpoint)
-- `bakken-young/`, `mcmillan/`, `springforth/` — the built studios. Each has `index.html`,
+- `bakken-young/`, `mcmillan/`, `springforth/`, `integrity-flooring/` — the built studios. Each has `index.html`,
   `brand/` (logos), `library/` (photos + `manifest.json`) and, for Spring Forth, `art/`
   (paper, cork, wave frames, stickers)
 - `assets/` — source brand files the build copies from
@@ -23,6 +23,7 @@ Live: https://simplylexmarie.com/Graphic_Generator/ (served by GitHub Pages from
 ```
 python3 src/make-mcmillan.py      # regenerates src/template-mcmillan.html
 python3 src/make-springforth.py   # regenerates src/template-springforth.html
+python3 src/make-integrity.py     # regenerates src/template-integrity-flooring.html (from Spring Forth's)
 python3 src/build.py              # writes every studio's index.html
 ```
 
@@ -53,6 +54,19 @@ the photo: reading, math, outdoor, parents…) and a `group` (crops of the same 
 so a collage never repeats a moment). Spring Forth's calendar matches posts to photos by
 these tags, so new photos need tagging when they're added. Tag `weak` sinks a photo to the
 bottom of the matches without removing it.
+
+Integrity Flooring's photos also carry a `project` and a `stage` (before, during, after), so a
+Before + after post always pairs two photos from the same job, and before or mid-job photos never
+come up as a finished floor unless the post asks for one.
+
+## Graphic styles
+
+A client can offer more than one look. `clients.js` lists them under `styles`, and the calendar
+asks which one to use, with an example of each, whenever a graphic is generated (the last choice
+is remembered per client on that device, and is what approving a post builds with). `STUDIO.styles` in the adapter names the same looks, and each one is simply `S.style` in
+`layout()`, so every graphic stays fully editable. "All three" gives one option in each look on a
+single post, and rotates the looks across a month. Integrity Flooring has Classic (their Canva
+look), Reveal and Gallery.
 
 ## Social calendar (Spring Forth)
 

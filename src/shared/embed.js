@@ -73,7 +73,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     pushUndo(); S.sel = null;
     if (STUDIO.blank) STUDIO.blank(); else S.els = [];
     if (p.hook) {
-      if (STUDIO.applyHeadline) STUDIO.applyHeadline(p.hook);
+      if (STUDIO.applyHeadline) STUDIO.applyHeadline(p.hook, p);
       else { layout(); const el = byId('headline'); if (el) el.text = p.hook; }
     } else layout();
     tidy(); uniqueIds(); currentDraftId = null;
@@ -103,7 +103,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
       candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
       templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
-      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [] }) });
+      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [],
+      templateHints: STUDIO.aiHints, designRules: STUDIO.aiRules, brandNote: STUDIO.aiBrandNote }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Art direction didn\u2019t answer');
     return j;
@@ -116,7 +117,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     const im = await libImage(ph.url);
     const el = byId('photo');
     if (el && el.type === 'image') addPhoto(ph, im);
-    else if (S.bg.kind === 'photo') { IMG.bg = im; IMG.src = Object.assign({ kind:'lib' }, ph); }
+    else if (S.bg.kind === 'photo') { IMG.bg = im; IMG.src = Object.assign({ kind:'lib' }, ph); if (STUDIO.photoChanged) STUDIO.photoChanged(); }
   }
   const firstPhoto = specs => (specs.find(s => s.photo) || {}).photo || null;
   // a photo from a shoot not used yet in this set (no two crops of the same moment)
@@ -173,7 +174,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     const onPhoto = S.bg.kind === 'photo';
     if (!onPhoto && S.bg.ground && S.bg.ground !== 'paper') return;    // a flat brand colour is calm already
     for (const el of S.els) {
-      if (el.type !== 'text' || !['headline', 'sub'].includes(el.id) || !el.text) continue;
+      if (el.type !== 'text' || !['headline', 'sub'].includes(el.id) || !el.text || el.noShade) continue;
       if (note && el.id === 'headline') continue;
       if (el.shade && el.shade.style && el.shade.style !== 'none') continue;
       el.shade = onPhoto ? { style:'glow', color:'#000000', alpha:0.45, size:0.55 } : { style:'glow', color:'#ffffff', alpha:0.85, size:0.5 };
@@ -276,7 +277,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   }
   // A photo that shows the post beats a plain card: photo layouts rank ahead unless QA scores
   // the card clearly higher.
-  const PHOTO_T = ['headline', 'photo', 'collage', 'logo'];
+  const PHOTO_T = ['headline', 'photo', 'collage', 'logo'].concat(STUDIO.photoTemplates || []);
   const worth = b => ((b.qa && b.qa.score) || 6) + (PHOTO_T.includes(b.state && b.state.template) ? 2 : 0);
   const rank = (x, y) => worth(y) - worth(x);
   // static: build the specs, check them, and put the passing ones first
@@ -324,6 +325,12 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 
   // One post's graphic(s), checked and saved: the best option for a static post, every slide
   // for a carousel.
+  // A studio with more than one look (STUDIO.styles): the one picked in the dashboard, or with
+  // "all", a different look from one post to the next.
+  function useStyle(style, post){
+    if (!STUDIO.styles || !style) return;
+    S.style = style === 'all' ? STUDIO.styles[Number(String(post.iso).slice(-2)) % STUDIO.styles.length] : style;
+  }
   async function makeAndSave(post, offered, i, order, ai){
     let plan = null;
     if (ai && canAI()) { try { plan = await aiPlan(post, offered); } catch (err) { console.warn('art direction', err); } }
@@ -401,7 +408,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       case 'generate': {
         if (!STUDIO.specsFor) throw new Error('This studio can\u2019t build graphics on its own yet. Design it here, then save.');
         await flush(); CUR = null;              // finish saving what's there before replacing it
-        hideWelcome();
+        hideWelcome(); useStyle(msg.style, post);
         let plan = null, aiNote = '';
         if (msg.ai && canAI()) { try { plan = await aiPlan(post, post.format === 'carousel' ? new Set() : (CTX.iso === post.iso ? CTX.offered : new Set())); } catch (err) { aiNote = String(err && err.message || err); } }
         if (post.format === 'carousel') {
@@ -420,6 +427,9 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
           const all = fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered));
           const specs = all.slice(0, 3);
           assignFrames(specs);
+          // "all": one option in each look, to compare them on the same post
+          if (msg.style === 'all' && STUDIO.styles) specs.forEach((sp, k) => { sp.style = STUDIO.styles[k % STUDIO.styles.length]; });
+          if (STUDIO.optionLabel) specs.forEach(sp => { sp.label = STUDIO.optionLabel(sp); });
           const { built, qa } = await staticWithQA(post, specs, all.slice(3), !!msg.ai, CTX.offered);
           CTX.options = built;
           currentDraftId = null; applyOption(0, false); renderOptions();
@@ -453,6 +463,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         const t = sgs.findIndex((sg, i) => sg && sg.design && sg.design.state && !only.includes(i));
         if (t < 0) {
           let plan = null;
+          useStyle(msg.style, post);
           if (msg.ai && canAI()) { try { plan = await aiPlan(post, offered); } catch {} }
           const { built } = await carouselWithQA(post, plan, !!msg.ai);
           for (const k of only) if (built[k]) { useBuilt(built[k]); const u = await upload(post, k); delete u.snap; tell(Object.assign({ type:'saved' }, u)); }
@@ -476,6 +487,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         for (let i = 0; i < msg.posts.length; i++) {
           const p = msg.posts[i];
           tell({ type:'progress', postId: p.id, index: i, total: msg.posts.length });
+          useStyle(msg.style, p);
           try { await makeAndSave(p, offered, i, order, msg.ai); }
           catch (err) { tell({ type:'failed', postId: p.id, error: String(err && err.message || err) }); }
         }

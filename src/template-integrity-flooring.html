@@ -1,0 +1,2135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Integrity Flooring Graphics</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@500&family=Instrument+Sans:wght@500;600&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700;1,800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --ground:#eef0ec; --panel:#ffffff; --panel-2:#f5f6f3; --line:#d8ddd6; --line-strong:#b9c1b8;
+  --ink:#1e2622; --muted:#66706a; --accent:#8f0000; --accent-ink:#ffffff; --accent-soft:#f6e3e1;
+  --gold:#f0ad54; --danger:#a83a3a; --stage:#dfe3dc; --shadow:0 1px 2px rgba(20,30,24,.08),0 8px 24px rgba(20,30,24,.06);
+  --focus:#8f0000;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#151917; --panel:#1e2421; --panel-2:#252c28; --line:#323b35; --line-strong:#48544c;
+    --ink:#e7ebe6; --muted:#98a39b; --accent:#d8574f; --accent-ink:#1f0505; --accent-soft:#3f1a18;
+    --gold:#f0ad54; --danger:#e07a7a; --stage:#0f1311; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+    --focus:#d8574f;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#151917; --panel:#1e2421; --panel-2:#252c28; --line:#323b35; --line-strong:#48544c;
+  --ink:#e7ebe6; --muted:#98a39b; --accent:#d8574f; --accent-ink:#1f0505; --accent-soft:#3f1a18;
+  --gold:#f0ad54; --danger:#e07a7a; --stage:#0f1311; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  --focus:#d8574f;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.45 "Nunito Sans",-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font:700 19px/1 "Figtree",sans-serif;letter-spacing:.01em}
+.brand .home{color:var(--muted);text-decoration:none;font-size:22px;line-height:1;padding:0 4px;border-radius:6px}
+.brand .home:hover{background:var(--panel-2);color:var(--ink)}
+.brand .profile{font:700 19px/1 "Figtree",sans-serif;letter-spacing:.01em;border:0;background:transparent;color:var(--ink);padding:4px 26px 4px 4px;border-radius:6px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2366706a' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.brand .profile:hover{background-color:var(--panel-2)}
+.brand span{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.app{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:16px;padding:16px;min-height:calc(100% - 57px)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 0;box-shadow:var(--shadow);align-self:start;max-height:calc(100vh - 100px);overflow:auto}
+.sec{padding:12px 16px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h2,.subh{margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.subh{margin-top:14px;margin-bottom:8px}
+.sec h2 button{font-size:11px;letter-spacing:0;text-transform:none;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.row:last-child{margin-bottom:0}
+.row label{flex:0 0 76px;color:var(--muted);font-size:12px}
+.row > *:not(label){flex:1;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:12px;color:var(--muted)}
+input[type=text],input[type=password],textarea,select{width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel-2);color:var(--ink)}
+textarea{resize:vertical;min-height:64px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:none}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:7px;background:var(--panel);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--panel-2)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.45;cursor:default}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tile{border:1px solid var(--line-strong);border-radius:8px;background:var(--panel-2);padding:7px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:600}
+.tile svg{width:38px;height:38px;display:block}
+.stickers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:4px}
+.stickers button{border:1px solid var(--line);border-radius:7px;background:var(--panel-2);padding:5px;cursor:pointer;height:50px;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.stickers button:hover{border-color:var(--accent);background:var(--accent-soft)}
+.stickers img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+.tile[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:7px;overflow:hidden}
+.seg button{flex:1;padding:6px 4px;border:0;background:var(--panel);cursor:pointer;font-size:12px}
+.seg button + button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{width:24px;height:24px;border-radius:50%;border:1px solid var(--line-strong);cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px var(--panel)}
+.sw[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--panel),0 0 0 2px var(--accent)}
+.hint{color:var(--muted);font-size:12px;margin:0}
+.note{font-size:12px;color:var(--muted);background:var(--panel-2);border:1px dashed var(--line-strong);border-radius:6px;padding:8px 10px;margin-top:8px;line-height:1.5}
+.note b{color:var(--ink)}
+
+.looks{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.look{border:1px solid var(--line-strong);border-radius:8px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;background:var(--panel-2);font-size:12px;font-weight:600;text-align:left}
+.look[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.look i{width:26px;height:26px;border-radius:5px;flex:0 0 auto;display:grid;place-items:center;font:800 13px "Figtree",sans-serif;border:1px solid rgba(0,0,0,.15)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line-strong);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.search{display:flex;gap:6px}
+.search input{flex:1}
+.tabs{display:flex;gap:2px;margin-top:10px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:6px 10px;font-size:12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--accent)}
+.results{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px;max-height:300px;overflow:auto;padding-right:2px}
+.res{position:relative;border:2px solid transparent;border-radius:6px;background:var(--panel-2);aspect-ratio:1;overflow:hidden;cursor:pointer}
+.res img{width:100%;height:100%;object-fit:cover;display:block}
+.res:hover{border-color:var(--line-strong)}
+.res[aria-pressed="true"]{border-color:var(--accent)}
+.res .star{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer;opacity:0;transition:opacity .15s}
+.res:hover .star,.res .star[aria-pressed="true"]{opacity:1}
+.res .star[aria-pressed="true"]{color:var(--gold)}
+.res .used{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:2px 4px;text-align:center;letter-spacing:.03em}
+.results .more{aspect-ratio:auto;grid-column:1 / -1;padding:8px;font-size:12px;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel);cursor:pointer}
+.results-status{font-size:12px;color:var(--muted);margin-top:6px}
+
+.drafts{display:flex;flex-direction:column;gap:6px}
+.draft{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:7px;padding:5px;background:var(--panel-2)}
+.draft img{width:52px;height:52px;object-fit:cover;border-radius:4px;flex:0 0 auto;background:#333}
+.draft .meta{flex:1;min-width:0}
+.draft .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.draft .meta span{font-size:11px;color:var(--muted)}
+.draft .acts{display:flex;flex-direction:column;gap:3px}
+.draft .acts button{font-size:11px;padding:2px 7px}
+
+.stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toolbar .spacer{flex:1}
+.canvas-wrap{background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;align-items:center;justify-content:center;min-height:320px;position:relative}
+.canvas-wrap.drop{outline:2px dashed var(--accent);outline-offset:-8px}
+canvas#c{display:block;max-width:100%;box-shadow:0 12px 40px rgba(0,0,0,.28);touch-action:none;cursor:grab;background:#222}
+canvas#c.dragging{cursor:grabbing}
+.stage-hint{font-size:12px;color:var(--muted);text-align:center;margin:0}
+.dropzone-msg{position:absolute;inset:16px;display:none;align-items:center;justify-content:center;background:rgba(143,0,0,.8);color:#fff;font-weight:700;border-radius:8px;pointer-events:none}
+.canvas-wrap.drop .dropzone-msg{display:flex}
+.loading{position:absolute;top:24px;right:24px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px;display:none}
+.loading.show{display:block}
+.welcome{position:absolute;inset:0;display:grid;place-items:center;background:var(--stage);border-radius:10px;z-index:3;padding:24px}
+.welcome-card{max-width:480px;width:100%;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:36px 30px 30px;box-shadow:var(--shadow)}
+.welcome-card .kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px}
+.welcome-card h2{margin:0 0 10px;font:800 36px/1.05 "Figtree",sans-serif;color:var(--ink)}
+.welcome-card p{margin:0 auto 24px;max-width:38ch;color:var(--muted);font-size:14px;line-height:1.55}
+.btn.gen.big{font-size:18px;padding:14px 30px;border-radius:12px}
+.ping{position:relative;animation:ping 1.7s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(143,0,0,.55),0 6px 18px rgba(0,0,0,.18)}70%{box-shadow:0 0 0 22px rgba(143,0,0,0),0 6px 18px rgba(0,0,0,.18)}100%{box-shadow:0 0 0 0 rgba(143,0,0,0),0 6px 18px rgba(0,0,0,.18)}}
+.welcome-card .alt{display:block;margin:16px auto 0;font-size:13px}
+@media (prefers-reduced-motion:reduce){.ping{animation:none}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--panel-2);border:1px solid var(--line-strong);border-radius:4px;padding:1px 4px}
+.setup{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.setup > div{background:var(--panel);color:var(--ink);border-radius:12px;padding:22px 24px;max-width:460px;width:100%;box-shadow:var(--shadow)}
+.setup h2{margin:0 0 6px;font:800 22px/1.1 "Figtree",sans-serif}
+.setup p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
+.setup .field{margin-bottom:12px}
+.setup textarea{min-height:110px}
+.setup .actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:8px}
+.setup .actions .status{flex:1;font-size:12px;color:var(--muted)}
+.setup .row .hint{flex:1}
+.btn.gen{background:linear-gradient(135deg,#8f0000,#6c0d0f);color:#fff;border-color:#8f0000;font-weight:700}
+.btn.gen:hover{filter:brightness(1.1)}
+
+
+@media (max-width:1100px){
+  .app{grid-template-columns:1fr 1fr}
+  .stage{grid-column:1 / -1;grid-row:1}
+  .panel{max-height:none}
+}
+@media (max-width:640px){
+  .app{grid-template-columns:1fr;padding:12px 16px}
+  .top{padding:10px 16px}
+  .canvas-wrap{padding:8px}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.res .star{transition:none}}
+#styleSeg button,#brandSeg button,#genStyle button{padding-left:4px;padding-right:4px;font-size:12px;min-width:0}
+#styleSeg,#brandSeg{flex:1 1 auto;min-width:0}
+.row:has(> #styleSeg) label,.row:has(> #brandSeg) label{flex:0 0 44px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <a class="home" href="../" title="All clients" aria-label="All clients">&#8249;</a>
+    <select id="profileSel" class="profile" aria-label="Client"><option value="integrity-flooring">Integrity Flooring</option></select>
+    <span>Social graphics</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn sm" id="undoBtn" title="Undo (⌘Z)">Undo</button>
+    <button class="btn sm" id="resetBtn" title="Put everything back where the template starts">Reset layout</button>
+    <button class="btn sm" id="saveBtn" title="Save this draft to reopen later (⌘S)">Save draft</button>
+    <button class="btn sm" id="dlAllBtn" title="Download square, landscape, portrait and story versions in one zip">All sizes</button>
+    <button class="btn primary" id="dlBtn">Download PNG</button>
+  </div>
+</header>
+
+<main class="app">
+  <aside class="panel" id="left">
+    <div class="sec">
+      <h2>Template</h2>
+      <div class="tiles" id="tiles">
+        <button class="tile" data-t="band" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><path d="M4 4h22v9H4z" fill="#ffffff" opacity=".8"/><rect x="2" y="32" width="40" height="10" fill="#8f0000"/><path d="M10 37h24" stroke="#ffffff" stroke-width="2.4"/></svg><span>Red band</span></button>
+        <button class="tile" data-t="beforeafter" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><rect x="7" y="7" width="17" height="20" fill="#6f4a28" stroke="#ffffff" stroke-width="2" transform="rotate(-6 15 17)"/><path d="M7 36h12" stroke="#ffffff" stroke-width="3.2"/><rect x="2" y="40" width="40" height="2" fill="#8f0000"/></svg><span>Before + after</span></button>
+        <button class="tile" data-t="stage" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><path d="M7 36h14" stroke="#ffffff" stroke-width="3.6"/><path d="M28 36h9" stroke="#ffffff" stroke-width="2"/><rect x="2" y="40" width="40" height="2" fill="#8f0000"/></svg><span>Stage label</span></button>
+        <button class="tile" data-t="headline" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><rect x="2" y="2" width="40" height="10" fill="#8f0000"/><path d="M10 7h24" stroke="#ffffff" stroke-width="2.4"/><path d="M6 37h13" stroke="#8f0000" stroke-width="3"/></svg><span>Top band</span></button>
+        <button class="tile" data-t="photo" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><path d="M2 2h40v14H2z" fill="#ffffff" opacity=".85"/><path d="M8 9h28" stroke="#8f0000" stroke-width="5"/><rect x="2" y="34" width="40" height="8" fill="#8f0000"/></svg><span>Big word</span></button>
+        <button class="tile" data-t="quote" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><path d="M2 2h40v24H2z" fill="#ffffff" opacity=".85"/><path d="M12 8h20" stroke="#f4b400" stroke-width="3" stroke-dasharray="3 1"/><path d="M9 14h26M12 19h20" stroke="#5c4b55" stroke-width="2"/><path d="M14 35h16" stroke="#ffffff" stroke-width="3"/></svg><span>Review</span></button>
+        <button class="tile" data-t="list" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><rect x="2" y="2" width="40" height="9" fill="#8f0000"/><rect x="7" y="14" width="30" height="6" fill="#ffffff"/><rect x="7" y="22" width="30" height="6" fill="#ffffff"/><rect x="7" y="30" width="30" height="6" fill="#ffffff"/></svg><span>Checklist</span></button>
+        <button class="tile" data-t="collage" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><path d="M22 2v40M2 22h40" stroke="#ffffff" stroke-width="2"/></svg><span>Grid</span></button>
+        <button class="tile" data-t="note" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><rect x="10" y="9" width="24" height="20" fill="#ffffff"/><path d="M15 16h14M17 21h10" stroke="#8f0000" stroke-width="2.4"/><rect x="2" y="34" width="40" height="8" fill="#8f0000"/></svg><span>Card</span></button>
+        <button class="tile" data-t="logo" aria-pressed="false">
+          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><path d="M26 35h12" stroke="#ffffff" stroke-width="3"/><rect x="2" y="40" width="40" height="2" fill="#8f0000"/></svg><span>Photo only</span></button>
+      </div>
+      <div class="row" style="margin-top:10px"><label for="size">Size</label>
+        <select id="size">
+          <option value="square">Square · 1080×1080 (Facebook/Instagram)</option>
+          <option value="landscape">Landscape · 1200×630 (link post)</option>
+          <option value="portrait">Portrait · 1080×1350</option>
+          <option value="story">Story · 1080×1920</option>
+        </select></div>
+      <div class="row" id="textPosRow"><label>Text</label>
+        <div class="seg" id="textPos">
+          <button data-v="tc" aria-pressed="true">Top</button>
+          <button data-v="tl" aria-pressed="false">Top left</button>
+          <button data-v="mid" aria-pressed="false">Middle</button>
+        </div></div>
+      <div class="row"><label>Frame</label>
+        <div class="seg" id="waveSeg">
+          <button data-v="bottom" aria-pressed="true">Bottom</button>
+          <button data-v="top" aria-pressed="false">Top</button>
+          <button data-v="both" aria-pressed="false">Both</button>
+          <button data-v="none" aria-pressed="false">None</button>
+        </div></div>
+      <div class="row"><label>Frame</label>
+        <div class="seg" id="frameSeg">
+          <button data-v="a" aria-pressed="true">Integrity</button>
+          <button data-v="b" aria-pressed="false">Larry’s top</button>
+          <button data-v="c" aria-pressed="false">Red footer</button>
+          <button data-v="d" aria-pressed="false">Larry’s foot</button>
+        </div></div>
+      <div class="row"><label>Style</label>
+        <div class="seg" id="styleSeg">
+          <button data-v="classic" aria-pressed="true">Classic</button>
+          <button data-v="reveal" aria-pressed="false">Reveal</button>
+          <button data-v="gallery" aria-pressed="false">Gallery</button>
+        </div></div>
+      <div class="row"><label>Brand</label>
+        <div class="seg" id="brandSeg">
+          <button data-v="integrity" aria-pressed="true">Integrity</button>
+          <button data-v="larrys" aria-pressed="false">Larry’s</button>
+          <button data-v="both" aria-pressed="false">Both</button>
+        </div></div>
+      <div class="row" id="noteFillRow"><label>Note</label><div class="swatches" id="noteFills"></div></div>
+    </div>
+
+    <div class="sec">
+      <h2>Look</h2>
+      <div class="looks" id="looks"></div>
+    </div>
+
+    <div class="sec" id="textSec">
+      <h2>Text</h2>
+      <div id="quickFields"></div>
+    </div>
+
+    <div class="sec">
+      <h2>Background</h2>
+      <div class="subh" style="margin-top:0">Page</div>
+      <div class="chips" id="artChips"></div>
+      <div class="subh">Stickers</div>
+      <p class="hint" style="margin:0 0 6px">Click one to drop it on the page, then drag it where you want it.</p>
+      <div class="stickers" id="stickerRow"></div>
+      <div class="subh">Integrity photos</div>
+      <div class="tabs" id="tabs" style="margin-top:0">
+        <button data-tab="lib" aria-selected="true">Library</button>
+        <button data-tab="favs" aria-selected="false">Favorites</button>
+        <button data-tab="recent" aria-selected="false">Recently used</button>
+      </div>
+      <div class="chips" id="kindChips" style="margin-top:8px"></div>
+      <div class="results" id="results"></div>
+      <div class="results-status" id="rstatus"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="file" id="bgFile" accept="image/*" hidden>
+        <button class="btn sm" id="bgBtn">Upload a photo…</button>
+        <button class="btn sm" id="collageBtn" title="Four library photos in a grid">⊞ Grid</button>
+      </div>
+      <p class="hint" style="margin-top:6px">A photo fills the background. On Before + after, click the small photo first and the next one you pick goes there. You can also drag a photo onto the canvas or paste one (⌘V).</p>
+    </div>
+
+    <div class="sec">
+      <h2>Photo adjustments <button class="btn link" id="autoBtn" title="Set Darken based on how bright the photo is">Auto-adjust</button></h2>
+      <p class="hint" id="adjHint" hidden>These apply when a photo fills the background.</p>
+      <div class="row"><label for="dim">Darken</label><input type="range" id="dim" min="0" max="70" value="15"></div>
+      <div class="row"><label for="zoom">Zoom</label><input type="range" id="zoom" min="100" max="300" value="100"></div>
+      <div class="row"><label></label><button class="btn sm" id="bgReset">Re-center photo</button></div>
+      <div class="subh">Edge fade</div>
+      <div class="row"><label>Where</label>
+        <div class="seg" id="fadePos">
+          <button data-v="none" aria-pressed="false">None</button>
+          <button data-v="bottom" aria-pressed="true">Bottom</button>
+          <button data-v="top" aria-pressed="false">Top</button>
+          <button data-v="both" aria-pressed="false">Both</button>
+        </div></div>
+      <div class="row"><label for="fade">Strength</label><input type="range" id="fade" min="0" max="90" value="45"></div>
+      <div class="row"><label for="fadeSize">Height</label><input type="range" id="fadeSize" min="15" max="90" value="55"></div>
+      <div class="row"><label>Color</label><div class="swatches" id="fadeColor"></div></div>
+      <p class="hint">Shading directly behind the logo or a text block is separate. Click the logo or text to set it.</p>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="toolbar">
+      <span class="hint">Click anything on the graphic to select it. Drag to move · corners to resize · <span class="kbd">←↑↓→</span> nudge · <span class="kbd">⌫</span> remove</span>
+      <span class="spacer"></span>
+      <button class="btn sm gen" id="genBtn" title="Build a complete graphic from your text with a random photo, look and layout">Generate</button>
+      <button class="btn sm" id="shufPhoto" title="Keep the text, try a different background">Shuffle background</button>
+      <button class="btn sm" id="shufLook" title="Keep the photo, try a different look and layout">Shuffle look</button>
+      <button class="btn sm" id="collageQuick" title="Generate a photo grid">⊞ Grid</button>
+      <button class="btn sm" id="addText">+ Add text</button>
+    </div>
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="c" width="1080" height="1080" aria-label="Graphic preview"></canvas>
+      <div class="dropzone-msg">Drop photo to use as background</div>
+      <div class="loading" id="loading">Loading photo…</div>
+      <div class="welcome" id="welcome">
+        <div class="welcome-card">
+          <div class="kicker">Integrity Flooring studio</div>
+          <h2>Welcome!</h2>
+          <p>Press Generate and get a finished graphic in one click, then change anything you like. Or pick a template on the left to build one yourself.</p>
+          <button class="btn gen big ping" id="welcomeGen">Generate</button>
+          <button class="btn link alt" id="welcomeSkip">Start from a template instead</button>
+        </div>
+      </div>
+    </div>
+    <p class="stage-hint" id="dims">1080 × 1080 px</p>
+  </section>
+
+  <aside class="panel" id="right">
+    <div class="sec">
+      <h2>Selected</h2>
+      <div id="inspector"><p class="hint">Nothing selected. Click a piece of the graphic to adjust it.</p></div>
+    </div>
+    <div class="sec">
+      <h2>Saved drafts <span><button class="btn link" id="importBtn">Import</button></span></h2>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <div class="drafts" id="drafts"></div>
+      <p class="hint" id="draftsHint" style="margin-top:8px">Drafts are saved in this browser. To hand one to someone else, use “Export file” and they use Import.</p>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+
+<div class="setup" id="gen" hidden>
+  <div>
+    <h2>Generate a graphic</h2>
+    <p>Type the headline (first line) and an optional second line. Type <b>Before</b> or <b>After</b> for a labelled photo. Paste a customer review in quotation marks for a five star post. Leave it blank for a photo. Keep pressing Generate until you like one</p>
+    <div class="row" style="margin-bottom:8px"><label>Style</label><div class="seg" id="genStyle">
+        <button data-v="classic" aria-pressed="true">Classic</button>
+        <button data-v="reveal" aria-pressed="false">Reveal</button>
+        <button data-v="gallery" aria-pressed="false">Gallery</button>
+      </div></div>
+    <div class="chips" id="topicChips" style="margin-bottom:6px"></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="suggestBtn" title="Write a headline and subline in the house voice">Suggest text</button><span class="hint">or paste the post's caption and it will pull the headline, topic and any date out of it</span></div>
+    <div class="field"><textarea id="genText" placeholder="Your floor, your way.&#10;&#10;…or paste a review in quotation marks"></textarea></div>
+    <div class="row" style="margin-bottom:0"><label>Template</label>
+      <div class="seg" id="genTpl">
+        <button data-v="auto" aria-pressed="true">Auto</button>
+        <button data-v="band" aria-pressed="false">Red band</button>
+        <button data-v="beforeafter" aria-pressed="false">Before + after</button>
+        <button data-v="headline" aria-pressed="false">Top band</button>
+        <button data-v="quote" aria-pressed="false">Review</button>
+        <button data-v="list" aria-pressed="false">Checklist</button>
+        <button data-v="note" aria-pressed="false">Card</button>
+      </div></div>
+    <div class="actions"><span class="status" id="genStatus"></span><button class="btn link" id="genCancel">Cancel</button><button class="btn gen" id="genGo">Generate</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const SIZES = { square:[1080,1080], landscape:[1200,630], portrait:[1080,1350], story:[1080,1920] };
+const HAND = '"Anton", "Arial Narrow", Impact, sans-serif';
+const SERIF = HAND;
+const SANS = '"Proxima Nova", "Figtree", "Helvetica Neue", Arial, sans-serif';
+const FONT_STACKS = { sans:SANS, hand:HAND, display:'"Big Shoulders Display", Impact, sans-serif', inst:'"Instrument Sans", "Helvetica Neue", Arial, sans-serif', mono:'"IBM Plex Mono", Menlo, monospace' };
+const COLORS = [
+  ['#8f0000','Integrity red'],['#6c0d0f','Deep red'],['#ffffff','White'],['#5c4b55','Review grey'],['#f4b400','Star gold'],['#c08a3e','Oak'],['#1f1a1a','Charcoal']
+];
+const SHADE_COLORS = [['#000000','Black'],['#8f0000','Integrity red'],['#6c0d0f','Deep red'],['#ffffff','White']];
+const LS = { prefs:'ifl-prefs-v1', drafts:'ifl-drafts-v1', photos:'ifl-photos-v1', calendar:'ifl-calendar-v1' };
+const LOGO_SRCS = { 'mark':'data:image/png;base64,__MARK_B64__', 'mark-white':'data:image/png;base64,__MARKW_B64__',
+  'lockup':'data:image/png;base64,__LOCKUP_B64__', 'lockup-white':'data:image/png;base64,__LOCKUPW_B64__',
+  'wordmark':'data:image/png;base64,__WORD_B64__', 'wordmark-white':'data:image/png;base64,__WORDW_B64__',
+  'footer':'data:image/png;base64,__FOOT_B64__', 'footer-white':'data:image/png;base64,__FOOTW_B64__' };
+const LOGOS = {};
+const NO_SHADE = () => ({ style:'none', color:'#000000', alpha:0.35, size:0.5 });
+
+// Looks: text colors + photo treatment. `dark` = dark text meant for light photos.
+const LOOKS = {
+  red:      { label:'Red writing',      accent:'#8f0000', text:'#5c4b55', shadow:false, dim:null, fade:null, swatch:['#ffffff','#8f0000'] },
+  charcoal: { label:'Charcoal writing', accent:'#1f1a1a', text:'#5c4b55', shadow:false, dim:null, fade:null, swatch:['#ffffff','#1f1a1a'] },
+};
+let S = { template:'band', size:'portrait', textPos:'tc', look:'red', style:'classic', brand:'integrity', wave:'both', waveStyle:'b', noteFill:'#ffffff', noteRot:0,
+          bg:{kind:'paper', ground:'paper', seed:11, zoom:1, ox:0, oy:0, dim:0, fadePos:'none', fade:0.45, fadeSize:0.55, fadeColor:'#000000'}, els:[], sel:null };
+const IMG = { bg:null, src:null, lib:{} }; // src: {kind:'lib',id,url,...} | {kind:'own',data} | {kind:'ground',ground} | {kind:'collage',cells}
+let undo = [];
+let bokehCache = null, bokehKey = '';
+let page = 1, lastQuery = '', results = [];
+let photoMem = { used:{}, favs:{} };
+let currentDraftId = null;
+
+const W = () => SIZES[S.size][0], H = () => SIZES[S.size][1];
+const byId = id => S.els.find(e => e.id === id);
+const U = () => Math.min(W(), H()) / 1080;
+function logoImg(el){ return LOGOS[(el && el.variant) || 'lockup']; }
+function markAspect(v){ const base = (v||'lockup').replace('-white',''); const im = LOGOS[base] || LOGOS[base+'-white'];
+  return im ? im.naturalHeight / im.naturalWidth : (base === 'wordmark' ? 0.134 : 1.12); }
+function logoAspect(el){ return markAspect((el && el.variant) || 'lockup'); }
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function text(id, str, o){
+  return Object.assign({ id, type:'text', text:str, x:0, y:0, w:800, size:60, italic:false, weight:800, color:'#8f0000', align:'center', lh:1.14, shadow:false, upper:false, ls:0, font:'sans', shade:NO_SHADE() }, o);
+}
+function logoEl(o){ return Object.assign({ id:'logo', type:'logo', variant:'lockup', shadow:false, shade:NO_SHADE() }, o); }
+
+// Which frame each layout wears, from their 2026 posts: before/after photos carry the Integrity
+// footer, product and showroom posts the header with the red band, and so on. Style letters are the art in
+// integrity-flooring/art/waves (see make-art.py).
+const TEMPLATE_FRAME = { band:'b', headline:'d', list:'d', photo:'c', note:'c', quote:'e', stage:'a', beforeafter:'a', collage:'a', logo:'a' };
+// Logos are their own pieces, so each can be moved, swapped or deleted, and they follow the
+// post's brand, not its layout: the feed is two businesses. Fractions of the page.
+const LOGO_SPOTS = {
+  integrity: {
+    a:[['wordmark-white', .585, .845, .365]],
+    b:[['wordmark', .05, .04, .50]],
+    c:[['wordmark-white', .30, .845, .40]],
+    d:[['wordmark', .05, .80, .42]],
+    e:[['wordmark-white', .275, .79, .45]],
+    r:[['lockup-white', .04, .917, .176]],    rq:[['lockup-white', .78, .917, .176]],
+    g:[['lockup', .059, .904, .18]],          gt:[['lockup', .059, .047, .17]],
+  },
+  larrys: {
+    a:[['mark-white', .60, .84, .35]],
+    b:[['mark', .05, .035, .56], ['footer', .68, .008, .30]],
+    c:[['mark-white', .29, .835, .42]],
+    d:[['mark', .05, .79, .46], ['footer', .70, .845, .25]],
+    e:[['mark-white', .275, .785, .45]],
+    r:[['mark-white', .04, .03, .232]],       rq:[['mark-white', .72, .88, .232]],
+    g:[['mark', .059, .875, .193]],           gt:[['mark', .059, .03, .193]],
+  },
+  both: {
+    a:[['mark-white', .60, .745, .33], ['wordmark-white', .63, .86, .27]],   // stacked, clear of the big label on the left
+    b:[['mark', .05, .035, .44], ['wordmark', .56, .05, .38]],
+    c:[['mark-white', .12, .84, .30], ['wordmark-white', .52, .85, .36]],
+    d:[['mark', .05, .80, .42], ['wordmark', .55, .81, .38]],
+    e:[['mark-white', .10, .80, .34], ['wordmark-white', .52, .80, .38]],
+    r:[['mark-white', .04, .03, .232], ['lockup-white', .04, .917, .176]],
+    rq:[['mark-white', .50, .88, .232], ['lockup-white', .78, .917, .176]],
+    g:[['lockup', .059, .904, .18], ['mark', .30, .875, .193]],
+    gt:[['lockup', .059, .047, .17], ['mark', .28, .03, .17]],
+  },
+};
+// Which logo spots a page uses in each look. The two newer looks set their logos by layout.
+function logoKey(style, st, T){
+  if (style === 'reveal') return T === 'quote' || T === 'note' ? 'rq' : 'r';
+  if (style === 'gallery') return T === 'beforeafter' || T === 'quote' ? 'gt' : 'g';
+  return st;
+}
+function wantsWave(part){
+  const w = S.wave || 'both';
+  return w === 'both' || w === part;
+}
+function newWaveEl(part){
+  const st = S.waveStyle || 'a';
+  const m = (WAVE && WAVE.styles && WAVE.styles[st] && WAVE.styles[st].parts[part]) || { y: part === 'top' ? 0 : 0.8 };
+  return { id:'wave-' + part, type:'wave', part, style:st, x:0, y:m.y*H(), w:W(), flip:false };
+}
+function fitH(el, maxH, minSize){ while (bbox(ctx, el).h > maxH && el.size > minSize) el.size *= 0.94; return el; }
+
+function layout(){
+  const w = W(), h = H(), u = U();
+  const els = [];
+  const m = 0.075*w, T = S.template, L = LOOKS[S.look] || LOOKS.red;
+  const st = S.waveStyle || 'a';
+  const off = S.logoOff || {};
+  // stickers and logos placed by hand stay where they are; the frame's own logos follow the frame
+  const style = S.style || 'classic', spot = logoKey(style, st, T);
+  const look = spot + ':' + (S.brand || 'integrity');
+  const stickers = (S.els || []).filter(e => (e.type === 'sticker' && e.id !== 'slider') || (e.type === 'logo' && (!e.auto || e.auto === look)));
+  ((LOGO_SPOTS[S.brand || 'integrity'] || LOGO_SPOTS.integrity)[spot] || []).forEach(([variant, x, y, lw], i) => {
+    const id = 'logo-' + look.replace(':', '-') + i;
+    if (off[id] || stickers.some(e => e.id === id)) return;
+    stickers.push(logoEl({ id, auto:look, variant, x:x*w, y:y*h, w:lw*w }));
+  });
+  const frame = [];
+  for (const part of ['top','bottom']) {
+    if (!wantsWave(part)) continue;
+    const had = (S.els || []).find(e => e.type === 'wave' && e.part === part);
+    frame.push(had || newWaveEl(part));
+  }
+  FRAME = frame;
+
+  // words on a solid piece of the frame never get the soft fade a headline on a photo gets
+  const solid = { noShade:true };
+  if (style === 'reveal') layoutReveal(els, stickers);
+  else if (style === 'gallery') layoutGallery(els);
+  else if (T === 'band' || T === 'headline' || T === 'list') {
+    // the headline lives on a red band: at the foot of a product post, at the head of a promo
+    const y0 = T === 'band' ? waveFloor(0, 1)*h : 0, y1 = T === 'band' ? h : waveCeiling(0, 1)*h;
+    const hl = byId('headline')?.text ?? (T === 'band' ? 'Your floor, your way. We got it all.' : T === 'list' ? 'Flooring made easy' : 'New floors without the chaos');
+    const sb = byId('sub')?.text ?? '';
+    const t = text('headline', hl, Object.assign({ x:m*0.6, y:0, w:w - m*1.2, size:64*u, weight:800, align:'center', lh:1.14, upper:true, color:'#ffffff' }, solid));
+    const s = sb ? text('sub', sb, Object.assign({ x:m*0.6, y:0, w:w - m*1.2, size:30*u, weight:500, align:'center', lh:1.24, color:'#ffffff' }, solid)) : null;
+    const room = (y1 - y0)*0.84;
+    fitH(t, s ? room*0.56 : room, 30*u); if (s) fitH(s, room*0.42, 20*u);
+    const th = bbox(ctx, t).h, sh = s ? bbox(ctx, s).h + 10*u : 0;
+    t.y = y0 + (y1 - y0 - th - sh)/2; els.push(t);
+    if (s) { s.y = t.y + th + 10*u; els.push(s); }
+  }
+  if (T === 'list' && style === 'classic') {
+    // their "Show up when we say we will" checklist: white rows under the band
+    const defaults = ['Show up when we say we will', 'Treat your place like it’s ours', 'Fix things when something’s not right'];
+    const top = (waveCeiling(0, 1) + 0.035)*h, floor = 0.76*h, gap = 0.022*h;
+    const items = defaults.map((d, i) => byId('item-' + (i+1))?.text ?? d).filter(Boolean);
+    const rh = Math.min(0.135*h, (floor - top - gap*(items.length - 1))/items.length);
+    items.forEach((t, i) => {
+      const id = 'item-' + (i+1), ry = top + i*(rh + gap), rx = m*0.8, rw = w - m*1.6;
+      els.push({ id:'note-' + (i+1), type:'note', x:rx, y:ry, w:rw, h:rh, fill:'#ffffff', rot:0, tape:false, kids:[id, 'num-' + (i+1)] });
+      els.push(text('num-' + (i+1), '✓', Object.assign({ x:rx + 22*u, y:ry + (rh - 62*u)/2, w:70*u, size:62*u, weight:800, align:'left', lh:1, color:RED }, solid)));
+      const it = text(id, t, Object.assign({ x:rx + 100*u, y:0, w:rw - 130*u, size:40*u, weight:600, align:'left', lh:1.18, color:'#3a3335' }, solid));
+      fitH(it, rh*0.8, 24*u); it.y = ry + (rh - bbox(ctx, it).h)/2; els.push(it);
+    });
+  }
+  if (style !== 'classic') { /* laid out above */ }
+  else if (T === 'photo') {
+    // BEAUTIFUL / FLOORS THAT LAST: a huge word in red over the white fade, the rest beneath it
+    const hl = byId('headline')?.text ?? 'Beautiful';
+    const sb = byId('sub')?.text ?? (byId('headline') ? '' : 'Floors that last');
+    const t = text('headline', hl, Object.assign({ x:m*0.6, y:0.03*h, w:w - m*1.2, size:190*u, font:'hand', weight:400, align:'center', lh:1.04, upper:true, color:L.accent }, solid));
+    while (t.size > 70*u && (bbox(ctx, t).h > 0.21*h || wrapLines(ctx, t).length > 2 || wrapLines(ctx, t).some(l => { ctx.font = fontStr(t); return ctx.measureText(l).width > t.w; }))) t.size *= 0.94;
+    els.push(t);
+    if (sb) { const s = text('sub', sb, Object.assign({ x:m*0.6, y:t.y + bbox(ctx, t).h + 8*u, w:w - m*1.2, size:58*u, weight:800, align:'center', lh:1.1, upper:true, color:L.accent }, solid)); fitH(s, 0.09*h, 30*u); els.push(s); }
+  }
+  else if (T === 'stage' || T === 'beforeafter' || T === 'collage') {
+    // the big italic word low on the left: Before, During, After
+    const hl = byId('headline')?.text ?? (T === 'collage' ? '' : 'After');
+    if (hl) {
+      const t = text('headline', hl, { x:m*0.75, y:0, w:w*0.49, size:112*u, weight:800, italic:true, align:'left', lh:1.08, color:'#ffffff', shadow:true });
+      fitH(t, 0.2*h, 40*u);
+      t.y = 0.935*h - bbox(ctx, t).h; els.push(t);
+    }
+    if (T === 'beforeafter') {
+      const ph = byId('photo');
+      if (ph) {
+        ph.w = 0.47*w; ph.h = ph.w*1.2; ph.x = 0.055*w; ph.y = 0.05*h; ph.style = 'plain'; ph.rot = ph.rot ?? -0.04; els.push(ph);
+        els.push(text('sub', byId('sub')?.text ?? 'Before', { x:ph.x, y:ph.y + ph.h - 74*u, w:ph.w, size:58*u, weight:800, italic:true, align:'center', lh:1.05, color:'#ffffff', shadow:true }));
+      }
+    }
+  }
+  else if (T === 'quote') {
+    // a five star review on the frosted panel (the stars have a num- id so the shared tidy-up keeps them)
+    const q = byId('quote')?.text ?? '“We are so happy with Integrity Flooring! They did a wonderful job making our wood floors look like new!”';
+    const a = byId('attr')?.text ?? '- A happy customer';
+    const bot = waveCeiling(0, 1)*h - 0.03*h;
+    els.push(text('num-0', '★★★★★', Object.assign({ x:m, y:0.045*h, w:w - m*2, size:84*u, weight:800, align:'center', lh:1, color:'#f4b400' }, solid)));
+    const top = 0.045*h + 104*u;
+    const qt = text('quote', q, Object.assign({ x:m*0.8, y:top, w:w - m*1.6, size:60*u, italic:true, weight:600, align:'center', lh:1.2, color:QUOTE_INK }, solid));
+    const at = text('attr', a, Object.assign({ x:m, y:0, w:w - m*2, size:44*u, italic:true, weight:800, align:'center', lh:1.2, color:QUOTE_INK }, solid));
+    fitH(qt, bot - top - 76*u, 26*u);
+    at.y = top + bbox(ctx, qt).h + 18*u;
+    els.push(qt, at);
+  }
+  else if (T === 'note') {
+    // their thank-you card: a white card on the floor, red words, the red footer below
+    const hl = byId('headline')?.text ?? 'Thank you';
+    const sb = byId('sub')?.text ?? '';
+    const nw = w*0.74, top = 0.09*h, floor = waveFloor(0, 1)*h - 0.05*h;
+    const t = text('headline', hl, Object.assign({ x:0, y:0, w:nw*0.84, size:92*u, weight:800, align:'center', lh:1.1, upper:true, color:L.accent }, solid));
+    const s = sb ? text('sub', sb, Object.assign({ x:0, y:0, w:nw*0.84, size:46*u, weight:700, italic:true, align:'center', lh:1.2, color:L.accent }, solid)) : null;
+    fitH(t, (floor - top)*0.56, 40*u); if (s) fitH(s, (floor - top)*0.3, 24*u);
+    const th = bbox(ctx, t).h, sh = s ? bbox(ctx, s).h + 26*u : 0, pad = 64*u;
+    const nh = Math.min(floor - top, Math.max(0.3*h, th + sh + pad*2));
+    const nx = (w - nw)/2, ny = top + (floor - top - nh)/2;
+    els.push({ id:'note', type:'note', x:nx, y:ny, w:nw, h:nh, fill:S.noteFill || '#ffffff', rot:0, tape:false, kids: s ? ['headline','sub'] : ['headline'] });
+    t.x = nx + nw*0.08; t.y = ny + (nh - th - sh)/2; els.push(t);
+    if (s) { s.x = t.x; s.y = t.y + th + 26*u; els.push(s); }
+  }
+
+  // Collage photos are framed pieces, so each can be dragged, zoomed and moved in its frame
+  const cellEls = [];
+  if (T === 'collage' && S.bg.kind === 'collage' && S.bg.cells) {
+    const boxes = collageCells(S.bg.grid || '2x2', w, h);
+    S.bg.cells.forEach((c, i) => {
+      const r = boxes[i]; if (!r || c.off) return;
+      const had = (S.els || []).find(e => e.cell === i);
+      if (had) { had.src = c.url; had.libId = c.id; cellEls.push(had); return; }
+      cellEls.push({ id:'cell-' + i, type:'image', cell:i, src:c.url, libId:c.id, x:r[0], y:r[1], w:r[2], h:r[3],
+                     style: style === 'gallery' ? 'bare' : 'plain', rot:0, seed:c.seed, zoom:1, px:0, py:0 });
+    });
+  }
+  const notes = els.filter(e => e.type === 'note');           // notes render behind their own text
+  for (const n of notes) { const i = els.indexOf(n); els.splice(i, 1); els.unshift(n); }
+  els.unshift(...frame);                                      // the frame sits under the words
+  els.unshift(...cellEls);                                    // and over a collage, which fills the page
+  const big = els.findIndex(e => e.id === 'hero'); if (big > 0) els.unshift(els.splice(big, 1)[0]);
+  const low = els.findIndex(e => e.id === 'photo'); if (low > 0 && style !== 'classic') els.splice(frame.length, 0, els.splice(low, 1)[0]);
+  els.push(...stickers);
+  S.els = els;
+  S.sel = null;
+}
+
+// ---------- the Reveal look: a full photo and one huge line ----------
+const FIT_W = (t, maxH, min) => {
+  const tooWide = () => { ctx.font = fontStr(t); if ('letterSpacing' in ctx) ctx.letterSpacing = ((t.ls || 0)*t.size) + 'px';
+    return wrapLines(ctx, t).some(l => ctx.measureText(t.upper ? l.toUpperCase() : l).width > t.w); };
+  while (t.size > min && (bbox(ctx, t).h > maxH || tooWide())) t.size *= 0.95;
+  return t;
+};
+function layoutReveal(els, stickers){
+  const w = W(), h = H(), u = U(), T = S.template, m = 44*u, brand = S.brand || 'integrity';
+  const small = (id, str, o) => text(id, str, Object.assign({ x:m, y:0, w:w - m*2, size:30*u, font:'inst', weight:600, align:'left', lh:1.3, color:'#ffffff', shadow:true, noShade:true }, o));
+  const huge = (str, size, maxH) => FIT_W(text('headline', str, { x:m, y:0, w:w - m*2, size, font:'display', weight:800, align:'left', lh:0.9, upper:true, color:'#ffffff', shadow:true, noShade:true }), maxH, 56*u);
+  // the words stop above a logo at the foot of the page, and run lower when it's up top
+  const base = (brand === 'larrys' ? 0.955 : 0.895)*h;
+  const hlText = byId('headline')?.text ?? (T === 'stage' ? 'After' : T === 'quote' ? 'Floors look brand new.' : T === 'logo' ? '' : 'Your floor, your way.');
+  if (T === 'quote' || T === 'note') {
+    let y = 0.05*h;
+    if (T === 'quote') { els.push(text('num-0', '★★★★★', { x:m, y, w:w - m*2, size:52*u, weight:800, align:'left', lh:1, color:'#ffffff', noShade:true })); y += 96*u; }
+    const t = huge(hlText, 268*u, 0.62*h); t.y = y; els.push(t);
+    const q = T === 'quote' ? (byId('quote')?.text ?? '') : (byId('sub')?.text ?? '');
+    const a = T === 'quote' ? (byId('attr')?.text ?? '') : '';
+    if (q) { const qt = small(T === 'quote' ? 'quote' : 'sub', q, { y:0, w:w*0.66, size:28*u, weight:500, lh:1.34 }); fitH(qt, 0.17*h, 18*u); qt.y = 0.955*h - bbox(ctx, qt).h - (a ? 40*u : 0); els.push(qt); }
+    if (a) els.push(small('attr', a, { y:0.955*h - 36*u, w:w*0.66, size:28*u }));
+    return;
+  }
+  if (T === 'list') {
+    const items = [1, 2, 3].map(i => [i, byId('item-' + i)?.text]).filter(x => x[1]);
+    let y = base;
+    for (const [i, s] of items.slice().reverse()) {
+      const it = small('item-' + i, s, { x:m + 54*u, w:w - m*2 - 54*u, size:36*u }); fitH(it, 96*u, 22*u);
+      y -= bbox(ctx, it).h + 14*u; it.y = y;
+      els.push(it, small('num-' + i, '✓', { y, w:44*u, size:38*u, weight:600 }));
+    }
+    const t = huge(hlText, 170*u, 0.3*h); t.y = y - 24*u - bbox(ctx, t).h; els.push(t);
+    return;
+  }
+  let y = base;
+  const sb = byId('sub')?.text ?? '';
+  if (sb && T !== 'beforeafter' && T !== 'logo') { const s = small('sub', sb, {}); fitH(s, 90*u, 20*u); y -= bbox(ctx, s).h; s.y = y; els.push(s); y -= 14*u; }
+  if (hlText && T !== 'logo') { const t = huge(hlText, T === 'collage' ? 130*u : 214*u, T === 'collage' ? 0.26*h : 0.44*h); t.y = y - bbox(ctx, t).h; els.push(t); }
+  if (T === 'beforeafter') {
+    const ph = byId('photo');
+    if (ph) {
+      Object.assign(ph, { x:0, y:0, w:0.426*w, h, style:'bare', rot:0 }); els.push(ph);
+      const top = brand === 'integrity' ? 44*u : 190*u;
+      els.push(small('sub', byId('sub')?.text ?? 'Before', { y:top, w:0.36*w, size:26*u }));
+      els.push(small('num-1', byId('num-1')?.text ?? 'After', { x:0.46*w, y:top, w:0.4*w, size:26*u }));
+      const sl = (S.els || []).find(e => e.id === 'slider');
+      stickers.push(Object.assign({ id:'slider', type:'sticker', name:'reveal-slider', w:72*u, rot:0, x:ph.w - 36*u, y:0 }, sl ? { x:sl.x, y:sl.y, w:sl.w } : {}));
+    }
+  }
+}
+
+// ---------- the Gallery look: warm white space, a clean grotesque and small labels ----------
+function layoutGallery(els){
+  const w = W(), h = H(), u = U(), T = S.template, pad = 64*u, gw = w - pad*2, brand = S.brand || 'integrity';
+  const INK = '#1B1918', MUTE = '#4F4A45';
+  const head = (str, size) => text('headline', str, { x:pad, y:0, w:gw, size, font:'inst', weight:600, align:'left', lh:1.02, ls:-0.03, color:INK, shadow:false, noShade:true });
+  const mono = (id, str, o) => text(id, str, Object.assign({ x:pad, y:0, w:gw, size:20*u, font:'mono', weight:500, align:'left', lh:1.3, ls:0.06, upper:true, color:MUTE, shadow:false, noShade:true }, o));
+  // the main photo is a piece on the page here, not the background, so it keeps its own crop
+  const src = IMG.src && (IMG.src.url || IMG.src.data);
+  const hero = (x, y, bw, bh) => { if (!src) return; const had = byId('hero'), same = had && had.src === src;
+    els.push({ id:'hero', type:'image', src, libId:IMG.src.id, x, y, w:bw, h:bh, style:'bare', rot:0, zoom: same ? had.zoom : 1, px: same ? had.px : 0, py: same ? had.py : 0 }); };
+  const kick = byId('num-2')?.text ?? '';
+  const foot = brand === 'larrys' ? '212 Commercial St\nStillwater, MN' : 'Beautiful floors,\ndone right.';
+  const hlText = byId('headline')?.text ?? (T === 'quote' ? 'Floors look brand new.' : T === 'logo' ? '' : 'Your floor, your way.');
+  const footNote = () => { const f = mono('num-3', byId('num-3')?.text ?? foot, { align:'right' }); f.y = h - pad - bbox(ctx, f).h; els.push(f); };
+  if (T === 'beforeafter') {
+    const top = 170*u, ih = 760*u, g = 16*u, bw = (gw - g)*0.4, ph = byId('photo');
+    if (kick) els.push(mono('num-2', kick, { align:'right', y:pad + 8*u }));
+    if (ph) { Object.assign(ph, { x:pad, y:top, w:bw, h:ih, style:'bare', rot:0 }); els.push(ph); }
+    hero(pad + bw + g, top, gw - g - bw, ih);
+    els.push(mono('sub', byId('sub')?.text ?? 'Before', { y:top + ih + 14*u, w:bw, ls:0.08 }));
+    els.push(mono('num-1', byId('num-1')?.text ?? 'After', { x:pad + bw + g, y:top + ih + 14*u, w:gw - g - bw, ls:0.08, color:RED }));
+    const t = head(hlText, 98*u); t.y = top + ih + 70*u; fitH(t, h - t.y - pad, 44*u); els.push(t);
+    return;
+  }
+  if (T === 'quote') {
+    els.push(mono('num-2', kick || 'Five star review', { align:'right', y:pad + 18*u, ls:0.08, color:RED }));
+    const t = head(hlText, 118*u); t.y = 190*u; fitH(t, 300*u, 54*u); els.push(t);
+    let y = t.y + bbox(ctx, t).h + 34*u;
+    const q = text('quote', byId('quote')?.text ?? '', { x:pad, y, w:gw*0.92, size:36*u, font:'inst', weight:500, align:'left', lh:1.32, color:'#3D3935', shadow:false, noShade:true });
+    fitH(q, 280*u, 22*u); els.push(q); y += bbox(ctx, q).h + 24*u;
+    const a = mono('attr', byId('attr')?.text ?? '', { y }); els.push(a); y += bbox(ctx, a).h + 26*u;
+    hero(pad, y, gw, h - pad - y);
+    return;
+  }
+  if (T === 'list') {
+    const t = head(hlText, 84*u); t.y = pad; fitH(t, 210*u, 44*u); els.push(t);
+    let y = t.y + bbox(ctx, t).h + 34*u;
+    for (const i of [1, 2, 3]) {
+      const s = byId('item-' + i)?.text; if (!s) continue;
+      const it = text('item-' + i, s, { x:pad + 56*u, y, w:gw - 56*u, size:34*u, font:'inst', weight:500, align:'left', lh:1.22, color:INK, shadow:false, noShade:true });
+      fitH(it, 92*u, 20*u); els.push(mono('num-' + i, '✓', { y, w:40*u, size:32*u, color:RED, upper:false })); els.push(it);
+      y += bbox(ctx, it).h + 22*u;
+    }
+    const b = h - pad - 118*u; hero(pad, y + 8*u, gw, b - y - 8*u); footNote();
+    return;
+  }
+  if (T === 'collage') { if (hlText) { const t = head(hlText, 72*u); t.y = 0.745*h; fitH(t, 0.13*h, 36*u); els.push(t); } footNote(); return; }
+  if (T === 'note') {
+    const t = head(hlText, 118*u); fitH(t, 0.46*h, 54*u); t.y = 0.42*h - bbox(ctx, t).h/2; els.push(t);
+    const sb = byId('sub')?.text;
+    if (sb) { const s = text('sub', sb, { x:pad, y:t.y + bbox(ctx, t).h + 34*u, w:gw*0.9, size:36*u, font:'inst', weight:500, align:'left', lh:1.32, color:'#3D3935', shadow:false, noShade:true }); fitH(s, 0.2*h, 22*u); els.push(s); }
+    footNote();
+    return;
+  }
+  if (T === 'photo') {
+    const t = head(hlText, 118*u); t.y = pad; fitH(t, 0.3*h, 54*u); els.push(t);
+    let y = t.y + bbox(ctx, t).h + 34*u;
+    const sb = byId('sub')?.text; if (sb) { const s = mono('sub', sb, { y, ls:0.08 }); els.push(s); y += bbox(ctx, s).h + 26*u; }
+    hero(pad, y, gw, h - pad - 118*u - y); footNote();
+    return;
+  }
+  // band, headline, stage and photo-only: the picture, a small label, the line, and the sign-off
+  const bottom = h - pad - 128*u;
+  if (T === 'logo') { hero(pad, pad, gw, bottom - pad); footNote(); return; }
+  const t = head(hlText, 98*u); fitH(t, 0.25*h, 44*u);
+  const th = bbox(ctx, t).h, ky = bottom - th - (kick ? 46*u : 0);
+  hero(pad, pad, gw, ky - 28*u - pad);
+  if (kick) els.push(mono('num-2', kick, { y:ky, ls:0.08 }));
+  t.y = bottom - th; els.push(t);
+  footNote();
+}
+
+// A layout brings its own frame; a frame picked by hand stays until the layout changes.
+function templateDefaults(){
+  const style = S.style || 'classic';
+  // the big words in Reveal sit on the photo itself, so a review or a card dims it to carry them
+  S.bg.dim = style === 'reveal' && (S.template === 'quote' || S.template === 'note') ? 0.62 : 0;
+  const key = S.template + ':' + style;
+  if (S.frameFor !== key) {
+    S.frameFor = key; S.waveStyle = style === 'reveal' ? 'r' : style === 'gallery' ? 'g' : TEMPLATE_FRAME[S.template] || 'a';
+    S.wave = style === 'gallery' ? 'none' : 'both'; S.waveWas = null; S.logoOff = null;
+    S.els = (S.els || []).filter(e => e.type !== 'wave');
+  }
+}
+// The layout colours everything, since it knows what each word sits on; a look change just
+// lays the page out again.
+function applyLook(withPhoto){ if (withPhoto) { templateDefaults(); layout(); } }
+
+// ---------- text measuring ----------
+function fontStr(el, size){ return `${el.italic?'italic ':''}${el.weight} ${size||el.size}px ${FONT_STACKS[el.font] || SERIF}`; }
+function wrapLines(ctx, el){
+  ctx.font = fontStr(el);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = ((el.ls||0)*el.size)+'px';
+  const out = [];
+  const src = el.upper ? el.text.toUpperCase() : el.text;
+  for (const para of src.split('\n')) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (!words.length) { out.push(''); continue; }
+    let line = '';
+    for (const wd of words) {
+      const test = line ? line+' '+wd : wd;
+      if (ctx.measureText(test).width > el.w && line) { out.push(line); line = wd; }
+      else line = test;
+    }
+    out.push(line);
+  }
+  return out;
+}
+function bbox(ctx, el){
+  if (el.type === 'text') {
+    const lines = wrapLines(ctx, el);
+    return { x:el.x, y:el.y, w:el.w, h:Math.max(1, lines.length) * el.size * el.lh };
+  }
+  if (el.type === 'logo') return { x:el.x, y:el.y, w:el.w, h:el.w*logoAspect(el) };
+  if (el.type === 'image') return { x:el.x, y:el.y, w:el.w, h:imageH(el) };
+  if (el.type === 'sticker') return { x:el.x, y:el.y, w:el.w, h:el.w*stickerAspect(el) };
+  if (el.type === 'wave') return { x:el.x, y:el.y, w:el.w, h:el.w*waveAspect(el) };
+  return { x:el.x, y:el.y, w:el.w, h:el.h };
+}
+// Visible extent of a text block (the widest line), so shading hugs the words rather than the whole text box.
+function textExtent(ctx, el){
+  const lines = wrapLines(ctx, el);
+  ctx.font = fontStr(el);
+  let maxW = 0; for (const ln of lines) maxW = Math.max(maxW, ctx.measureText(ln).width);
+  maxW = Math.min(el.w, maxW || el.w);
+  const x = el.align === 'left' ? el.x : el.align === 'right' ? el.x + el.w - maxW : el.x + (el.w - maxW)/2;
+  return { x, y:el.y, w:maxW, h:Math.max(1, lines.length) * el.size * el.lh };
+}
+
+// ---------- drawing ----------
+// ---------- Integrity art layer ----------
+// Frame pieces, stickers and the oak page: all made by src/integrity-flooring/make-art.py from
+// their logos and photos, to the measurements of their 2026 Canva master.
+const RED = '#8f0000', QUOTE_INK = '#5c4b55';
+const GROUNDS = { paper:'Oak floor', white:'White', cream:'Warm white', red:'Integrity red', black:'Charcoal' };
+const COLOR_GROUNDS = { white:'#ffffff', cream:'#f5f0e8', red:'#8f0000', black:'#1f1a1a', gallery:'#F3F0EA' };
+const DARK_GROUNDS = ['red', 'black'];
+const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.ground);
+const NOTE_FILLS = [['#ffffff','White'],['#f5f0e8','Warm white'],['#8f0000','Red']];
+const DARK_CARDS = ['#8f0000'];
+const TAPE_FILLS = ['#f3e3c4'];
+IMG.tex = {}; IMG.stickers = {}; IMG.notes = {}; IMG.waves = {}; let WAVE = null; let STICKERS = []; let NOTE_CARDS = [];
+
+function loadArt(){
+  const one = (src) => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  return Promise.all([
+    one('art/paper.jpg').then(i => IMG.tex.paper = i),
+    fetch('art/waves/index.json').then(r => r.json()).then(j => {
+      WAVE = j;
+      return Promise.all(Object.keys(j.styles).flatMap(st => Object.keys(j.styles[st].parts).map(part =>
+        one('art/waves/' + st + '-' + part + '.png').then(im => { IMG.waves[st + '-' + part] = im; }))));
+    }).catch(() => WAVE = null),
+    fetch('art/notes/index.json').then(r => r.json()).then(list => {
+      NOTE_CARDS = list;
+      return Promise.all(list.map(d => {
+        const rec = IMG.notes[d.name] = { meta:d };
+        return one('art/notes/tape-' + d.name + '.png').then(i => { rec.tapeImg = i; });
+      }));
+    }).catch(() => { NOTE_CARDS = []; }),
+    fetch('art/stickers/index.json').then(r => r.json()).then(list => {
+      STICKERS = list;
+      return Promise.all(list.map(d => one('art/stickers/' + d.file).then(i => { if (i) IMG.stickers[d.file.replace('.png','')] = i; })));
+    }).catch(() => { STICKERS = []; }),
+  ]);
+}
+function drawGround(ctx, w, h, style){
+  if (COLOR_GROUNDS[style]) { ctx.fillStyle = COLOR_GROUNDS[style]; ctx.fillRect(0, 0, w, h); return; }
+  const im = IMG.tex.paper;
+  if (!im) { ctx.fillStyle = '#b98a58'; ctx.fillRect(0,0,w,h); return; }
+  const s = Math.max(w/im.naturalWidth, h/im.naturalHeight);
+  const dw = im.naturalWidth*s, dh = im.naturalHeight*s;
+  ctx.drawImage(im, (w-dw)/2, (h-dh)/2, dw, dh);
+}
+
+// ---------- the frame ----------
+// Transparent PNGs, a top and a bottom piece per style. They are ordinary elements on the page:
+// drag them, resize them, swap the style, flip them or delete them like anything else.
+let FRAME = [];                     // the frame pieces for the layout pass in flight
+function wavePart(el){ return (el.style || 'a') + '-' + (el.part || 'bottom'); }
+// el.bare: 'plain' shows the footer without its logo (shield and website), for when the logo is
+// its own piece on top
+function waveImg(el){ return (el.bare && IMG.waves[wavePart(el) + '-' + el.bare]) || IMG.waves[wavePart(el)] || null; }
+function waveMeta(el){
+  const st = WAVE && WAVE.styles && WAVE.styles[el.style || 'a'];
+  return (st && st.parts[el.part || 'bottom']) || null;
+}
+function waveAspect(el){ const im = waveImg(el); return im ? im.naturalHeight/im.naturalWidth : 0.2; }
+function drawWave(ctx, el){
+  const im = waveImg(el); if (!im) return;
+  const hh = el.w * waveAspect(el);
+  ctx.save();
+  if (el.flip) { ctx.translate(el.x, el.y + hh); ctx.scale(1, -1); ctx.drawImage(im, 0, 0, el.w, hh); }
+  else ctx.drawImage(im, el.x, el.y, el.w, hh);
+  ctx.restore();
+}
+// Where the frame's ink actually reaches on the page, so layouts can keep clear of it.
+// It reads the placed elements, so moving or resizing a wave moves the content with it.
+function edgeAt(arr, fx){
+  if (!arr) return null;
+  const v = arr[Math.max(0, Math.min(arr.length-1, Math.round(fx*(arr.length-1))))];
+  return v == null ? null : v;
+}
+function waveEdge(x0, x1, which){
+  const h = H(), w = W();
+  let best = which === 'floor' ? 1 : 0;
+  for (const el of (FRAME.length ? FRAME : (S.els || []))) {
+    if (el.type !== 'wave') continue;
+    const m = waveMeta(el); if (!m) continue;
+    const scale = el.w / w, hh = el.w * waveAspect(el);
+    const isTop = (el.part === 'top') !== !!el.flip;
+    for (let f = Math.max(0,x0); f <= Math.min(1,x1); f += 0.006) {
+      // where this column of the page falls inside the piece
+      const fx = (f*w - el.x) / (el.w || 1);
+      if (fx < 0 || fx > 1) continue;
+      const e = edgeAt(m.edge, el.flip ? 1 - fx : fx);
+      if (e == null) continue;
+      const local = (e - m.y) / (m.h || 1);                 // 0..1 down the piece
+      const yOn = (el.y + (el.flip ? (1-local) : local) * hh) / h;
+      if (which === 'floor') { if (!isTop) best = Math.min(best, yOn); }
+      else if (isTop) best = Math.max(best, yOn);
+    }
+  }
+  return which === 'floor' ? best : best;
+}
+function waveFloor(x0, x1){ const v = waveEdge(x0, x1, 'floor'); return v >= 1 ? 0.94 : v; }
+function waveCeiling(x0, x1){ const v = waveEdge(x0, x1, 'ceiling'); return v <= 0 ? 0.02 : v; }
+
+// ---------- stickers ----------
+// The hand-drawn marks from their sticker sheet. They are placed by hand, never scattered.
+function drawSticker(ctx, el){
+  const im = IMG.stickers[el.name]; if (!im) return;
+  ctx.save();
+  const hh = el.w * (im.naturalHeight/im.naturalWidth);
+  ctx.translate(el.x + el.w/2, el.y + hh/2); ctx.rotate(el.rot || 0); ctx.translate(-el.w/2, -hh/2);
+  ctx.drawImage(im, 0, 0, el.w, hh);
+  ctx.restore();
+}
+function stickerAspect(el){ const im = IMG.stickers[el.name]; return im ? im.naturalHeight/im.naturalWidth : 1; }
+
+
+// ---------- notes, tape, framed photos ----------
+function drawTape(ctx, cx, cy, len, rot, fill){
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot||0);
+  ctx.fillStyle = fill || TAPE_FILLS[0];
+  ctx.globalAlpha = 0.92; ctx.fillRect(-len/2, -len*0.155, len, len*0.31);
+  ctx.restore();
+}
+// A plain card with a soft shadow, and nothing taped to it.
+function cardFor(el){
+  const meta = NOTE_CARDS.find(c => c.fill === (el.fill || '').toLowerCase());
+  if (!meta || el.tape === false || el.lines) return null;
+  const rec = IMG.notes[meta.name];
+  return { meta, tape: rec && rec.tapeImg };
+}
+function tapeDepth(fill, cardW){
+  const meta = NOTE_CARDS.find(c => c.fill === (fill || '').toLowerCase());
+  if (!meta || !meta.tape) return 0;
+  const tw = meta.tape.wf*cardW;
+  return Math.max(0, meta.tape.top*cardW + tw*(meta.tape.h/meta.tape.w));
+}
+function drawNote(ctx, el){
+  ctx.save();
+  ctx.translate(el.x + el.w/2, el.y + el.h/2); ctx.rotate(el.rot || 0); ctx.translate(-el.w/2, -el.h/2);
+  const card = cardFor(el);
+  ctx.shadowColor = 'rgba(40,40,40,0.26)'; ctx.shadowBlur = el.w*0.055; ctx.shadowOffsetY = el.w*0.014;
+  ctx.fillStyle = (card ? card.meta.fill : el.fill) || '#e5f4ee';
+  ctx.beginPath(); ctx.roundRect(0, 0, el.w, el.h, el.w*0.012); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  if (el.lines) {
+    ctx.strokeStyle = 'rgba(110,145,168,0.32)'; ctx.lineWidth = Math.max(1, el.w*0.004);
+    for (let y = el.h*0.20; y < el.h*0.93; y += el.h*0.098) { ctx.beginPath(); ctx.moveTo(el.w*0.07, y); ctx.lineTo(el.w*0.93, y); ctx.stroke(); }
+  }
+  if (card && card.tape) {
+    const t = card.meta.tape, tw = t.wf*el.w, th = tw * (t.h/t.w);
+    ctx.drawImage(card.tape, t.cx*el.w - tw/2, t.top*el.w, tw, th);
+  } else if (el.tape !== false) {
+    drawTape(ctx, el.w/2, 0, el.w*0.30, -(el.rot||0)*0.7, el.tapeFill);
+  }
+  if (el.pin) {
+    const px = el.w/2, py = el.h*0.045, pr = el.w*0.032;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(px+pr*0.35, py+pr*0.5, pr*0.95, pr*0.5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = el.pin; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(px-pr*0.3, py-pr*0.3, pr*0.33, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+// crop: { zoom, px, py } — how far the photo is zoomed inside its frame and nudged off centre
+function coverFit(img, cw, ch, zoom){
+  const iw = img.naturalWidth, ih = img.naturalHeight, s = Math.max(cw/iw, ch/ih) * Math.max(1, zoom || 1);
+  const dw = iw*s, dh = ih*s;
+  return { dw, dh, mx:(dw-cw)/2, my:(dh-ch)/2 };
+}
+function drawCover(ctx, img, x, y, cw, ch, crop){
+  const f = coverFit(img, cw, ch, crop && crop.zoom);
+  const ox = Math.max(-f.mx, Math.min(f.mx, (crop && crop.px) || 0));
+  const oy = Math.max(-f.my, Math.min(f.my, (crop && crop.py) || 0));
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, cw, ch); ctx.clip(); ctx.drawImage(img, x + (cw-f.dw)/2 + ox, y + (ch-f.dh)/2 + oy, f.dw, f.dh); ctx.restore();
+}
+function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){
+  if (style === 'bare') { ctx.save(); ctx.translate(x + cw/2, y + ch/2); ctx.rotate(rot || 0); ctx.translate(-cw/2, -ch/2); drawCover(ctx, img, 0, 0, cw, ch, crop); ctx.restore(); return; }
+  let s = (Math.abs(seed||3)*9301+49297) % 233280 || 5; const rnd = () => (s = (s*9301+49297) % 233280) / 233280;
+  ctx.save();
+  ctx.translate(x + cw/2, y + ch/2); ctx.rotate(rot || 0); ctx.translate(-cw/2, -ch/2);
+  const pad = style === 'polaroid' ? cw*0.05 : cw*0.026;
+  const bottom = style === 'polaroid' ? cw*0.16 : pad;
+  ctx.shadowColor = 'rgba(40,40,40,0.30)'; ctx.shadowBlur = cw*0.045; ctx.shadowOffsetY = cw*0.011;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(-pad, -pad, cw + pad*2, ch + pad + bottom);
+  ctx.shadowColor = 'transparent';
+  drawCover(ctx, img, 0, 0, cw, ch, crop);
+  if (style === 'tape') {
+    drawTape(ctx, 0, 0, cw*0.28, -0.62 + rnd()*0.16, TAPE_FILLS[3]);
+    drawTape(ctx, cw, ch, cw*0.28, -0.62 + rnd()*0.16, TAPE_FILLS[3]);
+  }
+  ctx.restore();
+}
+// A framed photo is its own shape (el.h) when it came from a collage cell, otherwise the
+// photo's own proportions. Either way it can be zoomed and moved inside the frame.
+function imageH(el){ return el.h || el.w * imageAspect(el); }
+function drawImageEl(ctx, el){
+  const im = IMG.lib[el.src]; if (!im) return;
+  drawFramedPhoto(ctx, im, el.x, el.y, el.w, imageH(el), el.style || 'tape', el.rot || 0, el.seed,
+    { zoom:el.zoom || 1, px:el.px || 0, py:el.py || 0 });
+}
+function imageAspect(el){ const im = IMG.lib[el.src]; return im ? im.naturalHeight/im.naturalWidth : 0.75; }
+function cropRoom(el){ const im = IMG.lib[el.src]; return im ? coverFit(im, el.w, imageH(el), el.zoom) : { mx:0, my:0 }; }
+
+// ---------- collage + background compositing ----------
+function collageCells(grid, w, h){
+  if (S.style === 'gallery') { const p = w*0.059, g = w*0.015, cw = (w - p*2 - g)/2, ch = (h*0.72 - p - g)/2;
+    return grid === '2x2' ? [[p,p,cw,ch],[p+cw+g,p,cw,ch],[p,p+ch+g,cw,ch],[p+cw+g,p+ch+g,cw,ch]] : [[p,p,cw,ch],[p+cw+g,p,cw,ch],[p,p+ch+g,w-p*2,ch]]; }
+  const g = w*0.03, cw = (w - g)/2, ch = (h - g)/2;
+  if (grid === '2x2') return [[0,0,cw,ch],[cw+g,0,cw,ch],[0,ch+g,cw,ch],[cw+g,ch+g,cw,ch]];
+  return [[0,0,cw,ch],[cw+g,0,cw,ch],[0,ch+g,w,ch]];
+}
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+function drawPhoto(ctx, w, h, bg){
+  const gallery = S.style === 'gallery';
+  if (bg.kind === 'photo' && IMG.bg && !gallery) {
+    const img = IMG.bg, iw = img.naturalWidth, ih = img.naturalHeight;
+    const s = Math.max(w/iw, h/ih) * bg.zoom, dw = iw*s, dh = ih*s;
+    ctx.drawImage(img, (w-dw)/2 + bg.ox, (h-dh)/2 + bg.oy, dw, dh);
+    return;
+  }
+  drawGround(ctx, w, h, gallery ? 'gallery' : bg.ground || 'paper');
+  if (bg.kind === 'collage' && bg.cells && bg.cells.length) {
+    const cells = collageCells(bg.grid || '2x2', w, h);
+    bg.cells.forEach((c, i) => {
+      // collage photos are page elements now (movable, zoomable); this only covers a state
+      // that hasn't been laid out yet
+      if (c.off || (S.els || []).some(e => e.cell === i)) return;
+      const im = IMG.lib[c.url], r = cells[i]; if (!r) return;
+      if (im) drawFramedPhoto(ctx, im, r[0], r[1], r[2], r[3], c.style || 'tape', c.rot || 0, c.seed);
+    });
+  }
+}
+function drawBackground(ctx, w, h){
+  if (IMG.bg && IMG.src && (IMG.src.url || IMG.src.data)) IMG.lib[IMG.src.url || IMG.src.data] = IMG.bg;   // Gallery's photo piece reads it from here
+  drawPhoto(ctx, w, h, S.bg);
+  if (S.style !== 'gallery' && (S.bg.kind === 'photo' || S.style === 'reveal') && S.bg.dim > 0) { ctx.fillStyle = `rgba(0,0,0,${S.bg.dim})`; ctx.fillRect(0,0,w,h); }
+}
+// Soft feathered rectangle: solid in the middle, fading out at all four edges.
+function softRect(ctx, x, y, w, h, color, alpha){
+  if (w < 2 || h < 2) return;
+  const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h);
+  const g = c.getContext('2d');
+  const fy = Math.min(0.5, 0.45), fx = Math.min(0.5, (h*0.45)/w);
+  const v = g.createLinearGradient(0,0,0,h);
+  v.addColorStop(0, hexA(color,0)); v.addColorStop(fy, hexA(color,alpha)); v.addColorStop(1-fy, hexA(color,alpha)); v.addColorStop(1, hexA(color,0));
+  g.fillStyle = v; g.fillRect(0,0,w,h);
+  g.globalCompositeOperation = 'destination-in';
+  const hz = g.createLinearGradient(0,0,w,0);
+  hz.addColorStop(0,'rgba(0,0,0,0)'); hz.addColorStop(fx,'rgba(0,0,0,1)'); hz.addColorStop(1-fx,'rgba(0,0,0,1)'); hz.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = hz; g.fillRect(0,0,w,h);
+  ctx.drawImage(c, x, y);
+}
+function drawShade(ctx, sh, b){
+  if (!sh || sh.style === 'none' || sh.alpha <= 0) return;
+  const px = b.w*0.06 + b.h*sh.size, py = b.h*0.2 + b.h*sh.size;
+  const x = b.x - px, y = b.y - py, w = b.w + px*2, h = b.h + py*2;
+  ctx.save();
+  if (sh.style === 'box') {
+    ctx.fillStyle = hexA(sh.color, sh.alpha);
+    const r = Math.min(h*0.18, 40);
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+  } else {
+    softRect(ctx, x, y, w, h, sh.color, sh.alpha);
+  }
+  ctx.restore();
+}
+function drawLogo(ctx, el){
+  const h = el.w * logoAspect(el);
+  drawShade(ctx, el.shade, { x:el.x, y:el.y, w:el.w, h });
+  ctx.save();
+  if (el.shadow !== false) { ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = el.w*0.035; ctx.shadowOffsetY = el.w*0.006; }
+  const im = logoImg(el);
+  if (im) ctx.drawImage(im, el.x, el.y, el.w, h);
+  ctx.restore();
+}
+function drawText(ctx, el){
+  const lines = wrapLines(ctx, el);
+  if (el.shade && el.shade.style !== 'none') drawShade(ctx, el.shade, textExtent(ctx, el));
+  ctx.save();
+  ctx.font = fontStr(el);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = ((el.ls||0)*el.size)+'px';
+  ctx.fillStyle = el.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = el.align;
+  if (el.shadow) { ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = el.size*0.16; ctx.shadowOffsetY = el.size*0.03; }
+  const ax = el.align === 'left' ? el.x : el.align === 'right' ? el.x+el.w : el.x+el.w/2;
+  lines.forEach((ln,i) => { if (el.color2 && i) ctx.fillStyle = el.color2;
+    ctx.fillText(ln, ax, el.y + el.size*0.78 + i*el.size*el.lh); });
+  if (el.rules && el.align === 'center' && lines[0]) {
+    const tw = ctx.measureText(lines[0]).width, gap = el.size*0.45, ly = el.y + el.size*0.5;
+    ctx.shadowColor = 'transparent'; ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(1.5, el.size*0.03); ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(el.x, ly); ctx.lineTo(ax - tw/2 - gap, ly); ctx.moveTo(ax + tw/2 + gap, ly); ctx.lineTo(el.x + el.w, ly); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBox(ctx, el){
+  ctx.save();
+  ctx.globalAlpha = el.alpha; ctx.fillStyle = el.fill;
+  ctx.fillRect(el.x, el.y, el.w, el.h);
+  ctx.globalAlpha = 1;
+  if (el.label) {
+    const lw = Math.min(el.w*0.6, Math.max(el.w*0.45, 300)), lh = el.h*0.085;
+    const lx = el.x + (el.w-lw)/2, ly = el.y - lh*0.45;
+    ctx.globalAlpha = 0.92; ctx.fillStyle = el.labelFill; ctx.fillRect(lx, ly, lw, lh); ctx.globalAlpha = 1;
+    ctx.fillStyle = el.labelColor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const fs = lh*0.5;
+    ctx.font = `700 ${fs}px ${SERIF}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = (fs*0.1)+'px';
+    ctx.fillText(el.label.toUpperCase(), lx+lw/2, ly+lh/2 + fs*0.06);
+  }
+  ctx.restore();
+}
+function drawScene(ctx, w, h, forExport){
+  ctx.clearRect(0,0,w,h);
+  drawBackground(ctx, w, h);
+  for (const el of S.els) {
+    if (el.type === 'box') drawBox(ctx, el);
+    else if (el.type === 'text') drawText(ctx, el);
+    else if (el.type === 'logo') drawLogo(ctx, el);
+    else if (el.type === 'image') drawImageEl(ctx, el);
+    else if (el.type === 'note') drawNote(ctx, el);
+    else if (el.type === 'sticker') drawSticker(ctx, el);
+    else if (el.type === 'wave') drawWave(ctx, el);
+  }
+  if (!forExport && S.sel) {
+    const el = byId(S.sel); if (!el) return;
+    const b = bbox(ctx, el), k = w/cv.getBoundingClientRect().width;
+    ctx.save();
+    ctx.strokeStyle = '#4fd1a0'; ctx.lineWidth = 1.5*k; ctx.setLineDash([6*k,4*k]);
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#8f0000'; ctx.lineWidth = 1.5*k;
+    for (const [hx,hy] of corners(b)) { ctx.beginPath(); ctx.arc(hx,hy,6*k,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+function corners(b){ return [[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]]; }
+
+const cv = $('#c'), ctx = cv.getContext('2d');
+let raf = 0;
+function render(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; drawScene(ctx, W(), H(), false); }); }
+
+function fitCanvas(){
+  const w = W(), h = H();
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const wrap = $('#wrap');
+  const maxW = wrap.clientWidth - 32, maxH = Math.max(300, Math.min(window.innerHeight*0.72, 820));
+  const s = Math.min(maxW/w, maxH/h, 1);
+  const cw = Math.round(w*s)+'px', ch = Math.round(h*s)+'px';
+  if (cv.style.width !== cw) cv.style.width = cw;
+  if (cv.style.height !== ch) cv.style.height = ch;
+  $('#dims').textContent = `${w} × ${h} px` + (S.bg.kind === 'collage' ? ' · Collage' : S.bg.kind === 'photo' && IMG.src?.kind === 'lib' ? ` · ${IMG.src.file}` : ` · ${GROUNDS[S.bg.ground] || 'Paper'}`);
+  render();
+}
+let fitRaf = 0;
+new ResizeObserver(() => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitCanvas(); }); }).observe($('#wrap'));
+
+// ---------- smart contrast ----------
+// Samples the photo's brightness under the logo and text, then sets Darken/Fade so they stay readable.
+function measureLum(){
+  if (!IMG.bg) return 0.5;
+  const w = W(), h = H(), sw = 120, sh = Math.round(120*h/w);
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  const g = c.getContext('2d'); g.scale(sw/w, sh/h); drawPhoto(g, w, h, S.bg);
+  let data; try { data = g.getImageData(0,0,sw,sh).data; } catch { return 0.5; }
+  const lumAt = (b) => {
+    let sum = 0, n = 0;
+    const x0 = Math.max(0, Math.floor(b.x*sw/w)), x1 = Math.min(sw-1, Math.ceil((b.x+b.w)*sw/w));
+    const y0 = Math.max(0, Math.floor(b.y*sh/h)), y1 = Math.min(sh-1, Math.ceil((b.y+b.h)*sh/h));
+    for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) { const i=(y*sw+x)*4; sum += (0.2126*data[i]+0.7152*data[i+1]+0.0722*data[i+2])/255; n++; }
+    return n ? sum/n : 0.5;
+  };
+  let tot = 0, cnt = 0;
+  for (const el of S.els) { if (el.type === 'box') continue; const b = bbox(ctx, el); const l = lumAt(b); tot += l * (el.type === 'logo' ? 2 : 1); cnt += el.type === 'logo' ? 2 : 1; }
+  return cnt ? tot/cnt : 0.5;
+}
+function autoContrast(announce){
+  if (announce === false) return;
+  if (S.bg.kind !== 'photo' || !IMG.bg) { S.bg.dim = 0; syncControls(); render(); return; }
+  const L = LOOKS[S.look];
+  const lum = measureLum();
+  if (L.dark) {
+    S.bg.dim = 0; if (lum < 0.4 && announce) toast('This photo is fairly dark, so green text may be hard to read. Try “White on photo”.');
+  } else {
+    // bright photo → more darkening & fade; dark photo → almost none
+    // house style: a uniform tint of roughly 25-50% depending on how bright the photo is
+    S.bg.dim = Math.round(Math.min(0.45, Math.max(0.08, 0.02 + lum * 0.5)) * 100) / 100;
+    S.bg.fade = Math.round(Math.min(0.7, Math.max(0.3, 0.25 + lum * 0.5)) * 100) / 100;
+  }
+  syncControls(); render();
+  if (announce) toast(`Adjusted for a ${lum > 0.6 ? 'bright' : lum < 0.35 ? 'dark' : 'medium'} photo`);
+}
+$('#autoBtn').addEventListener('click', () => { pushUndo(); autoContrast(true); });
+
+// ---------- pointer interaction ----------
+let drag = null;
+function toDesign(e){ const r = cv.getBoundingClientRect(); return [ (e.clientX-r.left)*W()/r.width, (e.clientY-r.top)*H()/r.height ]; }
+function hitHandle(x,y){
+  if (!S.sel) return -1;
+  const el = byId(S.sel); if (!el) return -1;
+  const b = bbox(ctx, el), k = W()/cv.getBoundingClientRect().width, r = 12*k;
+  return corners(b).findIndex(([hx,hy]) => Math.hypot(x-hx,y-hy) <= r);
+}
+function hitEl(x,y){
+  for (let i=S.els.length-1;i>=0;i--) { const b = bbox(ctx, S.els[i]); if (x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) return S.els[i]; }
+  return null;
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  cv.setPointerCapture(e.pointerId);
+  const [x,y] = toDesign(e);
+  const hi = hitHandle(x,y);
+  pushUndo();
+  if (hi >= 0) {
+    const el = byId(S.sel), b = bbox(ctx, el);
+    const anchor = corners(b)[3-hi];
+    drag = { kind:'scale', el, anchor, b0:{...b}, d0:Math.hypot(x-anchor[0], y-anchor[1]), size0:el.size, w0:el.w, h0:el.h };
+  } else {
+    const el = hitEl(x,y);
+    if (el) {
+      S.sel = el.id;
+      const kids = (el.kids||[]).map(byId).filter(Boolean);
+      // a framed photo in "move photo in frame" mode (or Alt/Option-drag) pans inside its frame
+      if (el.type === 'image' && (e.altKey || cropMode === el.id)) drag = { kind:'crop', el, sx:x, sy:y, px:el.px || 0, py:el.py || 0 };
+      else { if (cropMode && cropMode !== el.id) cropMode = null;
+        drag = { kind:'move', el, sx:x, sy:y, ox:el.x, oy:el.y, kids:kids.map(k => ({k, x:k.x, y:k.y})) }; }
+    } else {
+      S.sel = null;
+      drag = { kind:'pan', sx:x, sy:y, ox:S.bg.ox, oy:S.bg.oy };
+    }
+    renderInspector();
+  }
+  cv.classList.add('dragging');
+  render();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const [x,y] = toDesign(e);
+  if (drag.kind === 'move') {
+    const dx = x-drag.sx, dy = y-drag.sy;
+    drag.el.x = drag.ox+dx; drag.el.y = drag.oy+dy;
+    for (const c of drag.kids) { c.k.x = c.x+dx; c.k.y = c.y+dy; }
+  } else if (drag.kind === 'crop') {
+    const r = cropRoom(drag.el);
+    drag.el.px = Math.max(-r.mx, Math.min(r.mx, drag.px + (x-drag.sx)));
+    drag.el.py = Math.max(-r.my, Math.min(r.my, drag.py + (y-drag.sy)));
+  } else if (drag.kind === 'pan') {
+    S.bg.ox = drag.ox + (x-drag.sx); S.bg.oy = drag.oy + (y-drag.sy);
+  } else if (drag.kind === 'scale') {
+    const d = Math.hypot(x-drag.anchor[0], y-drag.anchor[1]);
+    const f = Math.max(0.15, d / drag.d0);
+    const el = drag.el, b0 = drag.b0, [ax,ay] = drag.anchor;
+    const nw = b0.w*f, nh = b0.h*f;
+    el.x = ax <= b0.x+1 ? ax : ax-nw;
+    el.y = ay <= b0.y+1 ? ay : ay-nh;
+    if (el.type === 'text') { el.w = drag.w0*f; el.size = Math.max(8, drag.size0*f); }
+    else if (el.type === 'image') { el.w = drag.w0*f; if (el.h) el.h = drag.h0*f; }
+    else if (el.type === 'logo' || el.type === 'sticker' || el.type === 'wave') el.w = drag.w0*f;
+    else { el.w = drag.w0*f; el.h = drag.h0*f; }
+  }
+  render();
+  if (drag.kind !== 'pan') syncInspectorValues();
+});
+const endDrag = () => { if (drag) { drag = null; cv.classList.remove('dragging'); render(); } };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement?.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); doUndo(); return; }
+  if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDraft(); return; }
+  if (typing || !S.sel) return;
+  const el = byId(S.sel); if (!el) return;
+  const step = e.shiftKey ? 10 : 1;
+  const mv = (dx,dy) => { pushUndo(); el.x += dx; el.y += dy; (el.kids||[]).map(byId).forEach(k => { if (k) { k.x+=dx; k.y+=dy; } }); render(); };
+  if (e.key === 'ArrowLeft') { e.preventDefault(); mv(-step,0); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); mv(step,0); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); mv(0,-step); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); mv(0,step); }
+  else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); removeSel(); }
+  else if (e.key === 'Escape') { S.sel = null; renderInspector(); render(); }
+});
+
+// ---------- undo ----------
+function snapshot(){ return JSON.stringify({ template:S.template, size:S.size, textPos:S.textPos, look:S.look, wave:S.wave, waveStyle:S.waveStyle, waveWas:S.waveWas, frameFor:S.frameFor, logoOff:S.logoOff, brand:S.brand, style:S.style || 'classic', noteFill:S.noteFill, noteRot:S.noteRot, bg:S.bg, els:S.els }); }
+function pushUndo(){ undo.push(snapshot()); if (undo.length > 60) undo.shift(); $('#undoBtn').disabled = false; }
+function doUndo(){
+  const snap = undo.pop(); if (!snap) return;
+  Object.assign(S, JSON.parse(snap)); S.sel = null;
+  if (undo.length === 0) $('#undoBtn').disabled = true;
+  syncControls(); renderInspector(); fitCanvas();
+}
+$('#undoBtn').addEventListener('click', doUndo);
+$('#undoBtn').disabled = true;
+
+// ---------- controls ----------
+async function setTemplate(t){
+  pushUndo(); S.template = t;
+  // everything here is photo first; only a card can go without one
+  if (t === 'collage') { if (S.bg.kind !== 'collage' && await randomBackground('collage') === 'none') toast('A grid needs at least 3 library photos'); }
+  else if (t === 'note') { if (S.bg.kind === 'collage') await randomBackground('note'); }
+  else if (S.bg.kind !== 'photo') { if (await randomBackground(t) === 'none') toast('Add Integrity photos to the library, or upload one below'); }
+  if (t === 'beforeafter' && !byId('photo')) { const pair = pickPair(); if (pair) { await setBackgroundPhoto(pair.after); addPhoto(pair.before, await libImage(pair.before.url)); } }
+  // these two carry a one word label, not a headline, so a long line doesn't follow them in
+  const hl = byId('headline');
+  if ((t === 'stage' || t === 'beforeafter') && hl && hl.text.length > 12) hl.text = t === 'stage' && IMG.src && IMG.src.stage ? IMG.src.stage[0].toUpperCase() + IMG.src.stage.slice(1) : 'After';
+  templateDefaults(); layout();
+  syncControls(); renderInspector(); renderResults(); render();
+}
+$('#tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) { setTemplate(b.dataset.t); persist(); } });
+$('#size').addEventListener('change', e => { pushUndo(); S.size = e.target.value; S.bg.ox = S.bg.oy = 0; layout(); renderInspector(); fitCanvas(); persist(); });
+$('#textPos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pushUndo(); S.textPos = b.dataset.v; templateDefaults(); layout(); syncControls(); renderInspector(); render(); persist(); });
+$('#styleSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === (S.style || 'classic')) return; pushUndo(); S.style = b.dataset.v; templateDefaults(); layout(); syncControls(); renderInspector(); render(); persist(); });
+$('#brandSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pushUndo(); S.brand = b.dataset.v; S.logoOff = null; layout(); syncControls(); renderInspector(); render(); persist(); });
+$('#waveSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pushUndo(); S.wave = b.dataset.v; templateDefaults(); layout(); syncControls(); renderInspector(); render(); persist(); });
+// Frame style: the blue wave with the lockup, the plain wave, or the white footer from their
+// October posts. The white footer is a bottom piece only, so it brings the wave to Bottom.
+function setFrame(st){
+  S.waveStyle = st;
+  S.els = S.els.filter(e => e.type !== 'wave');
+  templateDefaults(); layout();
+}
+$('#frameSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pushUndo(); setFrame(b.dataset.v); syncControls(); renderInspector(); render(); persist(); });
+function renderNoteFills(){
+  const box = $('#noteFills'); box.innerHTML = '';
+  for (const [hex,name] of NOTE_FILLS) box.append(h('button',{class:'sw',title:name,style:`background:${hex}`,'aria-pressed':String((S.noteFill||'').toLowerCase()===hex),onclick:()=>{ pushUndo(); S.noteFill = hex; layout(); syncControls(); render(); persist(); }}));
+}
+$('#fadePos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.bg.fadePos = b.dataset.v; syncControls(); render(); });
+$('#resetBtn').addEventListener('click', () => { pushUndo(); S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; templateDefaults(); layout(); syncControls(); renderInspector(); render(); toast('Layout reset'); });
+$('#dim').addEventListener('input', e => { S.bg.dim = e.target.value/100; render(); });
+$('#fade').addEventListener('input', e => { S.bg.fade = e.target.value/100; render(); });
+$('#fadeSize').addEventListener('input', e => { S.bg.fadeSize = e.target.value/100; render(); });
+$('#zoom').addEventListener('input', e => { S.bg.zoom = e.target.value/100; render(); });
+$('#bgReset').addEventListener('click', () => { S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100; render(); });
+
+function renderFadeColor(){
+  const box = $('#fadeColor'); box.innerHTML = '';
+  for (const [hex,name] of SHADE_COLORS) box.append(h('button',{class:'sw',title:name,style:`background:${hex}`,'aria-pressed':String((S.bg.fadeColor||'#000000').toLowerCase()===hex),onclick:()=>{ S.bg.fadeColor = hex; renderFadeColor(); render(); }}));
+  box.append(h('input',{type:'color',value:S.bg.fadeColor||'#000000',title:'Custom color',oninput:e=>{ S.bg.fadeColor = e.target.value; render(); }}));
+}
+function renderLooks(){
+  const box = $('#looks'); box.innerHTML = '';
+  for (const [k,L] of Object.entries(LOOKS)) {
+    const b = h('button',{class:'look','aria-pressed':String(k===S.look),onclick:()=>{ pushUndo(); S.look = k; applyLook(true); syncControls(); renderInspector(); render(); persist(); }},
+      h('i',{style:`background:${L.swatch[0]};color:${L.swatch[1]}`},'Aa'), L.label);
+    box.append(b);
+  }
+}
+function syncControls(){
+  document.querySelectorAll('#tiles .tile').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === S.template)));
+  document.querySelectorAll('#textPos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.textPos)));
+  document.querySelectorAll('#fadePos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.bg.fadePos)));
+  document.querySelectorAll('#looks .look').forEach((b,i) => b.setAttribute('aria-pressed', String(Object.keys(LOOKS)[i] === S.look)));
+  $('#textPosRow').style.display = 'none';
+  document.querySelectorAll('#brandSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.brand || 'integrity'))));
+  $('#noteFillRow').style.display = S.template === 'note' ? '' : 'none';
+  document.querySelectorAll('#waveSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.wave||'bottom'))));
+  document.querySelectorAll('#styleSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.style || 'classic'))));
+  document.querySelectorAll('#frameSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.waveStyle||'a'))));
+  renderNoteFills(); renderGroundChips(); renderStickerRow();
+  const isPhoto = S.bg.kind === 'photo';
+  ['dim','zoom','fade','fadeSize'].forEach(id => { const n = document.getElementById(id); if (n) n.closest('.row').style.opacity = isPhoto ? '' : '.4'; });
+  $('#adjHint').hidden = isPhoto;
+  $('#size').value = S.size;
+  $('#dim').value = Math.round(S.bg.dim*100);
+  $('#fade').value = Math.round(S.bg.fade*100);
+  $('#fadeSize').value = Math.round((S.bg.fadeSize ?? 0.55)*100);
+  $('#zoom').value = Math.round(S.bg.zoom*100);
+  renderFadeColor();
+  renderQuickFields();
+}
+
+function renderQuickFields(){
+  const box = $('#quickFields');
+  const defs = ['band','headline'].includes(S.template) ? [['headline','Headline','textarea'],['sub','Second line','input']]
+             : S.template === 'photo' ? [['headline','Big word','input'],['sub','Second line','input']]
+             : S.template === 'note' ? [['headline','On the card','textarea'],['sub','Second line','textarea']]
+             : S.template === 'quote' ? [['quote','Review','textarea'],['attr','Name','input']]
+             : S.template === 'list' ? [['headline','Headline','textarea'],['item-1','First line','textarea'],['item-2','Second line','textarea'],['item-3','Third line','textarea']]
+             : S.template === 'beforeafter' ? [['headline','Main label','input'],['sub','Small photo label','input']]
+             : S.template === 'stage' || S.template === 'collage' ? [['headline','Label','input']]
+             : [];
+  $('#textSec').style.display = defs.length ? '' : 'none';
+  box.innerHTML = '';
+  for (const [id,label,kind] of defs) {
+    const el = byId(id);
+    const f = document.createElement('div'); f.className = 'field';
+    const l = document.createElement('label'); l.textContent = label; l.htmlFor = 'qf-'+id; f.appendChild(l);
+    if (!el) {
+      const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Add back'; b.id = 'qf-'+id;
+      b.addEventListener('click', () => { pushUndo(); const keep = S.els; layout(); const fresh = byId(id); S.els = keep; if (fresh) { S.els.push(fresh); S.sel = fresh.id; } renderQuickFields(); renderInspector(); render(); });
+      f.appendChild(b);
+    } else {
+      const inp = document.createElement(kind === 'textarea' ? 'textarea' : 'input'); if (kind !== 'textarea') inp.type = 'text';
+      inp.id = 'qf-'+id; inp.value = el.text;
+      inp.addEventListener('focus', () => { pushUndo(); });
+      inp.addEventListener('input', () => { el.text = inp.value; render(); if (S.sel === id) syncInspectorValues(); });
+      f.appendChild(inp);
+    }
+    box.appendChild(f);
+  }
+}
+
+// ---------- inspector ----------
+function h(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n && k !== 'style') n[k] = v; else n.setAttribute(k, v); }
+  for (const c of kids) if (c != null && c !== false) n.append(c);
+  return n;
+}
+function removeSel(){
+  if (!S.sel) return; pushUndo();
+  const el = byId(S.sel);
+  // a deleted frame logo stays deleted, rather than being rebuilt by the next layout
+  if (el && el.auto) (S.logoOff = S.logoOff || {})[el.id] = 1;
+  // a deleted collage photo stays deleted, rather than being rebuilt by the next layout
+  if (el && el.cell != null && S.bg.cells && S.bg.cells[el.cell]) S.bg.cells[el.cell].off = true;
+  // a deleted frame piece has to come out of S.wave too, or the next layout rebuilds it
+  if (el && el.type === 'wave') {
+    const w = S.wave || 'bottom';
+    S.wave = w === 'both' ? (el.part === 'top' ? 'bottom' : 'top') : 'none';
+    syncControls();
+  }
+  const ids = new Set([S.sel, ...(el?.kids||[])]);
+  S.els = S.els.filter(e => !ids.has(e.id));
+  S.sel = null; renderQuickFields(); renderInspector(); render();
+}
+function renderInspector(){
+  const box = $('#inspector'); box.innerHTML = '';
+  const el = S.sel && byId(S.sel);
+  if (!el) { box.append(h('p',{class:'hint'},'Nothing selected. Click a piece of the graphic to adjust it.'));
+    if (S.bg.kind === 'photo') box.append(h('p',{class:'hint'},'Background photo: drag it to move it, and scroll (or pinch) over it to zoom.'));
+    return; }
+  const row = (label, ...c) => h('div',{class:'row'}, h('label',{}, label), ...c);
+  const change = fn => e => { fn(e); render(); };
+  const commitOnce = { done:false };
+  const guard = () => { if (!commitOnce.done) { pushUndo(); commitOnce.done = true; setTimeout(() => commitOnce.done = false, 800); } };
+  const swatches = (list, get, set) => {
+    const wrap = h('div',{class:'swatches'});
+    for (const [hex,name] of list) wrap.append(h('button',{class:'sw',title:name,style:`background:${hex}`,'aria-pressed':String(get().toLowerCase()===hex),onclick:()=>{guard();set(hex);render();renderInspector();}}));
+    wrap.append(h('input',{type:'color',value:get(),title:'Custom color',oninput:change(e=>{guard();set(e.target.value);})}));
+    return wrap;
+  };
+  const seg = (opts, get, set) => { const s = h('div',{class:'seg'}); for (const [v,l] of opts) s.append(h('button',{'aria-pressed':String(get()===v),onclick:()=>{guard();set(v);render();renderInspector();}}, l)); return s; };
+  const chk = (label, get, set) => h('label',{class:'row',style:'cursor:pointer'}, h('input',{type:'checkbox',checked:get(),style:'flex:0 0 auto;accent-color:var(--accent)',onchange:change(e=>{guard();set(e.target.checked);})}), h('span',{}, label));
+  // Shading behind an element: its own style/color/opacity/spread, independent of the photo's edge fade.
+  const shadeControls = (what) => {
+    if (!el.shade) el.shade = NO_SHADE();
+    box.append(h('div',{class:'subh'}, 'Shading behind ' + what));
+    box.append(row('Style', seg([['none','None'],['glow','Soft fade'],['box','Box']], ()=>el.shade.style, v=>el.shade.style=v)));
+    if (el.shade.style !== 'none') {
+      box.append(row('Color', swatches(SHADE_COLORS, ()=>el.shade.color, v=>el.shade.color=v)));
+      box.append(row('Opacity', h('input',{type:'range',min:5,max:100,value:Math.round(el.shade.alpha*100),oninput:change(e=>{guard();el.shade.alpha=e.target.value/100;})})));
+      box.append(row('Spread', h('input',{type:'range',min:0,max:250,value:Math.round(el.shade.size*100),oninput:change(e=>{guard();el.shade.size=e.target.value/100;})})));
+    }
+  };
+
+  if (el.type === 'text') {
+    box.append(h('div',{class:'field'}, h('label',{},'Text'), h('textarea',{id:'insp-text',value:el.text,oninput:change(e=>{guard();el.text=e.target.value;const q=$('#qf-'+el.id);if(q)q.value=el.text;})})));
+    box.append(row('Size', h('input',{type:'range',id:'insp-size',min:12,max:Math.round(W()*0.25),value:Math.round(el.size),oninput:change(e=>{guard();el.size=+e.target.value;})})));
+    box.append(row('Width', h('input',{type:'range',id:'insp-width',min:Math.round(W()*0.15),max:W(),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
+    box.append(row('Spacing', h('input',{type:'range',id:'insp-lh',min:90,max:180,value:Math.round(el.lh*100),oninput:change(e=>{guard();el.lh=e.target.value/100;})})));
+    box.append(row('Color', swatches(COLORS, ()=>el.color, v=>el.color=v)));
+    box.append(row('Align', seg([['left','Left'],['center','Center'],['right','Right']], ()=>el.align, v=>el.align=v)));
+    box.append(row('Style', seg([['n','Regular'],['i','Italic']], ()=>el.italic?'i':'n', v=>el.italic=v==='i')));
+    box.append(row('Weight', seg([[400,'Light'],[600,'Medium'],[700,'Bold']], ()=>el.weight, v=>el.weight=v)));
+    box.append(chk('Soft shadow (helps on busy photos)', ()=>el.shadow, v=>el.shadow=v));
+    box.append(chk('ALL CAPS', ()=>el.upper, v=>el.upper=v));
+    box.append(row('Font', seg([['sans','Clean'],['hand','Block'],['display','Big'],['inst','Modern'],['mono','Mono']], ()=>el.font||'sans', v=>el.font=v)));
+    if (el.align === 'center') box.append(chk('Divider lines beside first line', ()=>!!el.rules, v=>el.rules=v));
+    shadeControls('this text');
+  }
+  else if (el.type === 'logo') {
+    box.append(row('Logo', seg([['lockup','Integrity'],['wordmark','+ tagline'],['mark','Larry’s'],['footer','Division tag']], ()=>(el.variant||'lockup').replace('-white',''), v=>el.variant = v + (String(el.variant||'').includes('white') ? '-white' : ''))));
+    box.append(row('Colour', seg([['color','Red'],['white','White']], ()=>String(el.variant||'').includes('white') ? 'white' : 'color', v=>el.variant = (el.variant||'lockup').replace('-white','') + (v === 'white' ? '-white' : ''))));
+    box.append(row('Width', h('input',{type:'range',id:'insp-width',min:Math.round(W()*0.1),max:Math.round(W()*0.95),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
+    box.append(chk('Drop shadow', ()=>el.shadow!==false, v=>el.shadow=v));
+    shadeControls('logo');
+    box.append(h('p',{class:'hint',style:'margin-top:8px'},'Tip: “Auto-adjust” in Photo adjustments sets Darken/Fade for this photo.'));
+  }
+  else if (el.type === 'image') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'Drag to move, corners to resize. Scroll (or pinch) over the photo to zoom it inside its frame.'));
+    box.append(row('Zoom', h('input',{type:'range',id:'insp-zoom',min:100,max:400,value:Math.round((el.zoom||1)*100),oninput:change(e=>{guard();el.zoom=e.target.value/100;})})));
+    box.append(h('div',{class:'row'}, h('label',{},''),
+      h('button',{class:'btn sm','aria-pressed':String(cropMode === el.id),title:'While this is on, dragging moves the photo inside its frame (or double-click the photo)',
+        onclick:()=>{ cropMode = cropMode === el.id ? null : el.id; renderInspector(); render(); }}, cropMode === el.id ? '✓ Moving photo in frame' : '✥ Move photo in frame'),
+      h('button',{class:'btn sm',title:'Back to the whole photo, centred',onclick:()=>{ pushUndo(); el.zoom = 1; el.px = el.py = 0; renderInspector(); render(); }}, 'Fit')));
+    box.append(row('Width', h('input',{type:'range',id:'insp-width',min:Math.round(W()*0.15),max:W(),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
+    box.append(row('Border', seg([['bare','None'],['plain','White'],['polaroid','Polaroid']], ()=>el.style||'bare', v=>el.style=v)));
+    box.append(row('Tilt', h('input',{type:'range',min:-12,max:12,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;})})));
+  }
+  else if (el.type === 'wave') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A piece of the frame. Drag to move, corners to resize, Delete to take it off.'));
+    box.append(row('Style', seg([['a','Fade'],['b','Band'],['c','Red'],['d','Light']], ()=>el.style||'a', v=>{ el.style=v; })));
+    box.append(row('Edge', seg([['bottom','Bottom'],['top','Top']], ()=>el.part||'bottom', v=>{ el.part=v; el.id='wave-'+v; })));
+    box.append(chk('Flip over', ()=>!!el.flip, v=>el.flip=v));
+    box.append(row('Width', h('input',{type:'range',id:'insp-width',min:Math.round(W()*0.4),max:Math.round(W()*1.6),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
+    box.append(h('button',{class:'btn sm',style:'margin-top:6px',onclick:()=>{ pushUndo(); const m=(WAVE&&WAVE.styles[el.style||'a'].parts[el.part||'bottom'])||{y:0.8}; el.x=0; el.w=W(); el.y=m.y*H(); el.flip=false; render(); renderInspector(); persist(); }}, 'Put it back'));
+  }
+  else if (el.type === 'sticker') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A sticker. Drag to move, corners to resize.'));
+    box.append(row('Size', h('input',{type:'range',min:Math.round(W()*0.04),max:Math.round(W()*0.45),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
+    box.append(row('Tilt', h('input',{type:'range',min:-40,max:40,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;})})));
+  }
+  else if (el.type === 'note') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'The card behind the writing. Moving it moves the text with it.'));
+    box.append(row('Colour', swatches(NOTE_FILLS, ()=>el.fill, v=>{ el.fill = v; S.noteFill = v; })));
+    box.append(row('Tilt', h('input',{type:'range',min:-8,max:8,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;S.noteRot=el.rot;})})));
+    box.append(chk('Tape at the top', ()=>el.tape!==false, v=>el.tape=v));
+    box.append(chk('Notebook lines', ()=>!!el.lines, v=>el.lines=v));
+  }
+  else if (el.type === 'box') {
+    box.append(h('div',{class:'field'}, h('label',{},'Label'), h('input',{type:'text',value:el.label,oninput:change(e=>{guard();el.label=e.target.value;})})));
+    box.append(row('Box color', swatches(COLORS, ()=>el.fill, v=>el.fill=v)));
+    box.append(row('Opacity', h('input',{type:'range',min:20,max:100,value:Math.round(el.alpha*100),oninput:change(e=>{guard();el.alpha=e.target.value/100;})})));
+    box.append(row('Label color', swatches(COLORS, ()=>el.labelFill, v=>el.labelFill=v)));
+    box.append(h('p',{class:'hint'},'Moving the box moves the quote with it. Drag a corner to resize it.'));
+  }
+  box.append(h('div',{class:'row',style:'margin-top:12px'}, h('button',{class:'btn sm',onclick:()=>{ pushUndo(); const i=S.els.indexOf(el); if(i<S.els.length-1){S.els.splice(i,1);S.els.push(el);} render(); }},'Bring to front'), h('button',{class:'btn sm danger',onclick:removeSel},'Remove')));
+}
+function syncInspectorValues(){
+  const el = S.sel && byId(S.sel); if (!el) return;
+  const set = (id,v) => { const n = document.getElementById(id); if (n && document.activeElement !== n) n.value = v; };
+  set('insp-text', el.text); set('insp-size', Math.round(el.size||0)); set('insp-width', Math.round(el.w));
+}
+$('#addText').addEventListener('click', () => {
+  pushUndo();
+  const id = 'text-'+Date.now().toString(36);
+  const L = LOOKS[S.look];
+  S.els.push(text(id, 'New text', { x:W()*0.1, y:H()*0.45, w:W()*0.8, size:60*U(), weight:600, italic:false, color:L.text, shadow:L.shadow }));
+  S.sel = id; renderInspector(); render();
+  setTimeout(() => { const t = $('#insp-text'); if (t) { t.focus(); t.select(); } }, 0);
+});
+
+// ---------- Integrity image library (their own photos; no stock search) ----------
+// integrity-flooring/library/manifest.json: each photo's kind, tags, description, and for a job
+// its project and stage (before, during, after), so a before and an after can be paired.
+const KINDS = { all:'All', after:'Finished', before:'Before', during:'In progress', showroom:'Showroom', team:'Team', product:'Products' };
+let LIB = [];
+let libKind = 'all';
+IMG.lib = {};
+function loadPhotoMem(){ try { const o = JSON.parse(localStorage.getItem(LS.photos)||'null'); if (o && o.used) photoMem = o; } catch {} }
+function savePhotoMem(){ try { localStorage.setItem(LS.photos, JSON.stringify(photoMem)); } catch {} }
+async function loadLibrary(){
+  try {
+    const r = await fetch('library/manifest.json', { cache:'no-store' });
+    if (!r.ok) throw new Error('no manifest');
+    const j = await r.json();
+    LIB = (j.images || []).map(x => ({ id:x.file, file:x.file, kind:x.kind || 'other', tags:x.tags || [], group:x.group || x.file,
+      url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '', stage:x.stage || '', project:x.project || '' }));
+  } catch { LIB = []; }
+  renderResults();
+}
+function libImage(url){
+  return new Promise((res, rej) => {
+    if (IMG.lib[url]) return res(IMG.lib[url]);
+    const im = new Image(); im.onload = () => { IMG.lib[url] = im; res(im); }; im.onerror = rej; im.src = url;
+  });
+}
+function markUsed(){
+  learnFromCurrent();
+  const ids = new Set();
+  if (IMG.src && IMG.src.kind === 'lib') ids.add(IMG.src.id);
+  if (S.bg.kind === 'collage' && S.bg.cells) S.bg.cells.forEach(c => ids.add(c.id));
+  const ph = byId('photo'); if (ph && ph.libId) ids.add(ph.libId);
+  for (const id of ids) {
+    const src = LIB.find(p => p.id === id) || photoMem.used[id]; if (!src) continue;
+    const r = photoMem.used[id] || Object.assign({}, src, { count:0 });
+    r.count = (r.count||0) + 1; r.lastUsed = Date.now(); photoMem.used[id] = r;
+  }
+  const keep = Object.keys(photoMem.used).sort((a,b) => photoMem.used[b].lastUsed - photoMem.used[a].lastUsed);
+  keep.slice(90).forEach(id => delete photoMem.used[id]);
+  savePhotoMem();
+}
+function toggleFav(rec){
+  if (photoMem.favs[rec.id]) delete photoMem.favs[rec.id]; else photoMem.favs[rec.id] = Object.assign({}, rec, { addedAt:Date.now() });
+  savePhotoMem(); renderResults();
+}
+function usedLabel(id){ const r = photoMem.used[id]; return r ? 'Used ' + new Date(r.lastUsed).toLocaleDateString(undefined, { month:'short', year:'2-digit' }) : ''; }
+let tab = 'lib';
+function setTab(t){ tab = t; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t))); }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setTab(b.dataset.tab); renderResults(); });
+function renderKindChips(){
+  const box = $('#kindChips'); box.innerHTML = '';
+  const present = new Set(LIB.map(p => p.kind));
+  for (const [k,l] of Object.entries(KINDS)) { if (k !== 'all' && !present.has(k)) continue; box.append(h('button',{class:'chip','aria-pressed':String(k===libKind),onclick:()=>{ libKind = k; renderResults(); }}, l)); }
+}
+function renderResults(){
+  const box = $('#results'); box.innerHTML = '';
+  let list;
+  if (tab === 'favs') { list = Object.values(photoMem.favs).sort((a,b) => b.addedAt - a.addedAt); $('#rstatus').textContent = list.length ? `${list.length} favorite${list.length===1?'':'s'}` : 'No favorites yet. Hover an image and click ☆.'; }
+  else if (tab === 'recent') { list = Object.values(photoMem.used).sort((a,b) => b.lastUsed - a.lastUsed); $('#rstatus').textContent = list.length ? 'Images you’ve downloaded graphics with, newest first' : 'Nothing yet. Images show up here after you download a graphic using them.'; }
+  else {
+    renderKindChips();
+    list = LIB.filter(p => libKind === 'all' || p.kind === libKind);
+    $('#rstatus').textContent = LIB.length ? `${list.length} photo${list.length===1?'':'s'} in the Integrity library` : 'The photo library is empty. Add Integrity’s photos to get started. You can still upload one below.';
+  }
+  $('#kindChips').hidden = tab !== 'lib';
+  const usedNow = new Set((S.bg.cells||[]).map(c => c.id).concat([IMG.src?.id, byId('photo')?.libId].filter(Boolean)));
+  for (const p of list) {
+    const d = h('div',{class:'res',title:(p.tags||[]).join(', ') || p.file,'aria-pressed':String(usedNow.has(p.id)),role:'button',tabindex:'0',onclick:()=>usePhoto(p),onkeydown:e=>{ if (e.key==='Enter') usePhoto(p); }},
+      h('img',{src:p.tiny,alt:'',loading:'lazy'}),
+      h('button',{class:'star',title:photoMem.favs[p.id]?'Remove from favorites':'Add to favorites','aria-pressed':String(!!photoMem.favs[p.id]),onclick:e=>{ e.stopPropagation(); toggleFav(p); }}, photoMem.favs[p.id] ? '★' : '☆'));
+    const u = usedLabel(p.id); if (u) d.append(h('span',{class:'used'}, u));
+    box.append(d);
+  }
+}
+// Clicking a library photo: on a paper layout it becomes a framed photo on the page;
+// on the photo template it becomes the full-bleed background.
+async function usePhoto(p){
+  $('#loading').classList.add('show');
+  try {
+    const im = await libImage(p.url);
+    pushUndo();
+    if (S.template !== 'collage' && !(S.template === 'beforeafter' && S.sel === 'photo')) {
+      IMG.bg = im; IMG.src = Object.assign({ kind:'lib' }, p);
+      S.bg.kind = 'photo'; S.bg.cells = null; S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100;
+      templateDefaults(); layout();
+    } else if (S.template === 'collage') {
+      // a selected collage photo is swapped in place; otherwise the least-recently-set one
+      const sel = byId(S.sel);
+      if (!S.bg.cells || !S.bg.cells.length) await makeCollage(p.kind);
+      else if (sel && sel.cell != null) { const c = S.bg.cells[sel.cell]; Object.assign(c, { url:p.url, id:p.id, kind:p.kind }); sel.zoom = 1; sel.px = sel.py = 0; }
+      else {
+        const i = S.bg.cells.findIndex(c => !c.off); const at = i < 0 ? 0 : i;
+        Object.assign(S.bg.cells[at], { url:p.url, id:p.id, kind:p.kind });
+        const el = S.els.find(e => e.cell === at); if (el) { el.zoom = 1; el.px = el.py = 0; }
+      }
+      layout();
+    } else {
+      addPhoto(p, im);
+    }
+    syncControls(); renderInspector(); renderResults(); fitCanvas();
+  } catch { toast('Couldn’t load that image'); }
+  finally { $('#loading').classList.remove('show'); }
+}
+// The small Before photo tilted over the corner of the After. layout() sizes and places it.
+function addPhoto(p, im){
+  let el = byId('photo');
+  if (!el) { el = { id:'photo', type:'image', src:p.url, libId:p.id, x:0, y:0, w:0, style:'plain', rot:-0.04, seed:Math.floor(Math.random()*9999) }; S.els.unshift(el); }
+  el.src = p.url; el.libId = p.id; el.zoom = 1; el.px = el.py = 0;
+  if (S.template === 'beforeafter') layout();
+}
+function setGround(style, newSeed){
+  pushUndo();
+  if (S.bg.kind === 'photo') { S.bg.kind = 'paper'; IMG.bg = null; IMG.src = null; }
+  S.bg.ground = style || S.bg.ground || 'paper';
+  if (newSeed || !S.bg.seed) S.bg.seed = Math.floor(Math.random()*100000) + 1;
+  templateDefaults(); layout(); syncControls(); renderInspector(); renderResults(); render(); persist();
+}
+// Stickers: five stars and a check mark. One click drops one on the page; from there it is an
+// ordinary element you can drag, resize and tilt.
+function renderStickerRow(){
+  const box = $('#stickerRow'); if (!box) return;
+  box.innerHTML = '';
+  for (const s of STICKERS.filter(x => x.file !== 'reveal-slider.png')) {
+    const name = s.file.replace('.png','');
+    box.append(h('button',{title:name.replace(/-/g,' '),onclick:()=>addSticker(name)},
+      h('img',{src:'art/stickers/' + s.file,alt:name})));
+  }
+}
+function addSticker(name){
+  pushUndo();
+  const w = W(), hh = H(), sw = w*0.14;
+  const im = IMG.stickers[name];
+  const sh = sw * (im ? im.naturalHeight/im.naturalWidth : 1);
+  const top = (waveCeiling(0, 1) + 0.02)*hh, floor = (waveFloor(0, 1) - 0.02)*hh;
+  const spots = [[w*0.055, floor - sh], [w*0.945 - sw, floor - sh],
+                 [w*0.055, top], [w*0.945 - sw, top],
+                 [w*0.055, (top + floor - sh)/2], [w*0.945 - sw, (top + floor - sh)/2]];
+  const taken = S.els.filter(e => e.type === 'sticker').length;
+  const at = spots[taken % spots.length];
+  S.els.push({ id:'sticker-' + Date.now(), type:'sticker', name, x:at[0], y:at[1], w:sw,
+    rot:(Math.random()-0.5)*0.22 });
+  S.sel = S.els[S.els.length-1].id;
+  renderInspector(); render(); persist();
+}
+
+function renderGroundChips(){
+  const box = $('#artChips'); box.innerHTML = '';
+  for (const [k,l] of Object.entries(GROUNDS)) box.append(h('button',{class:'chip','aria-pressed':String(S.bg.kind !== 'photo' && S.bg.ground === k),onclick:()=>setGround(k, true)}, l));
+}
+// Grid: 3–4 library photos, never two of the same shot.
+// `chosen` (already ranked for a calendar post) is used in order instead of a random draw.
+async function makeCollage(kind, chosen, forceGrid){
+  const pool0 = LIB.filter(p => !kind || kind === 'all' || p.kind === kind);
+  const pool = chosen || (pool0.length >= 3 ? pool0 : LIB);
+  if (pool.length < 3) { toast('Need at least 3 library photos for a collage'); return false; }
+  const shuffled = chosen ? chosen.slice() : pool.slice().sort(() => Math.random() - 0.5);
+  const seen = new Set(), picked = [];
+  for (const p of shuffled) { if (seen.has(p.group)) continue; seen.add(p.group); picked.push(p); if (picked.length === 4) break; }
+  if (picked.length < 3) { toast('Need at least 3 different library photos for a collage'); return false; }
+  const grid = picked.length >= 4 ? '2x2' : '2+1';
+  const n = grid === '2x2' ? 4 : 3;
+  const cells = picked.slice(0, n).map(p => ({ url:p.url, id:p.id, kind:p.kind, style:'plain', rot:0, seed:Math.floor(Math.random()*9999) }));
+  await Promise.all(cells.map(c => libImage(c.url)));
+  S.bg.kind = 'collage'; S.bg.cells = cells; S.bg.grid = grid; S.bg.dim = 0;
+  S.els = (S.els || []).filter(e => e.cell == null);          // a fresh collage lays out fresh frames
+  if (!S.bg.seed) S.bg.seed = Math.floor(Math.random()*100000) + 1;
+  S.bg.seed = S.bg.seed || Math.floor(Math.random()*100000) + 1;
+  IMG.bg = null; IMG.src = { kind:'collage', id:'collage:' + cells.map(c => c.id).join('+'), cells };
+  return true;
+}
+$('#collageBtn').addEventListener('click', async () => {
+  pushUndo();
+  if (await makeCollage(libKind)) { S.template = 'collage'; templateDefaults(); layout(); syncControls(); renderInspector(); renderResults(); fitCanvas(); persist(); }
+});
+$('#collageQuick').addEventListener('click', async () => {
+  if (genBusy) return;
+  pushUndo();
+  if (!(await makeCollage('all'))) return;
+  S.template = 'collage'; currentDraftId = null;
+  templateDefaults(); layout(); syncControls(); renderInspector(); renderResults(); fitCanvas(); persist();
+  toast('Collage. Press again for another mix.');
+});
+
+// ---------- own photo ----------
+function loadImageFile(file){
+  return new Promise((res, rej) => {
+    if (!file || !file.type.startsWith('image/')) return rej(new Error('not an image'));
+    const fr = new FileReader();
+    fr.onload = () => { const im = new Image(); im.onload = () => res({ img:im, data:fr.result }); im.onerror = rej; im.src = fr.result; };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+async function setBg(file){
+  try {
+    const { img } = await loadImageFile(file);
+    pushUndo();
+    IMG.bg = img; IMG.src = { kind:'own', data: shrinkForStorage(img) };
+    S.bg.kind = 'photo'; S.bg.cells = null; S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100;
+    if (S.template === 'note' || S.template === 'quote') S.template = 'headline';
+    templateDefaults(); layout(); autoContrast(false); syncControls(); renderInspector(); fitCanvas(); toast('Photo added');
+  } catch { toast('That file isn’t an image'); }
+}
+// Own photos are stored in drafts as a 1600px JPEG so they fit in browser storage.
+function shrinkForStorage(img){
+  const max = 1600, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth*s); c.height = Math.round(img.naturalHeight*s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+$('#bgBtn').addEventListener('click', () => $('#bgFile').click());
+$('#bgFile').addEventListener('change', e => { if (e.target.files[0]) setBg(e.target.files[0]); e.target.value = ''; });
+const wrap = $('#wrap');
+['dragenter','dragover'].forEach(ev => wrap.addEventListener(ev, e => { e.preventDefault(); wrap.classList.add('drop'); }));
+['dragleave','drop'].forEach(ev => wrap.addEventListener(ev, e => { e.preventDefault(); wrap.classList.remove('drop'); }));
+wrap.addEventListener('drop', e => { const f = e.dataTransfer.files?.[0]; if (f) setBg(f); });
+document.addEventListener('paste', e => {
+  const tag = document.activeElement?.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const item = [...(e.clipboardData?.items||[])].find(i => i.type.startsWith('image/'));
+  if (item) { e.preventDefault(); setBg(item.getAsFile()); }
+});
+
+// ---------- drafts ----------
+function loadDrafts(){ try { return JSON.parse(localStorage.getItem(LS.drafts)||'[]'); } catch { return []; } }
+function storeDrafts(list){
+  try { localStorage.setItem(LS.drafts, JSON.stringify(list)); return true; }
+  catch { toast('Browser storage is full. Delete an old draft (ones with uploaded photos take the most room).'); return false; }
+}
+function draftName(){
+  if (byId('headline')?.text) return byId('headline').text.replace(/\n/g, ' ');
+  if (S.template === 'quote') return 'Quote: ' + (byId('quote')?.text || '').replace(/^“/, '').slice(0, 40);
+  return S.template === 'collage' ? 'Collage' : 'Photo';
+}
+function thumb(){
+  const c = document.createElement('canvas'); const s = 240 / Math.max(W(), H());
+  c.width = Math.round(W()*s); c.height = Math.round(H()*s);
+  const g = c.getContext('2d'); g.scale(s, s);
+  const sel = S.sel; S.sel = null; drawScene(g, W(), H(), true); S.sel = sel;
+  try { return c.toDataURL('image/jpeg', 0.7); } catch { return ''; }
+}
+function currentDraft(){
+  return { id: currentDraftId || ('d'+Date.now().toString(36)), name: draftName(), savedAt: Date.now(), thumb: thumb(),
+           state: { template:S.template, size:S.size, textPos:S.textPos, look:S.look, wave:S.wave, waveStyle:S.waveStyle, waveWas:S.waveWas, frameFor:S.frameFor, logoOff:S.logoOff, brand:S.brand, style:S.style || 'classic', noteFill:S.noteFill, noteRot:S.noteRot, bg:clone(S.bg), els:clone(S.els) }, photo: IMG.src ? clone(IMG.src) : null };
+}
+function saveDraft(){
+  const d = currentDraft();
+  const list = loadDrafts().filter(x => x.id !== d.id);
+  list.unshift(d);
+  if (storeDrafts(list)) { currentDraftId = d.id; renderDrafts(); toast(`Saved “${d.name}”`); }
+}
+async function openDraft(d, asCopy){
+  pushUndo();
+  Object.assign(S, clone(d.state)); S.sel = null;
+  currentDraftId = asCopy ? null : d.id;
+  IMG.bg = null; IMG.src = null;
+  $('#loading').classList.add('show');
+  try {
+    if (d.photo && d.photo.kind === 'lib') { IMG.bg = await libImage(d.photo.url); IMG.src = clone(d.photo); }
+    else if (d.photo && d.photo.kind === 'own') { const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = d.photo.data; }); IMG.bg = img; IMG.src = clone(d.photo); }
+    else if (d.photo) IMG.src = clone(d.photo);
+    const pr = byId('photo'); if (pr) await libImage(pr.src);
+    if (S.bg.kind === 'collage' && S.bg.cells) await Promise.all(S.bg.cells.map(c => libImage(c.url).catch(() => null)));
+  } catch { toast('An image for this draft couldn’t be loaded'); }
+  finally { $('#loading').classList.remove('show'); }
+  syncControls(); renderInspector(); renderResults(); fitCanvas(); renderDrafts();
+  toast(asCopy ? 'Opened a copy. Save it to keep it as its own draft.' : `Opened “${d.name}”`);
+}
+function deleteDraft(id){
+  const list = loadDrafts(); const d = list.find(x => x.id === id);
+  if (!d || !confirm(`Delete draft “${d.name}”?`)) return;
+  storeDrafts(list.filter(x => x.id !== id)); if (currentDraftId === id) currentDraftId = null; renderDrafts();
+}
+function exportDraft(d){
+  const blob = new Blob([JSON.stringify(d)], { type:'application/json' });
+  saveBlob(blob, `draft-${d.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40)}.json`);
+}
+$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.state || !d.state.els) throw new Error('bad');
+    d.id = 'd'+Date.now().toString(36); d.savedAt = Date.now();
+    const list = loadDrafts(); list.unshift(d); storeDrafts(list); renderDrafts(); openDraft(d, false);
+  } catch { toast('That file isn’t a draft from this tool'); }
+});
+function renderDrafts(){
+  const box = $('#drafts'); box.innerHTML = '';
+  const list = loadDrafts();
+  $('#draftsHint').hidden = list.length > 0;
+  if (!list.length) { box.append(h('p',{class:'hint'},'No saved drafts yet. Press “Save draft” (or ⌘S) to keep what you’re working on.')); return; }
+  for (const d of list) {
+    const when = new Date(d.savedAt).toLocaleDateString(undefined, { month:'short', day:'numeric' }) + ' ' + new Date(d.savedAt).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
+    box.append(h('div',{class:'draft',style: d.id===currentDraftId ? 'border-color:var(--accent)' : ''},
+      h('img',{src:d.thumb,alt:''}),
+      h('div',{class:'meta'}, h('b',{}, d.name), h('span',{}, when + (d.id===currentDraftId ? ' · open' : ''))),
+      h('div',{class:'acts'},
+        h('button',{class:'btn sm',onclick:()=>openDraft(d,false)},'Open'),
+        h('button',{class:'btn sm',onclick:()=>openDraft(d,true)},'Copy'),
+        h('button',{class:'btn sm',onclick:()=>exportDraft(d),title:'Save as a file to send to someone'},'Export file'),
+        h('button',{class:'btn sm danger',onclick:()=>deleteDraft(d.id)},'Delete'))));
+  }
+}
+$('#saveBtn').addEventListener('click', saveDraft);
+
+// ---------- persistence (per device) ----------
+function persist(){
+  try { localStorage.setItem(LS.prefs, JSON.stringify({ template:S.template, size:S.size, textPos:S.textPos, look:S.look, wave:S.wave })); } catch {}
+}
+function restore(){
+  let o = null; try { o = JSON.parse(localStorage.getItem(LS.prefs)||'null'); } catch {}
+  if (!o) return;
+  if (SIZES[o.size]) S.size = o.size;
+  if (['band','beforeafter','stage','logo','headline','photo','collage','quote','note','list'].includes(o.template)) S.template = o.template;
+  if (['tc','tl','mid'].includes(o.textPos)) S.textPos = o.textPos;
+  if (LOOKS[o.look]) S.look = o.look;
+}
+// ---------- export ----------
+function filename(size){
+  const base = byId('headline')?.text || (S.template === 'quote' ? 'parent-quote' : S.template === 'collage' ? 'collage' : S.template);
+  const slug = base.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40) || 'graphic';
+  const [w,hh] = SIZES[size || S.size];
+  return `integrity-flooring-${slug}-${w}x${hh}.png`;
+}
+function renderBlob(){
+  const off = document.createElement('canvas'); off.width = W(); off.height = H();
+  drawScene(off.getContext('2d'), W(), H(), true);
+  return new Promise((r, j) => off.toBlob(b => b ? r(b) : j(new Error('blob')), 'image/png'));
+}
+function saveBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('#dlBtn').addEventListener('click', async () => {
+  const btn = $('#dlBtn'); btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    await fontsReady();
+    let blob;
+    try { blob = await renderBlob(); } catch { toast('This photo can’t be exported from here. Try picking it again or uploading it.'); return; }
+    saveBlob(blob, filename()); markUsed(); renderResults();
+  } finally { btn.disabled = false; btn.textContent = 'Download PNG'; }
+});
+
+// Re-lay the current design out for another size, carrying over text, colors and style.
+function carryStyle(from, to){
+  for (const el of to) {
+    const src = from.find(e => e.id === el.id); if (!src) continue;
+    if (el.type === 'text') Object.assign(el, { text:src.text, color:src.color, italic:src.italic, weight:src.weight, shadow:src.shadow, upper:src.upper, align:src.align, lh:src.lh, rules:!!src.rules, font:src.font, ls:src.ls, shade:clone(src.shade || NO_SHADE()) });
+    else if (el.type === 'logo') Object.assign(el, { shadow:src.shadow, variant:src.variant, shade:clone(src.shade) });
+    else if (el.type === 'note') Object.assign(el, { fill:src.fill, rot:src.rot, tape:src.tape, lines:src.lines, pin:src.pin });
+    else if (el.type === 'sticker') Object.assign(el, { name:src.name, rot:src.rot });
+    else if (el.type === 'wave') Object.assign(el, { part:src.part, style:src.style, flip:src.flip });
+    else if (el.type === 'box') Object.assign(el, { fill:src.fill, alpha:src.alpha, label:src.label, labelFill:src.labelFill, labelColor:src.labelColor });
+  }
+  return to;
+}
+$('#dlAllBtn').addEventListener('click', async () => {
+  if (!window.JSZip) { toast('The zip helper didn’t load. Check the connection and reload.'); return; }
+  const btn = $('#dlAllBtn'); btn.disabled = true; btn.textContent = 'Preparing…';
+  const saved = snapshot(); const savedSel = S.sel; const w0 = W(), h0 = H();
+  try {
+    await fontsReady();
+    const zip = new JSZip();
+    const fromEls = clone(S.els), fromBg = clone(S.bg);
+    const extras = fromEls.filter(e => e.type === 'text' && !['headline','sub','quote','attr'].includes(e.id));
+    for (const size of Object.keys(SIZES)) {
+      S.size = size; S.sel = null;
+      layout(); carryStyle(fromEls, S.els);
+      const [w,hh] = SIZES[size];
+      for (const ex of extras) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));
+      const pr = byId('photo'), pr0 = fromEls.find(e => e.id === 'photo'); if (pr && pr0) { pr.w = pr0.w/w0*w; pr.x = pr0.x/w0*w; pr.y = pr0.y/h0*hh; }
+      S.bg = Object.assign(clone(fromBg), { ox:0, oy:0, zoom:1 });
+      if (IMG.bg && S.bg.kind === 'photo') autoContrast(false);
+      const blob = await renderBlob();
+      zip.file(filename(size), blob);
+    }
+    const out = await zip.generateAsync({ type:'blob' });
+    saveBlob(out, filename().replace(/-\d+x\d+\.png$/, '-all-sizes.zip'));
+    markUsed(); toast('4 sizes zipped');
+  } catch (err) { console.error(err); toast('Couldn’t build the zip: ' + (err.message || err)); }
+  finally {
+    Object.assign(S, JSON.parse(saved)); S.sel = savedSel;
+    syncControls(); renderInspector(); fitCanvas();
+    btn.disabled = false; btn.textContent = 'All sizes';
+  }
+});
+
+// ---------- welcome card (shown until the first action) ----------
+function hideWelcome(){ const w = $('#welcome'); if (w && !w.hidden) { w.hidden = true; fitCanvas(); } }
+$('#welcomeGen').addEventListener('click', () => { hideWelcome(); $('#genBtn').click(); });
+$('#welcomeSkip').addEventListener('click', hideWelcome);
+['#tiles','#results','#drafts','#genBtn','#calGen','#shufPhoto','#shufLook','#addText','#bgBtn','#importBtn','#looks','#artChips','#stickerRow','#collageBtn','#collageQuick'].forEach(sel => { const n = $(sel); if (n) n.addEventListener('click', hideWelcome, true); });
+$('#c').addEventListener('pointerdown', hideWelcome, true);
+
+// ---------- Generate (randomizer) — Integrity Flooring ----------
+const LEARN_KEY = 'ifl-learn-v1';
+let learn = { look:{}, sub:{}, subTopic:{} };
+try { const o = JSON.parse(localStorage.getItem(LEARN_KEY)||'null'); if (o && o.look) learn = o; } catch {}
+function bump(kind, key){ if (!key) return; if (!learn[kind]) learn[kind] = {}; learn[kind][key] = (learn[kind][key]||0) + 1; try { localStorage.setItem(LEARN_KEY, JSON.stringify(learn)); } catch {} }
+function learnFromCurrent(){ bump('look', S.look); }
+function pick(options, kind){
+  const weights = options.map(([v,w]) => w * (1 + (learn[kind]?.[v]||0)));
+  let r = Math.random() * weights.reduce((a,b)=>a+b, 0);
+  for (let i=0;i<options.length;i++) { r -= weights[i]; if (r <= 0) return options[i][0]; }
+  return options[options.length-1][0];
+}
+
+// ---------- phrase bank: lines off their own 2026 posts ----------
+const BANK = {
+  transform: { label:'Transformations', heads:['Huge transformation!','Fresh floors, new look!','Beautiful floors, done right.','New floors without the chaos','Done right','This one started down to the studs.','Is this really the same room?'],
+               subs:['See the difference.','Same room, new floor.'] },
+  showroom:  { label:'Showroom', heads:['Our showroom is waiting for you','Your floor, your way. We got it all.','Come by our showroom and get inspired!','Your vision, our passion','Our showroom gives you accurate perspectives','No guesswork. No uncertainty. Only accuracy.','Showroom visits don’t have to be stressful.'],
+               subs:['Stop in and see the samples for yourself.','212 Commercial St, Stillwater, MN'] },
+  products:  { label:'Products', heads:['Cozy carpet','Timeless LVP','Fresh countertops','Start fresh with premium carpet','Comfort in every step','Good floors, real budget.','Imagine what’s possible for your kitchen','Quality you can trust','Tough. Timeless. Laminate.','What flooring actually holds up?'],
+               subs:['Carpet, LVP, hardwood and countertops.'] },
+  promise:   { label:'Our promise', heads:['Flooring made easy','Beautiful floors that last','Your floor, your way','Trusted by your neighbors for 20+ years','New floors shouldn’t mean living in a construction zone.','Letting people into your home is a big deal.'],
+               subs:['Beautiful floors, done right.','Straight answers, no sales pitch.'] },
+  estimate:  { label:'Free estimates', heads:['Get your free estimate','Get on the books before the holidays','That floor on your someday list?','Your floors don’t have to stay on the someday list'],
+               subs:['Free, no pressure estimate.','Contact us today!'] },
+  tips:      { label:'Expert tips', heads:['3 tips for caring for your hardwood floors','Sweep, dust or vacuum daily','Wipe up spills right away','Use the right cleaner','Is it time to refinish your floors?','Most floors that look done for aren’t actually done for.','Refinish or replace?'],
+               subs:['Little habits keep a floor looking new.'] },
+  thanks:    { label:'Thank you', heads:['Thank you!','Thank you to our customers!','Thank you for your service.','Meet our crew'],
+               subs:['Veteran-owned. Locally trusted.'] },
+};
+function renderTopics(){
+  const box = $('#topicChips'); box.innerHTML = '';
+  for (const [k,l] of [['any','Any'],...Object.entries(BANK).map(([k,v]) => [k,v.label])])
+    box.append(h('button',{class:'chip','aria-pressed':String(k===topic),onclick:()=>{ topic = k; renderTopics(); }}, l));
+}
+function suggestText(key){
+  const k = key === 'any' ? pick(Object.keys(BANK).map(x => [x, 1]), 'topic') : key;
+  const head = pick(BANK[k].heads.map(x => [x,1]), 'head');
+  const sub = Math.random() < 0.3 ? pick(BANK[k].subs.map(x => [x,1]), 'sub') : '';
+  return { headline: head, sub, topic: k };
+}
+function detectTopic(t){
+  const x = t.toLowerCase();
+  if (/before|after|transform|refinish|sand|restor/.test(x)) return 'transform';
+  if (/showroom|sample|stop in|stop by|visit/.test(x)) return 'showroom';
+  if (/carpet|lvp|vinyl|countertop|laminate|tile/.test(x)) return 'products';
+  if (/tip|clean|spill|care|sweep|mop/.test(x)) return 'tips';
+  if (/thank|veteran|holiday|christmas|thanksgiving/.test(x)) return 'thanks';
+  if (/estimate|on the books|someday/.test(x)) return 'estimate';
+  if (/promise|easy|trust|done right/.test(x)) return 'promise';
+  return null;
+}
+const LIST_RE = /\b(tips|ways to|reasons|signs of|try:|steps)\b/i;
+const LABEL_RE = /^(before|during|after)[.!]?$/i;
+function parseBrief(txt){
+  const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return { template:'logo', headline:'', sub:'', quote:'', attr:'' };
+  const joined = lines.join(' '), count = joined.split(/\s+/).length;
+  const quoted = /[“"]([^”"]{20,400})[”"]/.exec(joined);
+  if (quoted) return { template:'quote', headline:'', sub:'', quote:'“' + quoted[1].trim() + '”', attr:(lines.find(l => /^[-–—]\s*\S/.test(l)) || '- A happy customer') };
+  if (LABEL_RE.test(lines[0])) return { template:'stage', headline:lines[0], sub:'', quote:'', attr:'' };
+  if (/:\s*$/.test(lines[0]) || (LIST_RE.test(lines[0]) && lines.length > 1)) return { template:'list', headline:lines[0].replace(/:\s*$/, ''), items:lines.slice(1, 4), sub:'', quote:'', attr:'' };
+  if (count > 26) { const tp = detectTopic(joined) || 'promise', sgg = suggestText(tp); return { template:'band', headline:sgg.headline, sub:'', quote:'', attr:'' }; }
+  if (/thank|happy /i.test(lines[0])) return { template:'note', headline:lines[0], sub:lines.slice(1).join(' '), quote:'', attr:'' };
+  return { template: Math.random() < 0.3 ? 'headline' : 'band', headline:lines[0], sub:lines.slice(1).join(' '), quote:'', attr:'' };
+}
+
+// Photos a layout can open on: finished floors first, since a before shot alone sells nothing.
+function heroPool(){
+  const good = LIB.filter(p => !p.tags.includes('weak') && !p.tags.includes('before') && !p.tags.includes('during'));
+  const fresh = good.filter(p => !photoMem.used[p.id]);
+  return fresh.length >= 3 ? fresh : (good.length ? good : LIB);
+}
+// One before and one after from the same job, or null when the library has no such job.
+function pickPair(prefer){
+  const jobs = {};
+  for (const p of LIB) if (p.project && p.stage && !p.tags.includes('weak')) (jobs[p.project] = jobs[p.project] || {})[p.stage] = (jobs[p.project][p.stage] || []).concat(p);
+  const done = Object.entries(jobs).filter(([, j]) => j.before && j.after);
+  if (!done.length) return null;
+  const ok = prefer ? done.filter(([k]) => prefer.has(k)) : [];
+  const [, j] = (ok.length ? ok : done)[Math.floor(Math.random()*(ok.length ? ok : done).length)];
+  return { before:j.before[Math.floor(Math.random()*j.before.length)], after:j.after[Math.floor(Math.random()*j.after.length)] };
+}
+async function setBackgroundPhoto(p){
+  IMG.bg = await libImage(p.url); IMG.src = Object.assign({ kind:'lib' }, p);
+  S.bg.kind = 'photo'; S.bg.cells = null; S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0;
+}
+async function randomBackground(template){
+  S.bg.seed = Math.floor(Math.random()*100000) + 1;
+  S.bg.cells = null; S.bg.zoom = 1; S.bg.ox = S.bg.oy = 0;
+  if (template === 'note') {
+    S.bg.kind = 'paper'; S.bg.ground = 'paper'; IMG.bg = null; IMG.src = { kind:'ground', ground:'paper' };
+    return 'paper';
+  }
+  if (template === 'collage') {
+    if (LIB.length < 3) return 'none';
+    await makeCollage('all', heroPool().slice().sort(() => Math.random() - 0.5)); return 'collage';
+  }
+  if (!LIB.length) return 'none';
+  if (template === 'beforeafter') {
+    const pair = pickPair();
+    if (pair) { await setBackgroundPhoto(pair.after); addPhoto(pair.before, await libImage(pair.before.url)); return 'photo'; }
+  }
+  if (template === 'stage') {
+    const stage = /before/i.test(byId('headline')?.text || '') ? 'before' : /during/i.test(byId('headline')?.text || '') ? 'during' : 'after';
+    const from = LIB.filter(p => p.stage === stage);
+    if (from.length) { await setBackgroundPhoto(from[Math.floor(Math.random()*from.length)]); return 'photo'; }
+  }
+  const pool = heroPool(), favs = pool.filter(p => photoMem.favs[p.id]);
+  const from = favs.length >= 3 && Math.random() < 0.35 ? favs : pool;
+  await setBackgroundPhoto(from[Math.floor(Math.random()*from.length)]);
+  return 'photo';
+}
+function randomStyle(){ templateDefaults(); layout(); }
+let genBusy = false;
+async function generate(){
+  if (genBusy) return; genBusy = true;
+  const btn = $('#genGo'); btn.disabled = true; $('#genStatus').textContent = 'Building…';
+  try {
+    let brief = parseBrief($('#genText').value);
+    if (brief.template === 'logo' && !$('#genText').value.trim() && topic !== 'any') { const sgg = suggestText(topic); brief = { template:'band', headline:sgg.headline, sub:sgg.sub, quote:'', attr:'' }; }
+    const forced = document.querySelector('#genTpl button[aria-pressed="true"]').dataset.v;
+    pushUndo();
+    S.style = document.querySelector('#genStyle button[aria-pressed="true"]').dataset.v;
+    S.template = forced === 'auto' ? brief.template : forced;
+    S.els = [];
+    if (S.template === 'quote') { S.els.push(text('quote', brief.quote || '“' + (brief.headline || 'Great work!') + '”')); S.els.push(text('attr', brief.attr || '- A happy customer')); }
+    else if (S.template !== 'logo') {
+      if (brief.headline) S.els.push(text('headline', brief.headline));
+      if (brief.sub) S.els.push(text('sub', brief.sub));
+    }
+    if (S.template === 'list') (brief.items || []).forEach((t,i) => { if (i < 3) S.els.push(text('item-'+(i+1), t)); });
+    if (await randomBackground(S.template) === 'none') { S.template = 'note'; await randomBackground('note'); toast('No photos in the library yet, so this is a card'); }
+    randomStyle();
+    currentDraftId = null;
+    $('#gen').hidden = true;
+    syncControls(); renderInspector(); renderResults(); fitCanvas(); persist();
+    toast('Generated. Press Generate again for another, or adjust this one.');
+  } catch (err) {
+    console.error(err); $('#genStatus').textContent = 'Couldn’t generate: ' + (err.message || err);
+  } finally { btn.disabled = false; genBusy = false; }
+}
+async function shufflePhoto(){
+  if (genBusy) return; genBusy = true;
+  $('#loading').classList.add('show');
+  try {
+    pushUndo();
+    S.els = S.els.filter(e => e.cell == null);
+    await randomBackground(S.template);
+    templateDefaults(); layout();
+    syncControls(); renderInspector(); renderResults(); fitCanvas();
+  } catch (err) { toast(err.message || String(err)); }
+  finally { $('#loading').classList.remove('show'); genBusy = false; }
+}
+function shuffleLook(){
+  pushUndo();
+  S.look = S.look === 'red' ? 'charcoal' : 'red';
+  layout(); syncControls(); renderInspector(); render(); persist();
+}
+$('#genBtn').addEventListener('click', () => { $('#genStatus').textContent = ''; renderTopics(); $('#gen').hidden = false; setTimeout(() => $('#genText').focus(), 0); });
+$('#suggestBtn').addEventListener('click', () => { const sgg = suggestText(topic); $('#genText').value = sgg.headline + (sgg.sub ? '\n' + sgg.sub : ''); $('#genStatus').textContent = 'Press Suggest again for another, or edit it, then Generate.'; });
+$('#genCancel').addEventListener('click', () => { $('#gen').hidden = true; });
+$('#genGo').addEventListener('click', generate);
+$('#genText').addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key === 'Enter') generate(); });
+$('#genTpl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#genTpl button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('#genStyle').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#genStyle button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('#shufPhoto').addEventListener('click', shufflePhoto);
+// ---------- misc ----------
+let toastT = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
+async function fontsReady(){
+  try { await Promise.all([document.fonts.load('400 40px "Anton"'), document.fonts.load('800 40px "Big Shoulders Display"'), document.fonts.load('600 40px "Instrument Sans"'), document.fonts.load('500 40px "Instrument Sans"'), document.fonts.load('500 40px "IBM Plex Mono"'),
+    ...['500 40px','600 40px','700 40px','800 40px','900 40px','italic 500 40px','italic 600 40px','italic 800 40px'].map(f => document.fonts.load(`${f} "Figtree"`))]); } catch {}
+}
+
+// ---------- boot ----------
+(async () => {
+  restore(); loadPhotoMem();
+  await Promise.all(Object.entries(LOGO_SRCS).map(([k, url]) => new Promise(res => { const im = new Image(); im.onload = () => { LOGOS[k] = im; res(); }; im.onerror = res; im.src = url; })));
+  IMG.src = { kind:'ground', ground:S.bg.ground };
+  await loadArt();
+  renderLooks(); templateDefaults(); layout(); syncControls(); fitCanvas(); renderDrafts();
+  await loadLibrary();
+  // the opening page is a real graphic: everything here starts from a photo
+  if (S.bg.kind === 'paper' && S.template !== 'note' && LIB.length) {
+    await randomBackground(S.template); templateDefaults(); layout();
+    syncControls(); renderInspector(); render();
+  }
+  await fontsReady(); render();
+  try { document.fonts.ready.then(render); } catch {}
+})();
+})();
+</script>
+<script src="../clients.js"></script>
+<script>
+// Client switcher — independent of the graphics app above.
+(() => {
+  const sel = document.getElementById('profileSel'); if (!sel) return;
+  const here = location.pathname.replace(/\/+$/, '').split('/').pop();
+  const list = (window.BI_CLIENTS || []).slice();
+  if (list.length) {
+    sel.innerHTML = '';
+    for (const c of list) { const o = document.createElement('option'); o.value = c.slug; o.textContent = c.name; if (c.slug === here) o.selected = true; sel.append(o); }
+    const all = document.createElement('option'); all.value = '__all'; all.textContent = 'All clients\u2026'; sel.append(all);
+  }
+  sel.addEventListener('change', () => { const v = sel.value; if (v === '__all') location.href = '../'; else if (v !== here) location.href = '../' + v + '/'; });
+})();
+</script>
+</body>
+</html>

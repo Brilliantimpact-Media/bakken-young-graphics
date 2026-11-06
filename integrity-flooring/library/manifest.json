@@ -1,0 +1,1362 @@
+{
+"images": [
+{
+"file": "hoggpen-before-01.jpg",
+"thumb": "hoggpen-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"worn",
+"maple",
+"before"
+],
+"group": "hoggpen-before-01",
+"desc": "Long bar room with a worn maple strip floor, pool table and neon lights, before refinishing"
+},
+{
+"file": "hoggpen-after-01.jpg",
+"thumb": "hoggpen-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"maple",
+"pool table",
+"after"
+],
+"group": "hoggpen-after-01",
+"desc": "Bar room with a freshly refinished maple floor and a pool table"
+},
+{
+"file": "hoggpen-before-02.jpg",
+"thumb": "hoggpen-before-02-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"worn",
+"dark",
+"before"
+],
+"group": "hoggpen-before-02",
+"desc": "Bar with wooden booths and a dark, worn strip floor before refinishing"
+},
+{
+"file": "hoggpen-after-02.jpg",
+"thumb": "hoggpen-after-02-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"maple",
+"after"
+],
+"group": "hoggpen-after-02",
+"desc": "Bar with wooden booths and a bright refinished maple floor"
+},
+{
+"file": "hoggpen-after-03.jpg",
+"thumb": "hoggpen-after-03-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"maple",
+"after"
+],
+"group": "hoggpen-after-03",
+"desc": "Bar aisle with barrels and a clean refinished maple floor"
+},
+{
+"file": "hoggpen-before-03.jpg",
+"thumb": "hoggpen-before-03-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"worn",
+"dark",
+"before"
+],
+"group": "hoggpen-before-03",
+"desc": "Bar aisle with a scuffed, dark, worn floor before refinishing"
+},
+{
+"file": "hoggpen-after-04.jpg",
+"thumb": "hoggpen-after-04-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"maple",
+"after"
+],
+"group": "hoggpen-after-04",
+"desc": "Long bar with stools and a bright refinished maple floor"
+},
+{
+"file": "hoggpen-before-04.jpg",
+"thumb": "hoggpen-before-04-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"worn",
+"before"
+],
+"group": "hoggpen-before-04",
+"desc": "Long bar with stools and gaming machines, worn floor before refinishing"
+},
+{
+"file": "hoggpen-during-01.jpg",
+"thumb": "hoggpen-during-01-thumb.jpg",
+"kind": "during",
+"stage": "during",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"sanding",
+"during"
+],
+"group": "hoggpen-during-01",
+"desc": "Bar floor half sanded, bare wood showing, vacuum hose on the floor"
+},
+{
+"file": "hoggpen-during-02.jpg",
+"thumb": "hoggpen-during-02-thumb.jpg",
+"kind": "during",
+"stage": "during",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"bar",
+"sanding",
+"crew",
+"during"
+],
+"group": "hoggpen-during-02",
+"desc": "Open bar room with the floor sanded down to bare wood"
+},
+{
+"file": "hoggpen-during-04.jpg",
+"thumb": "hoggpen-during-04-thumb.jpg",
+"kind": "during",
+"stage": "during",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"sanding",
+"crew",
+"during"
+],
+"group": "hoggpen-during-04",
+"desc": "Bare sanded floor along the bar with a worker on a ladder at the far end"
+},
+{
+"file": "hoggpen-during-05.jpg",
+"thumb": "hoggpen-during-05-thumb.jpg",
+"kind": "during",
+"stage": "during",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"sanding",
+"during"
+],
+"group": "hoggpen-during-05",
+"desc": "Wide view of a bar floor mid sanding with a vacuum hose across it"
+},
+{
+"file": "hoggpen-during-06.jpg",
+"thumb": "hoggpen-during-06-thumb.jpg",
+"kind": "during",
+"stage": "during",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"finish",
+"crew",
+"coating",
+"during"
+],
+"group": "hoggpen-during-06",
+"desc": "Crew member pulling a wet coat of finish across the floor with an applicator"
+},
+{
+"file": "hoggpen-during-07.jpg",
+"thumb": "hoggpen-during-07-thumb.jpg",
+"kind": "during",
+"stage": "during",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"finish",
+"crew",
+"coating",
+"during"
+],
+"group": "hoggpen-during-07",
+"desc": "Worker coating the bar floor, wet glossy finish reflecting the lights"
+},
+{
+"file": "hoggpen-during-08.jpg",
+"thumb": "hoggpen-during-08-thumb.jpg",
+"kind": "during",
+"stage": "during",
+"project": "hoggpen",
+"tags": [
+"hardwood",
+"commercial",
+"finish",
+"crew",
+"coating",
+"during"
+],
+"group": "hoggpen-during-08",
+"desc": "Crew member in a respirator applying finish with a long handled pad, seen from behind"
+},
+{
+"file": "tan-carpet-after-01.jpg",
+"thumb": "tan-carpet-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "tan-carpet",
+"tags": [
+"carpet",
+"bedroom",
+"empty room",
+"sunlight",
+"after"
+],
+"group": "tan-carpet-after-01",
+"desc": "Empty tan room with new gray carpet and sun patches through the windows"
+},
+{
+"file": "stair-carpet-after-01.jpg",
+"thumb": "stair-carpet-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "stair-carpet",
+"tags": [
+"carpet",
+"stairs",
+"patterned",
+"after"
+],
+"group": "stair-carpet-after-01",
+"desc": "Staircase with new gray patterned carpet and black iron balusters"
+},
+{
+"file": "gray-room-after-01.jpg",
+"thumb": "gray-room-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "gray-room",
+"tags": [
+"carpet",
+"bedroom",
+"empty room",
+"after"
+],
+"group": "gray-room-after-01",
+"desc": "Empty gray bedroom with new soft gray carpet and white trim"
+},
+{
+"file": "hall-oak-after-01.jpg",
+"thumb": "hall-oak-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hall-oak",
+"tags": [
+"hardwood",
+"hallway",
+"stairs",
+"oak",
+"weak",
+"after"
+],
+"group": "hall-oak-after-01",
+"desc": "Bright hallway with a new oak floor leading to a staircase (low resolution)"
+},
+{
+"file": "ranch-before-01.jpg",
+"thumb": "ranch-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "ranch",
+"tags": [
+"hardwood",
+"hallway",
+"worn",
+"refinish",
+"before"
+],
+"group": "ranch-before-01",
+"desc": "Narrow hallway with a tired, orange toned hardwood floor before refinishing"
+},
+{
+"file": "ranch-before-02.jpg",
+"thumb": "ranch-before-02-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "ranch",
+"tags": [
+"hardwood",
+"living room",
+"worn",
+"refinish",
+"messy",
+"before"
+],
+"group": "ranch-before-02",
+"desc": "Living room with furniture pushed aside and a worn oak floor before the job"
+},
+{
+"file": "ranch-before-03.jpg",
+"thumb": "ranch-before-03-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "ranch",
+"tags": [
+"hardwood",
+"dining room",
+"worn",
+"refinish",
+"before"
+],
+"group": "ranch-before-03",
+"desc": "Dining room and open living area on a worn oak floor before refinishing"
+},
+{
+"file": "ranch-after-01.jpg",
+"thumb": "ranch-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "ranch",
+"tags": [
+"hardwood",
+"hallway",
+"dark",
+"stain",
+"refinish",
+"after"
+],
+"group": "ranch-after-01",
+"desc": "Same narrow hallway refinished in a rich dark stain"
+},
+{
+"file": "ranch-after-02.jpg",
+"thumb": "ranch-after-02-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "ranch",
+"tags": [
+"hardwood",
+"living room",
+"dining room",
+"dark",
+"stain",
+"refinish",
+"after"
+],
+"group": "ranch-after-02",
+"desc": "Empty open room with oak floors refinished in a rich dark stain"
+},
+{
+"file": "ranch-after-03.jpg",
+"thumb": "ranch-after-03-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "ranch",
+"tags": [
+"hardwood",
+"living room",
+"dark",
+"stain",
+"refinish",
+"after"
+],
+"group": "ranch-after-03",
+"desc": "Bright open living area with deep brown refinished floors and window light"
+},
+{
+"file": "tan-carpet-2-after-01.jpg",
+"thumb": "tan-carpet-2-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "tan-carpet-2",
+"tags": [
+"carpet",
+"living room",
+"empty room",
+"after"
+],
+"group": "tan-carpet-2-after-01",
+"desc": "Empty tan room with new neutral carpet and a white door"
+},
+{
+"file": "rustic-plank-after-01.jpg",
+"thumb": "rustic-plank-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "rustic-plank",
+"tags": [
+"hardwood",
+"rustic",
+"plank",
+"fireplace",
+"living room",
+"after"
+],
+"group": "rustic-plank-after-01",
+"desc": "Living room with wide rustic reclaimed plank floor and a stone fireplace"
+},
+{
+"file": "carpet-steps-after-01.jpg",
+"thumb": "carpet-steps-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "carpet-steps",
+"tags": [
+"carpet",
+"stairs",
+"living room",
+"plant",
+"after"
+],
+"group": "carpet-steps-after-01",
+"desc": "Living room with sunken carpeted steps and a large plant"
+},
+{
+"file": "bright-oak-after-01.jpg",
+"thumb": "bright-oak-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "bright-oak",
+"tags": [
+"hardwood",
+"oak",
+"fireplace",
+"living room",
+"refinish",
+"after"
+],
+"group": "bright-oak-after-01",
+"desc": "Bright room with a refinished oak floor, black fireplace and bay window"
+},
+{
+"file": "rustic-plank-after-02.jpg",
+"thumb": "rustic-plank-after-02-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "rustic-plank",
+"tags": [
+"hardwood",
+"rustic",
+"plank",
+"living room",
+"furniture",
+"after"
+],
+"group": "rustic-plank-after-02",
+"desc": "Living room with sofa, end tables and a wide rustic plank floor"
+},
+{
+"file": "team-team-01.jpg",
+"thumb": "team-team-01-thumb.jpg",
+"kind": "team",
+"stage": "",
+"project": "team",
+"tags": [
+"team",
+"showroom",
+"wolfgang",
+"samples",
+"customer"
+],
+"group": "team-table",
+"desc": "Two team members talking across a sample board at the showroom table"
+},
+{
+"file": "closet-carpet-after-01.jpg",
+"thumb": "closet-carpet-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "closet-carpet",
+"tags": [
+"carpet",
+"bedroom",
+"closet",
+"doorway",
+"after"
+],
+"group": "closet-carpet-after-01",
+"desc": "Doorway view of new beige carpet running from a bedroom into a closet"
+},
+{
+"file": "gray-lvp-after-01.jpg",
+"thumb": "gray-lvp-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "gray-lvp",
+"tags": [
+"lvp",
+"vinyl",
+"gray",
+"kitchen",
+"modern",
+"after"
+],
+"group": "gray-lvp-after-01",
+"desc": "Clean room with smooth gray luxury vinyl and a built in white cabinet"
+},
+{
+"file": "countertop-product-01.jpg",
+"thumb": "countertop-product-01-thumb.jpg",
+"kind": "product",
+"stage": "",
+"project": "countertop",
+"tags": [
+"countertop",
+"kitchen",
+"stone",
+"quartz"
+],
+"group": "countertop-product-01",
+"desc": "Close up of a smooth white stone countertop with a fruit bowl"
+},
+{
+"file": "rustic-plank-after-03.jpg",
+"thumb": "rustic-plank-after-03-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "rustic-plank",
+"tags": [
+"hardwood",
+"rustic",
+"plank",
+"stairs",
+"open room",
+"after"
+],
+"group": "rustic-plank-after-03",
+"desc": "Open room with a rustic plank floor and a white railed staircase"
+},
+{
+"file": "floral-runner-after-01.jpg",
+"thumb": "floral-runner-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "floral-runner",
+"tags": [
+"carpet",
+"stairs",
+"patterned",
+"runner",
+"after"
+],
+"group": "floral-runner-after-01",
+"desc": "Curving staircase with a floral patterned carpet runner"
+},
+{
+"file": "dark-entry-after-01.jpg",
+"thumb": "dark-entry-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "dark-entry",
+"tags": [
+"hardwood",
+"dark",
+"entry",
+"stairs",
+"refinish",
+"after"
+],
+"group": "dark-entry-after-01",
+"desc": "Entry with white wainscoting and a dark stained hardwood floor by the stairs"
+},
+{
+"file": "countertop-product-02.jpg",
+"thumb": "countertop-product-02-thumb.jpg",
+"kind": "product",
+"stage": "",
+"project": "countertop",
+"tags": [
+"countertop",
+"kitchen",
+"white",
+"stone"
+],
+"group": "countertop-product-02",
+"desc": "White kitchen with new stone counters, island and stools"
+},
+{
+"file": "hickory-before-01.jpg",
+"thumb": "hickory-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "hickory",
+"tags": [
+"carpet",
+"hallway",
+"old carpet",
+"worn",
+"before"
+],
+"group": "hickory-before-01",
+"desc": "Hallway with old carpet and warm wood doors before the new floor"
+},
+{
+"file": "hickory-before-02.jpg",
+"thumb": "hickory-before-02-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "hickory",
+"tags": [
+"carpet",
+"living room",
+"old carpet",
+"worn",
+"before"
+],
+"group": "hickory-before-02",
+"desc": "Dark living room with old gray carpet before the new floor"
+},
+{
+"file": "premium-carpet-after-01.jpg",
+"thumb": "premium-carpet-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "premium-carpet",
+"tags": [
+"carpet",
+"living room",
+"fireplace",
+"empty room",
+"after"
+],
+"group": "premium-carpet-after-01",
+"desc": "Clean gray room with plush carpet, a white fireplace and a big window"
+},
+{
+"file": "hickory-after-01.jpg",
+"thumb": "hickory-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hickory",
+"tags": [
+"hardwood",
+"hickory",
+"multi tone",
+"living room",
+"after"
+],
+"group": "hickory-after-01",
+"desc": "Blue walled room with a striking multi tone hickory floor"
+},
+{
+"file": "hickory-after-02.jpg",
+"thumb": "hickory-after-02-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hickory",
+"tags": [
+"hardwood",
+"hickory",
+"multi tone",
+"dining room",
+"after"
+],
+"group": "hickory-after-02",
+"desc": "Same hickory floor stretching through the room toward the dining area"
+},
+{
+"file": "hickory-after-03.jpg",
+"thumb": "hickory-after-03-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "hickory",
+"tags": [
+"hardwood",
+"hickory",
+"multi tone",
+"kitchen",
+"doorway",
+"after"
+],
+"group": "hickory-after-03",
+"desc": "Multi tone hickory floor running through a doorway into the kitchen"
+},
+{
+"file": "vinyl-stone-after-01.jpg",
+"thumb": "vinyl-stone-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "vinyl-stone",
+"tags": [
+"vinyl",
+"stone look",
+"laundry",
+"tile look",
+"after"
+],
+"group": "vinyl-stone-after-01",
+"desc": "Small room with stone look vinyl flooring in warm brown tones"
+},
+{
+"file": "cherry-before-01.jpg",
+"thumb": "cherry-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "cherry",
+"tags": [
+"hardwood",
+"kitchen",
+"dining room",
+"red",
+"worn",
+"before"
+],
+"group": "cherry-before-01",
+"desc": "Kitchen and dining set on a red toned hardwood floor, before"
+},
+{
+"file": "cherry-before-02.jpg",
+"thumb": "cherry-before-02-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "cherry",
+"tags": [
+"hardwood",
+"dining room",
+"stairs",
+"red",
+"worn",
+"before"
+],
+"group": "cherry-before-02",
+"desc": "Dining area and stairway on a red toned hardwood floor, before"
+},
+{
+"file": "cherry-after-01.jpg",
+"thumb": "cherry-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "cherry",
+"tags": [
+"hardwood",
+"kitchen",
+"dining room",
+"red",
+"glossy",
+"after"
+],
+"group": "cherry-after-01",
+"desc": "Dining table and kitchen on a glossy refinished cherry toned floor"
+},
+{
+"file": "cherry-after-02.jpg",
+"thumb": "cherry-after-02-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "cherry",
+"tags": [
+"hardwood",
+"kitchen",
+"red",
+"glossy",
+"after"
+],
+"group": "cherry-after-02",
+"desc": "Open kitchen with a rich, glossy refinished cherry toned floor"
+},
+{
+"file": "cherry-after-03.jpg",
+"thumb": "cherry-after-03-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "cherry",
+"tags": [
+"hardwood",
+"dining room",
+"red",
+"piano",
+"after"
+],
+"group": "cherry-after-03",
+"desc": "Dining room with a piano and a blue rug on a refinished cherry toned floor"
+},
+{
+"file": "showroom-showroom-02.jpg",
+"thumb": "showroom-showroom-02-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom",
+"tags": [
+"showroom",
+"samples",
+"carpet",
+"displays"
+],
+"group": "showroom-showroom-02",
+"desc": "Wall of carpet sample squares in the showroom"
+},
+{
+"file": "showroom-showroom-03.jpg",
+"thumb": "showroom-showroom-03-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom",
+"tags": [
+"showroom",
+"samples",
+"countertop",
+"displays"
+],
+"group": "showroom-showroom-03",
+"desc": "Countertop sample racks in the showroom"
+},
+{
+"file": "cabin-before-01.jpg",
+"thumb": "cabin-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "cabin",
+"tags": [
+"hardwood",
+"construction",
+"remodel",
+"dark",
+"worn",
+"before"
+],
+"group": "cabin-before-01",
+"desc": "Stripped room with bare studs and an old dark wood floor"
+},
+{
+"file": "cabin-before-02.jpg",
+"thumb": "cabin-before-02-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "cabin",
+"tags": [
+"hardwood",
+"construction",
+"remodel",
+"subfloor",
+"before"
+],
+"group": "cabin-before-02",
+"desc": "Open framed room under remodel with patched boards on the floor and a green ladder"
+},
+{
+"file": "cabin-after-01.jpg",
+"thumb": "cabin-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "cabin",
+"tags": [
+"hardwood",
+"oak",
+"remodel",
+"empty room",
+"after"
+],
+"group": "cabin-after-01",
+"desc": "Finished room with a warm oak floor, teal accent wall and big window"
+},
+{
+"file": "cabin-after-02.jpg",
+"thumb": "cabin-after-02-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "cabin",
+"tags": [
+"hardwood",
+"oak",
+"remodel",
+"empty room",
+"after"
+],
+"group": "cabin-after-02",
+"desc": "Finished two tone room with a refinished warm oak floor"
+},
+{
+"file": "cabin-after-03.jpg",
+"thumb": "cabin-after-03-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "cabin",
+"tags": [
+"hardwood",
+"oak",
+"remodel",
+"empty room",
+"after"
+],
+"group": "cabin-after-03",
+"desc": "Empty green walled room with a warm oak floor"
+},
+{
+"file": "showroom-showroom-04.jpg",
+"thumb": "showroom-showroom-04-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom",
+"tags": [
+"showroom",
+"samples",
+"carpet"
+],
+"group": "showroom-showroom-04",
+"desc": "Rack of carpet sample squares in a range of colors"
+},
+{
+"file": "showroom-showroom-05.jpg",
+"thumb": "showroom-showroom-05-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom",
+"tags": [
+"showroom",
+"samples",
+"lvp",
+"vinyl",
+"fan"
+],
+"group": "lvp-fan",
+"desc": "Fan of gray and wood look vinyl plank samples on a table"
+},
+{
+"file": "showroom-showroom-06.jpg",
+"thumb": "showroom-showroom-06-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom",
+"tags": [
+"showroom",
+"samples",
+"hardwood"
+],
+"group": "showroom-showroom-06",
+"desc": "Wood flooring sample display"
+},
+{
+"file": "team-team-02.jpg",
+"thumb": "team-team-02-thumb.jpg",
+"kind": "team",
+"stage": "",
+"project": "team",
+"tags": [
+"team",
+"crew",
+"buffer",
+"hardwood",
+"refinish",
+"smiling"
+],
+"group": "team-team-02",
+"desc": "Crew member smiling beside a floor buffer in a bright empty room"
+},
+{
+"file": "blue-room-before-01.jpg",
+"thumb": "blue-room-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "blue-room",
+"tags": [
+"hardwood",
+"covered",
+"protection",
+"bedroom",
+"before"
+],
+"group": "blue-room-before-01",
+"desc": "Blue room with the floor covered in protective paper before the reveal"
+},
+{
+"file": "blue-room-after-01.jpg",
+"thumb": "blue-room-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "blue-room",
+"tags": [
+"hardwood",
+"bedroom",
+"empty room",
+"refinish",
+"after"
+],
+"group": "blue-room-after-01",
+"desc": "Same blue room with the finished hardwood floor uncovered"
+},
+{
+"file": "showroom-showroom-07.jpg",
+"thumb": "showroom-showroom-07-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom",
+"tags": [
+"showroom",
+"samples",
+"countertop",
+"white"
+],
+"group": "showroom-showroom-07",
+"desc": "Drawer of white countertop samples"
+},
+{
+"file": "rustic-open-after-01.jpg",
+"thumb": "rustic-open-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "rustic-open",
+"tags": [
+"hardwood",
+"rustic",
+"oak",
+"fireplace",
+"kitchen",
+"open room",
+"after"
+],
+"group": "rustic-open-after-01",
+"desc": "Big open room with a stone fireplace and a rustic oak floor"
+},
+{
+"file": "team-team-03.jpg",
+"thumb": "team-team-03-thumb.jpg",
+"kind": "team",
+"stage": "",
+"project": "team",
+"tags": [
+"team",
+"showroom",
+"wolfgang",
+"samples"
+],
+"group": "team-team-03",
+"desc": "Team member laying flooring samples out on the showroom table"
+},
+{
+"file": "team-team-04.jpg",
+"thumb": "team-team-04-thumb.jpg",
+"kind": "team",
+"stage": "",
+"project": "team",
+"tags": [
+"team",
+"crew",
+"smiling",
+"thank you"
+],
+"group": "team-crew-portrait",
+"desc": "Crew member laughing with arms out, standing on a finished floor"
+},
+{
+"file": "showroom-showroom-08.jpg",
+"thumb": "showroom-showroom-08-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom",
+"tags": [
+"showroom",
+"displays",
+"store",
+"samples"
+],
+"group": "showroom-wide-2",
+"desc": "Wide view of the showroom with sample racks and a long table"
+},
+{
+"file": "fireplace-oak-after-01.jpg",
+"thumb": "fireplace-oak-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "fireplace-oak",
+"tags": [
+"hardwood",
+"oak",
+"fireplace",
+"weak",
+"after"
+],
+"group": "fireplace-oak-after-01",
+"desc": "Light oak floor in front of a stone fireplace, a gouge visible in one board"
+},
+{
+"file": "white-kitchen-before-01.jpg",
+"thumb": "white-kitchen-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "white-kitchen",
+"tags": [
+"hardwood",
+"kitchen",
+"white cabinets",
+"worn",
+"before"
+],
+"group": "white-kitchen-before-01",
+"desc": "White kitchen with an island on a worn light hardwood floor, before"
+},
+{
+"file": "white-kitchen-after-01.jpg",
+"thumb": "white-kitchen-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "white-kitchen",
+"tags": [
+"hardwood",
+"kitchen",
+"white cabinets",
+"refinish",
+"after"
+],
+"group": "white-kitchen-after-01",
+"desc": "White kitchen with an island on a freshly refinished light hardwood floor"
+},
+{
+"file": "oak-grain-after-01.jpg",
+"thumb": "oak-grain-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "oak-grain",
+"tags": [
+"hardwood",
+"oak",
+"close up",
+"grain",
+"after"
+],
+"group": "oak-grain-after-01",
+"desc": "Close up of cathedral grain in a refinished oak floor"
+},
+{
+"file": "dark-office-after-01.jpg",
+"thumb": "dark-office-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "dark-office",
+"tags": [
+"hardwood",
+"dark",
+"stain",
+"office",
+"bookshelves",
+"after"
+],
+"group": "dark-office-after-01",
+"desc": "Room with built in shelves and a dark stained hardwood floor"
+},
+{
+"file": "open-home-before-01.jpg",
+"thumb": "open-home-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "open-home",
+"tags": [
+"hardwood",
+"dining room",
+"worn",
+"messy",
+"before"
+],
+"group": "open-home-before-01",
+"desc": "Breakfast area with table and chairs on a worn floor, before"
+},
+{
+"file": "open-home-before-02.jpg",
+"thumb": "open-home-before-02-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "open-home",
+"tags": [
+"hardwood",
+"living room",
+"worn",
+"messy",
+"fireplace",
+"before"
+],
+"group": "open-home-before-02",
+"desc": "Cluttered living room on a worn floor by a stone fireplace, before"
+},
+{
+"file": "open-home-after-01.jpg",
+"thumb": "open-home-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "open-home",
+"tags": [
+"hardwood",
+"maple",
+"empty room",
+"refinish",
+"after"
+],
+"group": "open-home-after-01",
+"desc": "Empty dining room with a bright refinished strip floor and arched doorways"
+},
+{
+"file": "open-home-after-02.jpg",
+"thumb": "open-home-after-02-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "open-home",
+"tags": [
+"hardwood",
+"maple",
+"fireplace",
+"empty room",
+"refinish",
+"after"
+],
+"group": "open-home-after-02",
+"desc": "Empty living room by a stone fireplace with a bright refinished strip floor"
+},
+{
+"file": "cleaner-product-01.jpg",
+"thumb": "cleaner-product-01-thumb.jpg",
+"kind": "product",
+"stage": "",
+"project": "cleaner",
+"tags": [
+"product",
+"cleaner",
+"hardwood",
+"mop"
+],
+"group": "cleaner-product-01",
+"desc": "Wood inlay floor pattern with the handle of a microfiber mop across it"
+},
+{
+"file": "holiday-product-01.jpg",
+"thumb": "holiday-product-01-thumb.jpg",
+"kind": "product",
+"stage": "",
+"project": "holiday",
+"tags": [
+"holiday",
+"thanksgiving",
+"turkey",
+"food",
+"weak"
+],
+"group": "holiday-product-01",
+"desc": "Roast turkey on a holiday table with side dishes, Thanksgiving only"
+},
+{
+"file": "showroom-fan-showroom-01.jpg",
+"thumb": "showroom-fan-showroom-01-thumb.jpg",
+"kind": "showroom",
+"stage": "",
+"project": "showroom-fan",
+"tags": [
+"showroom",
+"samples",
+"lvp",
+"vinyl",
+"fan"
+],
+"group": "lvp-fan",
+"desc": "Fan of vinyl plank samples on a wood sample table"
+},
+{
+"file": "team-team-06.jpg",
+"thumb": "team-team-06-thumb.jpg",
+"kind": "team",
+"stage": "",
+"project": "team",
+"tags": [
+"team",
+"crew",
+"sanding",
+"edging",
+"smiling"
+],
+"group": "team-team-06",
+"desc": "Crew member kneeling at a wall, smiling at the camera while working on the floor edge"
+},
+{
+"file": "team-team-07.jpg",
+"thumb": "team-team-07-thumb.jpg",
+"kind": "team",
+"stage": "",
+"project": "team",
+"tags": [
+"team",
+"crew",
+"smiling",
+"portrait"
+],
+"group": "team-crew-portrait",
+"desc": "Crew member standing and smiling in a doorway with hands together"
+},
+{
+"file": "split-oak-before-01.jpg",
+"thumb": "split-oak-before-01-thumb.jpg",
+"kind": "before",
+"stage": "before",
+"project": "split-oak",
+"tags": [
+"hardwood",
+"stairs",
+"old carpet",
+"worn",
+"tear out",
+"before"
+],
+"group": "split-oak-before-01",
+"desc": "Open room mid tear out with worn floor showing, wood railing behind"
+},
+{
+"file": "split-oak-after-01.jpg",
+"thumb": "split-oak-after-01-thumb.jpg",
+"kind": "after",
+"stage": "after",
+"project": "split-oak",
+"tags": [
+"hardwood",
+"stairs",
+"oak",
+"empty room",
+"after"
+],
+"group": "split-oak-after-01",
+"desc": "Same open room with a finished light oak floor and wood railing"
+}
+]
+}

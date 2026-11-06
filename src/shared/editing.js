@@ -168,7 +168,7 @@
   // to add it (or swap the one that's selected). The logo then drags and resizes like anything else.
   const footerVariants = el => typeof IMG !== 'undefined' && IMG.waves && !!IMG.waves[(el.style || 'a') + '-bottom-plain'];
   const BORDER_NAMES = { a:'Blue wave', b:'Plain wave', c:'White footer' };
-  const LOGO_NAMES = { lockup:'Stacked', mark:'Shield', wordmark:'Wide', footer:'Shield + website' };
+  const LOGO_NAMES = STUDIO.logoNames || { lockup:'Stacked', mark:'Shield', wordmark:'Wide', footer:'Shield + website' };
   let showPane = () => {};
   function openBranding(which){
     const t = document.querySelector('.rail-tabs [data-tab="media"]'); if (t) t.click();
@@ -234,7 +234,7 @@
     if (stickers) {
       const borders = h('div', { class:'brandgrid', id:'brandBorders' });
       // the team's picks plus the original white footer, none of them carrying the logo
-      const PICKS = [
+      const PICKS = STUDIO.borderPicks || [
         { style:'a', part:'bottom', bare:'plain', name:'Wave footer' },
         { style:'d', part:'bottom', bare:'plain', name:'Wave footer, crest left' },
         { style:'b', part:'bottom', bare:'plain', name:'Arch footer' },

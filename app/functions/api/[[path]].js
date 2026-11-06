@@ -15,11 +15,11 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 const MODEL = 'claude-opus-5-5';
-export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Brilliant Impact': 'brilliant-impact' };
-const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': 'Bakken-Young Funeral & Cremation Services', 'McMillan': 'McMillan Precision Electric Motors', 'Brilliant Impact': 'Brilliant Impact' };
+export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Integrity Flooring': 'integrity-flooring', 'Brilliant Impact': 'brilliant-impact' };
+const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': 'Bakken-Young Funeral & Cremation Services', 'McMillan': 'McMillan Precision Electric Motors', 'Integrity Flooring': 'Integrity Flooring', 'Brilliant Impact': 'Brilliant Impact' };
 // The clients whose months can be sent for review on a private link (clients.js marks the same
 // ones with review: true). Links for any other client don't open.
-export const REVIEW_CLIENTS = ['Spring Forth'];
+export const REVIEW_CLIENTS = ['Spring Forth', 'Integrity Flooring'];
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const now = () => new Date().toISOString();
 
@@ -242,7 +242,9 @@ const ACTIONS = {
         stickers: i === 0 ? (b.stickers || []).slice(0, 3).map(x => x.name) : [], ground: (b.grounds || ['paper'])[(i + off) % (b.grounds || ['paper']).length], reason: 'sample' })).map((o, i) => i === 0 && (b.stickers || []).length ? Object.assign(o, { template: 'illustrated' }) : o),
         slides: carousel ? (p.slides || []).map((sl, i) => ({ headline: sl.title, photoId: ids[i] || ids[0] || '' })) : [] };
     }
-    const templates = (b.templates || []).filter(t => TEMPLATE_HINTS[t]);
+    // a studio can describe its own layouts (STUDIO.aiHints); the rest fall back to the shared list
+    const hints = Object.assign({}, TEMPLATE_HINTS, b.templateHints || {});
+    const templates = (b.templates || []).filter(t => hints[t]);
     const stickers = (b.stickers || []).filter(x => x && x.name);
     const grounds = (b.grounds || []).filter(Boolean);
     const schema = designSchema(templates, b.frames || [], cands.map(c => c.id), stickers.map(x => x.name), grounds);
@@ -257,12 +259,13 @@ const ACTIONS = {
       '\nDescription: ' + (p.description || '') + '\nCreative direction: ' + (p.notes || '') + '\nImage idea: ' + (p.photoIdea || '') +
       '\nCaption:\n' + String(p.post || '').slice(0, 1500) +
       (carousel ? '\n\nCarousel slides (keep their order and meaning):\n' + (p.slides || []).map((sl, i) => (i + 1) + '. ' + sl.title + (sl.text ? ' / ' + sl.text : '')).join('\n') : '') +
-      '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + TEMPLATE_HINTS[t]).join('\n') +
+      '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + hints[t]).join('\n') +
       '\nBorders: ' + (b.frames || []).join(', ') + ', or none.' +
       (grounds.length ? '\nPage backgrounds: ' + grounds.join(', ') + ' (paper is their crumpled paper and the usual choice; sky and deep are their blues and mint and cream their card colours). Vary them across options so the feed is not all paper; keep strong contrast.' : '') +
       (stickers.length ? '\nDoodle stickers for the illustrated and scene layouts: ' + stickers.map(x => x.name + ' (' + (x.themes || []).join(', ') + ')').join('; ') + '.' : '') + '\n\n' +
       (carousel
         ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.'
+        : b.designRules ? b.designRules
         : 'Give three different options. At least two must use a real photo (headline, photo or collage layout) that shows what the caption and image idea describe; ' +
           'use a note card only when the whole message is one to three words, and a list only for real tips or questions in the caption. ' +
           'If none of the photos truly shows what the post is about (for example cooking, writing cards, a holiday), make one option illustrated or scene, with doodles that fit the topic, and put it first. ' +
@@ -271,7 +274,8 @@ const ACTIONS = {
       (p.noHead ? 'This post has no words on the graphic: use photo or collage layouts with an empty headline. ' : '') +
       'Never use em dashes.' });
     const system = [{ type: 'text', text: 'You are the art director for ' + (b.clientFull || b.client) + '’s social media graphics. ' +
-      'You choose layouts, headlines and photos so each graphic supports its approved post at a glance, and looks like the brand’s own posts.' }];
+      'You choose layouts, headlines and photos so each graphic supports its approved post at a glance, and looks like the brand’s own posts.' +
+      (b.brandNote ? ' ' + b.brandNote : '') }];
     const out = await callClaude(env, { system, content, schema, maxTokens: 4000, effort: 'low' });
     return { ok: true, options: out.options || [], slides: out.slides || [] };
   },

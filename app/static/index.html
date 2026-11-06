@@ -431,6 +431,19 @@ details.sec.small .in{padding:12px 14px}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.stylecards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stylecard{font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.stylecard:hover,.stylecard[aria-pressed="true"]{border-color:var(--gfx);box-shadow:0 0 0 2px var(--gfx)}
+.stylecard:focus-visible{outline:2px solid var(--gfx);outline-offset:2px}
+.stylecard img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;display:block}
+.stylecard .fan{position:relative;display:block;width:100%;aspect-ratio:4/5}
+.stylecard .fan img{position:absolute;width:62%;top:15%;left:19%;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.stylecard .fan img:nth-child(1){transform:translateX(-26%) rotate(-7deg)}
+.stylecard .fan img:nth-child(2){transform:translateX(26%) rotate(7deg)}
+.stylecard .fan img:nth-child(3){z-index:1}
+.stylecard b{font-size:15px}
+.stylecard .blurb{font-size:12.5px;line-height:1.35;color:var(--muted)}
+@media (max-width:640px){.stylecards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .batchframe{position:fixed;left:-20000px;top:0;width:1400px;height:900px;border:0;visibility:hidden}
 
 @media (max-width:1100px){ .ws-b{grid-template-columns:1fr;overflow:auto} .ws-l{border-right:0;border-bottom:1px solid var(--line);overflow:visible} .ws-r{min-height:760px} }
@@ -1436,7 +1449,7 @@ function previewSide(p){
           el('span', {}, p.status === 'approved' ? (canAI ? 'Create one now, open the Graphic Editor, or upload your own design.' : 'Open the Graphic Editor, or upload your own design.')
             : canAI ? 'The graphic is created when the post is approved. You can also upload your own design.' : hasStudio() ? 'Upload your own design, or make one in the Graphic Editor.' : 'Upload the design or photo for this post.'),
           el('div', { class:'row2' },
-            p.status === 'approved' && canAI ? el('button', { class:'btn sm gfx', onclick: () => autoGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
+            p.status === 'approved' && canAI ? el('button', { class:'btn sm gfx', onclick: async () => { if (await chooseStyle() !== null) autoGraphic(p, true); } }, icon('sparkle'), 'Create graphic') : null,
             el('button', { class:'btn sm primary', onclick: () => pickUpload(p) }, icon('upload'), 'Upload your own'))),
     n > 1 ? el('span', { class:'fb-count' }, (WS.pv + 1) + '/' + n) : null,
     n > 1 && WS.pv > 0 ? el('button', { class:'fb-nav l', 'aria-label':'Previous slide', onclick: () => { WS.pv--; renderWorkspace(); } }, icon('left')) : null,
@@ -2142,8 +2155,11 @@ async function undoGraphic(id){
 async function generateGraphic(){
   const p = ST.open && findPost(ST.open.id); if (!p || !WS.ready) return;
   if (p.status !== 'approved') { toast('Approve the post first'); return; }
+  // picking a style is the go-ahead, so replacing a generated graphic needs no second question
+  const style = await chooseStyle(anyGraphic(p) && !activeUpload(p) ? 'Click a style and new options build in that look. Undo brings the current graphic back.' : null);
+  if (style === null) return;
   if (anyGraphic(p)) {
-    if (!(await ask(activeUpload(p) ? 'Replace your uploaded design?' : 'Build new options?', activeUpload(p) ? 'AI builds new options. Undo brings the upload back.' : 'Undo brings the current graphic back.', 'Build new options'))) return;
+    if (style === undefined || activeUpload(p)) if (!(await ask(activeUpload(p) ? 'Replace your uploaded design?' : 'Build new options?', activeUpload(p) ? 'AI builds new options. Undo brings the upload back.' : 'Undo brings the current graphic back.', 'Build new options'))) return;
     WS.busy = 'save'; updateGraphicBar(p);
     try { await flushStudio(); await snapshotGraphic(findPost(p.id) || p, 'Replaced by AI options'); touch(findPost(p.id) || p); }
     catch (err) { WS.busy = ''; updateGraphicBar(p); toast('Couldn’t put the current graphic aside, so nothing was changed: ' + err.message); return; }
@@ -2276,7 +2292,7 @@ function studioDo(type){
   const p = ST.open && findPost(ST.open.id); if (!p || !WS.frame || !WS.ready) return;
   if (p.status !== 'approved') { toast('Approve the post first'); return; }
   WS.busy = type; WS.note = ''; updateGraphicBar(p);
-  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), slide: slideOn(p), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), slide: slideOn(p), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
 }
 function attachSaved(msg){
   const p = findPost(msg.postId); if (!p) return;
@@ -2342,6 +2358,35 @@ function onStudioMessage(e){
 // made to match the slides that are there.
 const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, only:{}, busy: id => GEN.cur === id || GEN.queue.includes(id) };
 const canBuild = () => !!(client().autoGraphics && ST.ping && ST.ping.ai);
+// Clients with more than one look choose it wherever a graphic gets generated. The choice is
+// remembered per client on this device, and every generate button reads the same one.
+const styleKey = () => 'gfx-style-' + ST.slug;
+function curStyle(){
+  const list = client().styles || [], v = store.get(styleKey());
+  return list.length ? (list.some(s => s.id === v) ? v : list[0].id) : undefined;
+}
+// The looks as picture cards. `pick` runs with the look clicked; `sel` marks the one chosen so far.
+function styleCards(pick, sel, allText){
+  const list = client().styles || [];
+  const pic = s => s.sample ? el('img', { src: '/' + ST.slug + '/' + s.sample, alt:'' })
+    : el('span', { class:'fan' }, ...list.filter(x => x.sample).map(x => el('img', { src: '/' + ST.slug + '/' + x.sample, alt:'' })));
+  const box = el('div', { class:'stylecards' });
+  const draw = chosen => box.replaceChildren(...list.map(s => el('button', { class:'stylecard', type:'button', 'aria-pressed': String(s.id === chosen),
+    onclick: () => { if (sel) draw(s.id); pick(s.id); } }, pic(s), el('b', {}, s.label), el('span', { class:'blurb' }, (s.id === 'all' && allText) || s.blurb))));
+  draw(sel);
+  return box;
+}
+// Asked when someone generates a graphic: resolves to the look they clicked (and remembers it),
+// to null if they close it, and straight away to undefined for a client with only one look.
+function chooseStyle(sub){
+  if (!(client().styles || []).length) return Promise.resolve(undefined);
+  return new Promise(res => {
+    let done = false; const finish = v => { if (done) return; done = true; res(v); };
+    const dlg = dialog('Choose a style', sub || 'Click a style and the graphic builds in that look.', [
+      styleCards(id => { store.set(styleKey(), id); close(); finish(id); })], [], 'wide');
+    const close = dlg.close; dlg.close = () => { close(); finish(null); };
+  });
+}
 const emptySlides = p => p.format === 'carousel' ? p.slides.filter((sl, i) => !(((p.slideGraphics || [])[i] || {}).graphic)) : [];
 function autoGraphic(p, asked){
   const c = client();
@@ -2389,8 +2434,8 @@ function onGenMessage(msg){
       // the slides as they are now: one that was removed meanwhile, or got an image, is left alone
       const idx = p.slides.map((sl, i) => only.includes(sl.id) && !(((p.slideGraphics || [])[i] || {}).graphic) ? i : -1).filter(i => i >= 0);
       if (!idx.length) return genDone();
-      GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'slides', post: clone(p), only: idx, ai: !!(ST.ping && ST.ping.ai) }, location.origin);
-    } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+      GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'slides', post: clone(p), only: idx, style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (msg.type === 'saved') {
     const p = findPost(msg.postId);
@@ -2434,6 +2479,7 @@ function openGraphics(autoStart){
   const go = el('button', { class:'btn gfx' }, icon('image'), 'Generate graphics');
   const msg = el('span', { class:'grow' });
   BATCH.dlg = dialog('Generate graphics for ' + MONTHS[ST.m], 'Built from each approved post: its topic, caption, description, category, format, creative direction and the client’s brand.', [
+    (client().styles || []).length ? el('div', {}, el('h4', { style:'margin:0 0 8px' }, 'Style'), styleCards(id => store.set(styleKey(), id), curStyle(), 'A mix across the month, so you can compare them.')) : null,
     listBox,
     redoable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, redo, 'Also regenerate the ' + redoable.length + ' that already have graphics (Undo on a post brings its current one back)') : null,
     uploaded.length ? el('p', { class:'hint' }, uploaded.length + ' approved post' + (uploaded.length === 1 ? ' has an uploaded design, so it\u2019s' : 's have uploaded designs, so they\u2019re') + ' skipped.') : null,
@@ -2469,7 +2515,7 @@ function onBatchMessage(msg){
     if (!msg.canGenerate) { BATCH.msg.textContent = 'This client’s studio can’t build graphics on its own yet. Open each post to design it by hand.'; finishBatch(); return; }
     BATCH.started = true; clearTimeout(BATCH.readyT);
     BATCH.msg.textContent = 'Building\u2026';
-    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set, ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set, style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (msg.type === 'progress') { const r = row(msg.postId); if (r) { r.className = 'st'; r.textContent = 'Building…'; } BATCH.msg.textContent = 'Post ' + (msg.index + 1) + ' of ' + msg.total; }
   if (msg.type === 'saved') {

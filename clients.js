@@ -46,9 +46,34 @@ window.BI_CLIENTS = [
       // phase 2: an Apps Script web app that files the PNG in Drive and writes column M
       driveEndpoint: null
     },
-    // client review links (Send for client review). Only Spring Forth for now; the API's
-    // REVIEW_CLIENTS list must match.
+    // client review links (Send for client review). The API's REVIEW_CLIENTS list must match.
     review: true
+  },
+  {
+    slug: 'integrity-flooring',
+    name: 'Integrity Flooring',
+    full: 'Integrity Flooring',
+    tagline: 'Social graphics',
+    accent: '#8f0000',
+    accent2: '#6c0d0f',
+    logo: 'integrity-flooring/logo.png',
+    // no Google Sheet: the calendar lives in the app. Posting days are the three they've used
+    // most since August 2026, and can be changed in the app's account settings.
+    calendar: {
+      postDays: ['Mon', 'Wed', 'Thu'],
+      formats: ['static', 'carousel'],
+      platforms: ['Facebook', 'Instagram'],
+      driveEndpoint: null
+    },
+    review: true,
+    // the looks offered when generating a graphic, with an example of each from their own posts
+    // ("all" gives one of each to compare)
+    styles: [
+      { id: 'classic', label: 'Classic', sample: 'art/styles/classic.jpg', blurb: 'Their familiar look: red bands, frames and logos.' },
+      { id: 'reveal', label: 'Reveal', sample: 'art/styles/reveal.jpg', blurb: 'A full photo and one huge line of text.' },
+      { id: 'gallery', label: 'Gallery', sample: 'art/styles/gallery.jpg', blurb: 'Warm white space, clean type and small labels.' },
+      { id: 'all', label: 'All three', blurb: 'One option in each style, to compare them.' }
+    ]
   },
   {
     slug: 'brilliant-impact',
