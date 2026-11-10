@@ -164,6 +164,8 @@ html.embed #driveBtn, html.embed .rail-tabs [data-tab="calendar"]{display:none!i
 html.embed body{background:var(--ground)}
 /* drafts belong to the stand-alone studio; in the calendar every change saves to the post */
 html.embed #right .sec:has(#drafts){display:none}
+/* the post's Business setting decides the brand; the editor doesn't have its own switch */
+html.embed .row:has(> #brandSeg){display:none}
 html.embed.opening .panel,html.embed.opening .toolbar{visibility:hidden}
 html.embed .app{grid-template-columns:272px minmax(0,1fr) 248px;gap:10px;padding:10px;min-height:100vh}
 html.embed .panel{top:10px;max-height:calc(100vh - 20px)}

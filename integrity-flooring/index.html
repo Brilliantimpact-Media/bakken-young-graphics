@@ -416,6 +416,8 @@ html.embed #driveBtn, html.embed .rail-tabs [data-tab="calendar"]{display:none!i
 html.embed body{background:var(--ground)}
 /* drafts belong to the stand-alone studio; in the calendar every change saves to the post */
 html.embed #right .sec:has(#drafts){display:none}
+/* the post's Business setting decides the brand; the editor doesn't have its own switch */
+html.embed .row:has(> #brandSeg){display:none}
 html.embed.opening .panel,html.embed.opening .toolbar{visibility:hidden}
 html.embed .app{grid-template-columns:272px minmax(0,1fr) 248px;gap:10px;padding:10px;min-height:100vh}
 html.embed .panel{top:10px;max-height:calc(100vh - 20px)}
@@ -2821,6 +2823,14 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     syncControls(); renderInspector(); renderResults(); renderQuickFields(); fitCanvas();
     return true;
   }
+  // A studio with more than one business (its Brand switch) always uses the post's own business;
+  // in the calendar the switch is hidden and the post's Business setting decides.
+  function syncBrand(post){
+    if (!post || !post.brand || !document.getElementById('brandSeg') || S.brand === post.brand) return false;
+    S.brand = post.brand; S.logoOff = null;
+    layout(); syncControls(); renderInspector();
+    return true;
+  }
   const designOf = (post, slide) => slide != null ? (post.slideGraphics && post.slideGraphics[slide] || {}).design : post.design;
 
   // Put the post on the canvas: its saved design if it has one, otherwise a clean page with
@@ -3161,6 +3171,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         await flush();
         const how = await open(post, msg.slide);
         CUR = { post, slide: msg.slide }; markClean();
+        // a graphic made for the other business takes this post's: it counts as a change, so it saves
+        if (syncBrand(post)) render();
         tell({ type:'opened', postId: post.id, slide: msg.slide, how });
         break;
       }
@@ -5184,7 +5196,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611101312"></script>
+<script src="../clients.js?v=202611101319"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

@@ -1592,8 +1592,6 @@ function editorSide(p){
 
   const noHead = el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, el('input', { type:'checkbox', checked: !!p.noHead,
     onchange: e => { p.noHead = e.target.checked; p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); } }), 'No headline on the graphic (photo only)');
-  const regenHow = el('input', { type:'text', placeholder:'Optional: what to change (e.g. warmer, mention the open house)', 'data-k':'_regen' });
-  const regen = el('button', { class:'btn sm', disabled: !(ST.ping && ST.ping.ai), onclick: () => regenerate(p, regenHow.value.trim(), regen) }, icon('redo'), 'Rewrite this post');
 
   // an empty post (made with +) can be written by AI for its own day
   const empty = !(p.title || '').trim() && !(p.post || '').trim();
@@ -1620,7 +1618,8 @@ function editorSide(p){
     slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic, built to match the others. The sparkle button writes a slide with AI; type a rough idea in it first to steer it. A slide with no words becomes a photo slide.')) : null,
     section('sched', 'Date, category and format', true,
       el('div', { class:'two' }, field('Scheduled date', date), field('Category', catSel)),
-      brands().length ? field('Business', el('select', { 'data-k':'brand', onchange: e => { const v = e.target.value; edit(() => { p.brand = v; p.platforms = brandPlatforms(p, p.platforms); }); renderWorkspace(); } },
+      brands().length ? field('Business', el('select', { 'data-k':'brand', onchange: e => { const v = e.target.value; edit(() => { p.brand = v; p.platforms = brandPlatforms(p, p.platforms); }); renderWorkspace();
+          if (anyGraphic(p) && !activeUpload(p)) { relogo(p); toast('Business changed. The graphic is getting ' + (brandById(v) ? brandById(v).label + '\u2019s' : 'its') + ' logo.'); } } },
         ...brands().map(b => el('option', { value: b.id, selected: p.brand === b.id }, b.full || b.label)))) : null,
       el('div', { class:'two' }, field('Format', fmtSel), field('Event or holiday', el('div', {}, evInput, evList))),
       plats ? field('Platforms', plats) : null),
@@ -1634,14 +1633,12 @@ function editorSide(p){
         el('small', {}, when(v.at) + ' · ' + (v.by && v.by !== 'team' ? v.by + ' (client)' : 'team')),
         el('b', {}, v.title || v.hook || 'Untitled'), '\n' + String(v.post || '').slice(0, 160) + (String(v.post || '').length > 160 ? '…' : ''),
         el('div', { style:'margin-top:6px' }, el('button', { class:'btn sm', onclick: () => restoreVersion(p, v) }, icon('undo'), 'Restore'))))) : null,
-    section('ai', 'Rewrite with AI', false, regenHow, el('div', {}, regen),
-      el('p', { class:'hint' }, 'Writes a new version of this post only. The current wording is kept under Earlier wording.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
     el('div', { class:'danger-row' }, el('span', {}, 'Removes only this post. Other posts and months aren’t touched.'),
       el('button', { class:'btn sm no', onclick: () => deletePost(p) }, icon('trash'), 'Delete post'))));
 }
 
 function reviseBar(p){
-  if (WS.rewriting && WS.rewriting.id === p.id) return el('div', { class:'note' }, el('span', { class:'spin', style:'width:16px;height:16px;border-width:2px', 'aria-hidden':'true' }), el('b', {}, 'Rewriting the caption from ' + (WS.rewriting.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '\u2026'));
+  if (WS.rewriting && WS.rewriting.id === p.id) return el('div', { class:'note' }, el('span', { class:'spin', style:'width:16px;height:16px;border-width:2px', 'aria-hidden':'true' }), el('b', {}, WS.rewriting.from === 'post' ? 'Writing a new post\u2026' : 'Rewriting the caption from ' + (WS.rewriting.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '\u2026'));
   if (WS.undo && WS.undo.id === p.id) return el('div', { class:'note' }, el('span', {}, el('b', {}, WS.undo.what), '. The post is back in Needs review.'),
     el('span', { class:'spacer' }), el('button', { class:'btn sm', onclick: () => undoRewrite(p) }, icon('undo'), 'Undo'));
   const notes = openNotes(p);
@@ -2204,6 +2201,7 @@ async function generateGraphic(){
 }
 async function askNote(p, status){
   if (status === 'revision') return askRevision(p);
+  if (status === 'rejected') return askReject(p);
   const why = status === 'rejected' ? await askText('Reject this post?', 'Why? (optional) It goes with the post, so the next version avoids it.', 'e.g. Not the right month for this topic', 'Reject')
     : await askText('What needs to change?', 'Write it so the next version gets it right.', 'e.g. Mention the open house on the 14th', 'Send back for revision', true);
   if (why == null) return;
@@ -2216,6 +2214,23 @@ function openNotes(p, from){
   return from === 'client'
     ? (p.clientComments || []).filter(c => c.decision === 'changes' && c.note && c.at > since).map(c => ({ note: c.note, at: c.at }))
     : (p.feedback || []).filter(f => f.decision === 'revision' && f.note && f.at > since).map(f => ({ note: f.note, at: f.at })).sort((a, b) => a.at < b.at ? -1 : 1);
+}
+// Reject: just reject it (with an optional reason), or have AI write a different post for that day
+function askReject(p){
+  const aiOn = !!(ST.ping && ST.ping.ai);
+  const box = el('textarea', { rows:3, placeholder:'Optional: why, or what the new post should be about', style:'width:100%' });
+  const just = el('button', { class:'btn no' }, 'Just reject');
+  const write = aiOn ? el('button', { class:'btn primary' }, icon('sparkle'), 'Rewrite with AI') : null;
+  const dlg = dialog('Reject this post?', aiOn ? 'Just reject it, or have AI write a new post for this day.' : 'Add a reason if you like. It goes with the post.', [box,
+    aiOn ? el('p', { class:'hint' }, 'A new post goes back to Needs review. Undo brings this one back.') : null],
+    [el('span', { class:'grow' }), just, write]);
+  just.onclick = () => { setStatus(p, 'rejected', box.value.trim()); dlg.close(); renderWorkspace(); render(); };
+  if (write) write.onclick = () => {
+    const why = box.value.trim();
+    dlg.close();
+    regenerate(p, 'The team rejected this post' + (why ? ': ' + why : '') + '. Write a different post for this date' + (why ? ' that answers that' : '') + '.');
+  };
+  setTimeout(() => box.focus(), 30);
 }
 function askRevision(p){
   const aiOn = !!(ST.ping && ST.ping.ai), earlier = openNotes(p);
@@ -2307,9 +2322,9 @@ function versionOf(p, by){
   return { title: p.title || '', description: p.description || '', bucket: p.bucket || '', format: p.format, hook: p.hook || '', post: p.post || '',
            slides: clone(p.slides || []), notes: p.notes || '', photoIdea: p.photoIdea || '', at: new Date().toISOString(), by };
 }
-async function regenerate(p, how, btn){
-  if (p.status === 'approved' && !(await ask('Rewrite an approved post?', 'This post is approved. A new version goes back to Needs review.', 'Write a new version'))) return;
-  btn.disabled = true; btn.lastChild.textContent = 'Writing…';
+// A whole new post for the same day, written by AI (from Reject). `how` steers it.
+async function regenerate(p, how){
+  WS.rewriting = { id: p.id, from: 'post' }; renderOpen(p);
   try {
     const c = client(), a = account(), m = findMonth(p);
     const examples = await pastExamples(m.key);
@@ -2320,10 +2335,11 @@ async function regenerate(p, how, btn){
     p = findPost(p.id) || p;
     const before = wordsNow(p), fmt0 = p.format;
     // the format only changes when the instruction asks for it; the slides follow the format
-    applyRewrite(p, x, 'Regenerated' + (how ? ': ' + how : ''));
-    WS.undo = p.format === fmt0 ? { id: p.id, before, what: 'Post rewritten with AI' } : null;
-    renderWorkspace(true); render(); toast('New version written. Review it before approving.');
-  } catch (err) { toast('Couldn’t regenerate: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Rewrite this post'; }
+    applyRewrite(p, x, 'Rewritten with AI after it was rejected' + (how ? ': ' + how : ''));
+    WS.undo = p.format === fmt0 ? { id: p.id, before, what: 'A new post was written with AI' } : null;
+    toast('New post written. Review it before approving.');
+  } catch (err) { toast('Couldn\u2019t write a new post: ' + err.message); }
+  finally { WS.rewriting = null; const q = findPost(p.id); if (q) { if (ST.open && ST.open.id === q.id) renderWorkspace(true); render(); } }
 }
 
 // ---------- 3. graphics: only for approved posts ----------
@@ -2460,7 +2476,8 @@ function onStudioMessage(e){
 // and a result that arrives after someone uploaded or removed a graphic is dropped.
 // GEN.only: for a carousel that already has graphics, the slides (by id) still to build; they're
 // made to match the slides that are there.
-const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, only:{}, busy: id => GEN.cur === id || GEN.queue.includes(id) };
+// GEN.relogo: posts whose graphics are re-saved with their business's logo (the Business changed)
+const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, only:{}, relogo:new Set(), steps:[], busy: id => GEN.cur === id || GEN.queue.includes(id) };
 const canBuild = () => !!(client().autoGraphics && ST.ping && ST.ping.ai);
 // Clients with more than one look choose it wherever a graphic gets generated. The choice is
 // remembered per client on this device, and every generate button reads the same one.
@@ -2519,7 +2536,8 @@ function genNext(){
   if (GEN.cur || !GEN.queue.length) return;
   GEN.cur = GEN.queue.shift();
   const p = findPost(GEN.cur);
-  if (!p || p.status !== 'approved' || (anyGraphic(p) && !GEN.only[GEN.cur])) { delete GEN.only[GEN.cur]; GEN.cur = null; return genNext(); }
+  const relogo = GEN.relogo.has(GEN.cur);
+  if (!p || (!relogo && (p.status !== 'approved' || (anyGraphic(p) && !GEN.only[GEN.cur])))) { delete GEN.only[GEN.cur]; GEN.relogo.delete(GEN.cur); GEN.cur = null; return genNext(); }
   GEN.startedAt = new Date().toISOString(); GEN.post = clone(p); GEN.mine = false;
   if (GEN.frame) GEN.frame.remove();
   GEN.frame = el('iframe', { class:'batchframe', src: '/' + ST.slug + '/?embed=1', title:'Graphic builder', 'aria-hidden':'true' });
@@ -2527,7 +2545,7 @@ function genNext(){
   clearTimeout(GEN.t); GEN.t = setTimeout(() => genDone('The graphic builder didn\u2019t answer. Try Create graphic again.'), 180000);
 }
 function genDone(err){
-  const id = GEN.cur; clearTimeout(GEN.t); delete GEN.only[id];
+  const id = GEN.cur; clearTimeout(GEN.t); delete GEN.only[id]; GEN.relogo.delete(id); GEN.steps = [];
   if (err && id) { const p = findPost(id); if (p) { p.graphicError = err; touch(p); } toast(err); }
   GEN.cur = null; GEN.mine = false; const f = GEN.frame; GEN.frame = null; setTimeout(() => f && f.remove(), 500);
   if (ST.open && ST.open.id === id && WS.mode === 'content') renderWorkspace();
@@ -2535,14 +2553,27 @@ function genDone(err){
 }
 function onGenMessage(msg){
   if (msg.type === 'ready') {
-    if (!msg.canGenerate) return genDone('This studio can\u2019t build graphics on its own.');
     const only = GEN.only[GEN.cur], p = findPost(GEN.cur);
+    if (GEN.relogo.has(GEN.cur)) {
+      // each graphic made in the studio is opened (which gives it the post's business) and saved again
+      if (!p) return genDone();
+      GEN.steps = p.format === 'carousel' ? p.slides.map((sl, i) => { const g = ((p.slideGraphics || [])[i] || {}); return g.graphic && g.design && gfxSource(g.graphic) !== 'upload' ? i : -1; }).filter(i => i >= 0)
+        : (p.design && gfxSource(p.graphic) !== 'upload' ? [null] : []);
+      return relogoStep(p);
+    }
+    if (!msg.canGenerate) return genDone('This studio can\u2019t build graphics on its own.');
     if (only && p) {
       // the slides as they are now: one that was removed meanwhile, or got an image, is left alone
       const idx = p.slides.map((sl, i) => only.includes(sl.id) && !(((p.slideGraphics || [])[i] || {}).graphic) ? i : -1).filter(i => i >= 0);
       if (!idx.length) return genDone();
       GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'slides', post: clone(p), only: idx, style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
     } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+  }
+  if (GEN.relogo.has(GEN.cur)) {
+    if (msg.type === 'opened') GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'save', post: clone(findPost(GEN.cur)), slide: msg.slide }, location.origin);
+    if (msg.type === 'saved') { attachSaved(msg); GEN.steps.shift(); relogoStep(findPost(GEN.cur)); }
+    if (msg.type === 'error') genDone(msg.error);
+    return;
   }
   if (msg.type === 'saved') {
     const p = findPost(msg.postId);
@@ -2561,6 +2592,18 @@ function onGenMessage(msg){
   if (msg.type === 'batchDone') genDone();
 }
 
+function relogoStep(p){
+  if (!p || !GEN.steps.length) { if (p) renderOpen(p); return genDone(); }
+  GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'open', post: clone(p), slide: GEN.steps[0] }, location.origin);
+}
+// The post's business changed: its graphics get that business's logo (an uploaded design is left as it is)
+function relogo(p){
+  if (!hasStudio() || !anyGraphic(p) || GEN.relogo.has(p.id)) return;
+  if (WS.mode === 'graphic' && WS.frameFor === p.id) return studioDo('open');   // the open editor updates itself
+  GEN.relogo.add(p.id);
+  if (GEN.cur !== p.id && !GEN.queue.includes(p.id)) GEN.queue.push(p.id);
+  genNext();
+}
 // Batch: every approved post in the month that needs a graphic, built and saved one after another
 const BATCH = { frame:null, rows:{}, dlg:null, running:false, done:0, failed:0 };
 function openGraphics(autoStart){

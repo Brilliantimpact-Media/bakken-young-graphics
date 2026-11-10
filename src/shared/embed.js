@@ -62,6 +62,14 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     syncControls(); renderInspector(); renderResults(); renderQuickFields(); fitCanvas();
     return true;
   }
+  // A studio with more than one business (its Brand switch) always uses the post's own business;
+  // in the calendar the switch is hidden and the post's Business setting decides.
+  function syncBrand(post){
+    if (!post || !post.brand || !document.getElementById('brandSeg') || S.brand === post.brand) return false;
+    S.brand = post.brand; S.logoOff = null;
+    layout(); syncControls(); renderInspector();
+    return true;
+  }
   const designOf = (post, slide) => slide != null ? (post.slideGraphics && post.slideGraphics[slide] || {}).design : post.design;
 
   // Put the post on the canvas: its saved design if it has one, otherwise a clean page with
@@ -402,6 +410,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
         await flush();
         const how = await open(post, msg.slide);
         CUR = { post, slide: msg.slide }; markClean();
+        // a graphic made for the other business takes this post's: it counts as a change, so it saves
+        if (syncBrand(post)) render();
         tell({ type:'opened', postId: post.id, slide: msg.slide, how });
         break;
       }
