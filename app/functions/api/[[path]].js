@@ -341,6 +341,33 @@ const ACTIONS = {
     const out = await callClaude(env, { system, content, schema, maxTokens: 1500, effort: 'low' });
     return { ok: true, slide: { title: out.title || '', text: out.text || '' } };
   },
+  // A new caption from revision notes (the team's own, or the client's change requests). Only the caption changes: the topic, headline,
+  // graphic and everything else on the post stay as they are.
+  'ai.caption': async (env, b) => {
+    const p = b.post || {}, notes = (b.notes || []).map(n => String(n || '').trim()).filter(Boolean);
+    if (!notes.length) return { ok: false, error: 'Write what needs to change first' };
+    if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY)
+      return { ok: true, fake: true, post: 'Sample rewrite (' + notes[notes.length - 1] + '): ' + String(p.post || '').split(/\s+/).slice(0, 30).join(' ') };
+    const { system, content } = await voiceContext(env, b);
+    const len = captionLength(b.examples);
+    content.push({ type: 'text', text:
+      (b.brand ? 'This post is for ' + b.brand + '. ' + ONE_BRAND + '\n\n' : '') +
+      'Rewrite only the caption of this post, following the revision notes from ' + (b.from === 'client' ? 'the client' : 'the team') + '.\n\n' +
+      'Revision notes (oldest first; follow all of them, and if two disagree the newest wins):\n' + notes.map(n => '- ' + n).join('\n') + '\n\n' +
+      'The post:\nDate: ' + (p.iso || '') + '\nTopic: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nFormat: ' + (p.format || '') +
+      '\nHeadline on the graphic: ' + (p.hook || '') + '\nDescription: ' + (p.description || '') +
+      ((p.slides || []).length ? '\nSlides:\n' + p.slides.map((sl, i) => (i + 1) + '. ' + (sl.title || '') + (sl.text ? ': ' + sl.text : '')).join('\n') : '') +
+      '\n\nCurrent caption (start from this; the team may already have edited it by hand):\n' + (p.post || '') + '\n\n' +
+      'Do what the notes ask: that can mean a new angle, new content (for example, about a holiday or a tradition), or a different length. ' +
+      'Keep what they don\u2019t ask to change, keep every link exactly as written, and keep the hashtags unless a note says otherwise. ' +
+      'You may write about general, well-known things a note asks for, but never invent specific names, dates, numbers, prices or quotes; ' +
+      'use [CONFIRM: what is needed] where a detail is missing. ' +
+      (len ? 'If no note asks for a length, keep it to about ' + len[0] + ' to ' + len[1] + ' words. ' : '') +
+      'Never use em dashes. Return the caption exactly as it should be posted.' });
+    const schema = { type: 'object', properties: { caption: { type: 'string' } }, required: ['caption'], additionalProperties: false };
+    const out = await callClaude(env, { system, content, schema, maxTokens: 3000, effort: 'low' });
+    return { ok: true, post: out.caption };
+  },
   // kept for older studio pages: the same as regenerating with an instruction
   'ai.rewrite': async (env, b) => ACTIONS['ai.regen'](env, b),
   // Read an uploaded school or event calendar (PDF, image or text) into a list of events to check.
@@ -638,7 +665,9 @@ function fakeEvents() {
 
 // The client's voice: past posts and the messaging guide, the same for every request in a month
 async function voiceContext(env, b) {
-  const examples = (b.examples || []).map(p => '[' + p.bucket + '] ' + (p.hook ? 'Hook: ' + p.hook + '\n' : '') + p.post).join('\n\n---\n\n');
+  // the calendar sends every post the client wrote: the newest 36 show the voice, all of them set the length
+  const examples = (b.examples || []).slice(-36).map(p => '[' + p.bucket + '] ' + (p.hook ? 'Hook: ' + p.hook + '\n' : '') + p.post).join('\n\n---\n\n');
+  const len = captionLength(b.examples);
   const system = [{ type: 'text', text:
     'You plan and write social media content for ' + (b.clientFull || b.client) + '. A person on the agency team reviews every ' +
     'post before any graphic is made, so write strong first drafts they only need to tweak.\n\n' +
@@ -652,8 +681,9 @@ async function voiceContext(env, b) {
     ((b.buckets || []).join(', ') || 'none set') + '; a format, one of: ' +
     (b.formats || ['static']).map(f => f + ' (' + (FORMAT_HINTS[f] || f) + ')').join(', ') + '; the platforms it goes to' +
     ((b.platforms || []).length ? ' (' + b.platforms.join(', ') + ', usually all of them)' : '') + '; the event it connects to, if any; ' +
-    'a hook, the headline printed on the graphic, 3 to 10 words; the caption, written like the past posts, usually 60 to 150 ' +
-    'words, short paragraphs, ending with a clear call to action, hashtags only if the past posts use them; for a carousel, ' +
+    'a hook, the headline printed on the graphic, 3 to 10 words; the caption, written like the past posts, ' +
+    (len ? 'about ' + len[0] + ' to ' + len[1] + ' words (the length of their own past posts; keep to it even where the messaging guide allows longer), '
+      : 'usually 60 to 150 words, ') + 'short paragraphs, ending with a clear call to action, hashtags only if the past posts use them; for a carousel, ' +
     '3 to 6 slides, each with a short title (the words on that slide, under 10 words) and a line of supporting text, building ' +
     'from a hook slide to a closing invitation; creative notes for the graphic; and a photo idea, one short line describing an ' +
     'ordinary photo from their own library (for example: a child working on math at a desk; families at a project table).' +
@@ -671,6 +701,15 @@ async function voiceContext(env, b) {
   // everything before the varying request is the same for a whole month's drafting: cache it
   (content.length ? content : system)[(content.length ? content : system).length - 1].cache_control = { type: 'ephemeral' };
   return { system, content };
+}
+
+// How long the client's own captions run: the middle of their past posts, to the nearest 10 words.
+// The calendar sends only posts the client wrote, never AI drafts, so this can't creep longer.
+function captionLength(examples) {
+  const n = (examples || []).map(p => String(p.post || '').split(/\s+/).filter(Boolean).length).filter(x => x >= 10).sort((a, c) => a - c);
+  if (n.length < 8) return null;
+  const at = q => Math.round(n[Math.floor(q * (n.length - 1))] / 10) * 10;
+  return [Math.max(30, at(0.2)), Math.max(60, at(0.8))];
 }
 
 async function claude(env, b, userText, maxTokens) {

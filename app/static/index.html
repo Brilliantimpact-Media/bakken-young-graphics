@@ -745,7 +745,7 @@ function mergeClient(was, p) {
 // Two people on the team changing the same post: the words and the graphic are kept apart, and
 // each side keeps whichever was changed more recently, so a caption edit and a graphic upload
 // made at the same time both survive. Earlier graphics from both sides are kept.
-const TEXT_FIELDS = ['title', 'description', 'hook', 'post', 'notes', 'photoIdea', 'event', 'platforms', 'noHead', 'bucket'];
+const TEXT_FIELDS = ['title', 'description', 'hook', 'post', 'notes', 'photoIdea', 'event', 'platforms', 'noHead', 'bucket', 'revisedAt', 'aiWritten'];
 const GFX_FIELDS = ['graphic', 'design', 'slideGraphics', 'graphicError'];
 function mergeTeam(theirs, local){
   const hist = (theirs.graphicHistory || []).concat(local.graphicHistory || []);
@@ -1151,6 +1151,7 @@ function addPost(iso){
 // ---------- 1. writing the month (words only) ----------
 // kept for ten minutes per client and month, so writing slide after slide doesn't reload them each time
 const EXAMPLES = {};
+const byAI = p => p.source === 'ai' || !!p.aiWritten || (p.feedback || []).some(f => /^(Written with AI|Regenerated|Rewritten|Caption rewritten)/.test(f.note || ''));
 async function pastExamples(beforeKey){
   const k = ST.slug + '|' + beforeKey, hit = EXAMPLES[k];
   if (hit && Date.now() - hit.at < 600000) return hit.list;
@@ -1161,10 +1162,12 @@ async function pastExamples(beforeKey){
 async function loadExamples(beforeKey){
   const c = client(), out = [];
   const j = await api('cal.list', { client: c.name }).catch(() => ({}));
-  const keys = (j.months || []).map(x => x.month).filter(k => k < beforeKey).sort().slice(-8);
+  // only posts the client wrote themselves: AI drafts, even approved ones, would teach the AI its
+  // own habits and each month would drift further from how the client really sounds
+  const keys = (j.months || []).map(x => x.month).filter(k => k < beforeKey).sort();
   const got = await Promise.all(keys.map(k => api('cal.get', { client: c.name, month: k }).catch(() => null)));
-  got.forEach(g => { if (g && g.data) (g.data.posts || []).forEach(p => { if ((p.status === 'approved' || p.approved) && p.post) out.push({ bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post }); }); });
-  return out.slice(-36);
+  got.forEach(g => { if (g && g.data) (g.data.posts || []).forEach(p => { if ((p.status === 'approved' || p.approved) && p.post && !byAI(p)) out.push({ bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post }); }); });
+  return out;
 }
 function openGenerate(){
   const m = cur(); if (!m) return;
@@ -1611,7 +1614,7 @@ function editorSide(p){
       el('div', { class:'field capbox' }, el('label', { class:'lbl-lg' }, 'Caption'), cap,
         el('div', { class:'capmeta' }, el('span', { id:'capCount' }, capCount(p.post)), el('span', {}, 'Saves automatically')))),
     el('div', { class:'card' }, el('div', { class:'card-h' }, el('h3', {}, 'Review'), el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)),
-      decide, back,
+      decide, back, reviseBar(p),
       el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); noteBox.value = ''; touch(p); renderWorkspace(); } }, 'Add note'))),
       thread.length ? el('div', { class:'notes' },
         ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
@@ -1637,6 +1640,16 @@ function editorSide(p){
       el('p', { class:'hint' }, 'Writes a new version of this post only. The current wording is kept under Earlier wording.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
     el('div', { class:'danger-row' }, el('span', {}, 'Removes only this post. Other posts and months aren’t touched.'),
       el('button', { class:'btn sm no', onclick: () => deletePost(p) }, icon('trash'), 'Delete post'))));
+}
+
+function reviseBar(p){
+  if (WS.rewriting && WS.rewriting.id === p.id) return el('div', { class:'note' }, el('span', { class:'spin', style:'width:16px;height:16px;border-width:2px', 'aria-hidden':'true' }), el('b', {}, 'Rewriting the caption from ' + (WS.rewriting.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '\u2026'));
+  if (WS.undo && WS.undo.id === p.id) return el('div', { class:'note' }, el('span', {}, el('b', {}, 'Caption rewritten'), ' from ' + (WS.undo.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '. The post is back in Needs review.'),
+    el('span', { class:'spacer' }), el('button', { class:'btn sm', onclick: () => undoRewrite(p) }, icon('redo'), 'Undo'));
+  const notes = openNotes(p);
+  if (p.status !== 'revision' || !notes.length || !(ST.ping && ST.ping.ai)) return null;
+  return el('div', { class:'note warn' }, el('span', {}, el('b', {}, notes.length + ' revision note' + (notes.length === 1 ? '' : 's')), ' waiting. AI can rewrite the caption from ' + (notes.length === 1 ? 'it' : 'them') + '.'),
+    el('span', { class:'spacer' }), el('button', { class:'btn sm primary', onclick: () => rewriteCaption(p.id) }, icon('sparkle'), 'Rewrite based on revisions'));
 }
 
 // What the client said on their review link: where the post stands with them, their latest
@@ -1668,7 +1681,9 @@ function feedbackCard(p){
       el('span', { class:'who' }, el('b', {}, why.name || 'Client'), ' · ' + fullWhen(why.at))) : null,
     rest.length ? el('details', { class:'sec small', open: rest.length <= 4 || null },
       el('summary', {}, 'Feedback history (' + rest.length + ')'), el('div', { class:'in notes' }, ...rest.map(line))) : null,
-    hot ? el('p', { class:'hint' }, 'Once the changes are made, approve the post or move it back to Needs review. The client\u2019s notes stay here.') : null);
+    hot ? el('p', { class:'hint' }, 'Once the changes are made, approve the post or move it back to Needs review. The client\u2019s notes stay here.') : null,
+    openNotes(p, 'client').length && ST.ping && ST.ping.ai && !(WS.rewriting && WS.rewriting.id === p.id) ? el('div', {},
+      el('button', { class:'btn sm primary', onclick: () => rewriteCaption(p.id, 'client') }, icon('sparkle'), 'Rewrite caption from client feedback')) : null);
 }
 
 // One post written by AI for the day it sits on, with the same guide, examples and events as
@@ -1693,6 +1708,7 @@ async function writePost(id, about, btn){
       slides: x.format === 'carousel' && a.formats.includes('carousel') ? (x.slides || []).map(sl => Object.assign({ id: 'sl' + Math.random().toString(36).slice(2, 9) }, sl)) : [],
       notes: x.notes || '', photoIdea: x.photoIdea || '', status: 'review', approved: false });
     p.textAt = new Date().toISOString();
+    p.aiWritten = true;
     p.feedback.push({ note: 'Written with AI' + (about ? ': ' + about : ''), name: reviewer(), at: p.textAt, decision:'review' });
     touch(p);
     if (ST.open && ST.open.id === id) renderWorkspace(true);
@@ -2192,10 +2208,71 @@ async function generateGraphic(){
   studioDo('generate');
 }
 async function askNote(p, status){
+  if (status === 'revision') return askRevision(p);
   const why = status === 'rejected' ? await askText('Reject this post?', 'Why? (optional) It goes with the post, so the next version avoids it.', 'e.g. Not the right month for this topic', 'Reject')
     : await askText('What needs to change?', 'Write it so the next version gets it right.', 'e.g. Mention the open house on the 14th', 'Send back for revision', true);
   if (why == null) return;
   setStatus(p, status, why.trim()); renderWorkspace(); render();
+}
+// The notes a rewrite works from, oldest first: the team's Needs revision notes, or the changes
+// the client asked for on their review link. Only those since the caption was last rewritten count.
+function openNotes(p, from){
+  const since = p.revisedAt || '';
+  return from === 'client'
+    ? (p.clientComments || []).filter(c => c.decision === 'changes' && c.note && c.at > since).map(c => ({ note: c.note, at: c.at }))
+    : (p.feedback || []).filter(f => f.decision === 'revision' && f.note && f.at > since).map(f => ({ note: f.note, at: f.at })).sort((a, b) => a.at < b.at ? -1 : 1);
+}
+function askRevision(p){
+  const aiOn = !!(ST.ping && ST.ping.ai), earlier = openNotes(p);
+  const box = el('textarea', { rows:4, placeholder:'e.g. Make it longer, about the traditions of Thanksgiving.', style:'width:100%' });
+  const msg = el('p', { class:'hint', hidden:true, style:'color:var(--no)' }, 'Write what needs to change first.');
+  const save = el('button', { class:'btn' }, 'Add to notes');
+  const write = el('button', { class:'btn primary', disabled: !aiOn, title: aiOn ? '' : 'AI writing isn\u2019t set up on this server' }, icon('sparkle'), 'Rewrite based on revisions');
+  const dlg = dialog('What needs to change?', 'Add it to the notes for whoever revises the post, or have AI rewrite the caption from it now.', [box,
+    earlier.length ? el('div', { class:'box' }, el('h4', {}, 'Also in the rewrite: ' + earlier.length + ' earlier note' + (earlier.length === 1 ? '' : 's')),
+      el('ul', {}, ...earlier.map(n => el('li', {}, n.note)))) : null,
+    msg, el('p', { class:'hint' }, 'A rewrite changes only the caption, as the notes ask: shorter, longer, a new angle or new content. It keeps links and hashtags, and the current caption is kept under Earlier wording with an Undo.')],
+    [el('span', { class:'grow' }), save, write]);
+  const note = () => { const v = box.value.trim(); if (v) setStatus(p, 'revision', v); return v; };
+  save.onclick = () => { if (!box.value.trim()) { msg.hidden = false; box.focus(); return; } note(); dlg.close(); renderWorkspace(); render(); };
+  write.onclick = () => {
+    if (!box.value.trim() && !earlier.length) { msg.hidden = false; box.focus(); return; }
+    if (!note()) setStatus(p, 'revision');
+    dlg.close(); renderWorkspace(); render(); rewriteCaption(p.id);
+  };
+  setTimeout(() => box.focus(), 30);
+}
+// A new caption from the open revision notes. Nothing else on the post changes; the caption it had
+// goes under Earlier wording, and Undo puts it straight back.
+async function rewriteCaption(id, from){
+  let p = findPost(id); if (!p) return;
+  const notes = openNotes(p, from); if (!notes.length) { toast(from === 'client' ? 'The client hasn\u2019t asked for changes since the last rewrite' : 'There are no revision notes to rewrite from'); return; }
+  const c = client(), a = account(), m = findMonth(p);
+  WS.rewriting = { id, from }; if (ST.open && ST.open.id === id) renderWorkspace();
+  try {
+    const examples = await pastExamples(m.key);
+    const j = await api('ai.caption', { brand: brandName(p), client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats,
+      platforms: a.platforms, strategy: a.strategy, examples, post: postForAI(p), notes: notes.map(n => n.note), from });
+    p = findPost(id); if (!p) return;
+    const before = { post: p.post, status: p.status, revisedAt: p.revisedAt || '' };
+    p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+    p.post = j.post; p.aiWritten = true;
+    p.revisedAt = p.textAt = new Date().toISOString();
+    p.status = 'review'; p.approved = false;
+    p.feedback.push({ note: 'Caption rewritten from ' + (from === 'client' ? 'the client\u2019s feedback' : notes.length + ' revision note' + (notes.length === 1 ? '' : 's')), name: reviewer(), at: p.revisedAt, decision:'review' });
+    WS.undo = { id, before, at: p.revisedAt, from };
+    touch(p); toast('Caption rewritten. Check it, then approve it or Undo.');
+  } catch (err) { toast('Couldn\u2019t rewrite the caption: ' + err.message); }
+  finally { WS.rewriting = null; if (ST.open && ST.open.id === id) renderWorkspace(); render(); }
+}
+function undoRewrite(p){
+  const u = WS.undo; if (!u || u.id !== p.id) return;
+  WS.undo = null;
+  p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+  p.post = u.before.post; p.status = u.before.status; p.approved = p.status === 'approved'; p.revisedAt = u.before.revisedAt;
+  p.textAt = new Date().toISOString();
+  p.feedback.push({ note: 'Undid the caption rewrite', name: reviewer(), at: p.textAt, decision: p.status });
+  touch(p); renderWorkspace(); render(); toast('The earlier caption is back');
 }
 function moveSlide(p, i, d){
   const j = i + d; [p.slides[i], p.slides[j]] = [p.slides[j], p.slides[i]];
