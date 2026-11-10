@@ -14,6 +14,7 @@ const STUDIO = {
   bucketTopics: { 'inspiring growth':'values', 'equipping':'philosophy', 'community':'community', 'enrollment':'enroll', 'enrollement':'enroll' },
   // a headline lands on a note card when the page is a bare photo
   applyHeadline(head){
+    if (isDesign()) { const el = byId('headline'); if (el) el.text = head; else S.els.push(text('headline', head)); layout(); return; }
     if (S.template === 'logo' || S.template === 'photo') { S.template = 'note'; templateDefaults(); }
     layout();
     const el = byId('headline');
@@ -32,7 +33,8 @@ const STUDIO = {
   buildOption: o => buildOption(o),
   // AI art direction (src/shared/embed.js): the layouts it may choose, the photos it may see,
   // and how its choice becomes one of the specs buildOption already knows how to build
-  aiTemplates: ['note', 'headline', 'photo', 'caption', 'duo', 'list', 'quote', 'collage', 'logo', 'illustrated', 'scene'],
+  get aiTemplates(){ return ['note', 'headline', 'photo', 'caption', 'duo', 'list', 'quote', 'collage', 'logo', 'illustrated', 'scene', ...Object.keys(DESIGNS)]; },
+  get aiHints(){ return DESIGN_HINTS; },
   aiGrounds: ['paper', 'sky', 'deep', 'mint', 'cream'],
   // the crayon doodles the art director can use on an illustrated graphic, with what each is about
   aiStickers: () => (STICKERS || []).filter(d => d.themes && !/^badge-|^highlight-/.test(d.file)).map(d => ({ name: d.file.replace('.png', ''), themes: d.themes })),
@@ -44,6 +46,7 @@ const STUDIO = {
 // (a photo layout with no photo, a list without items, a quote that isn't in the caption)
 // comes back null and the studio's own options fill in.
 function specFromAI(o, p){
+  if (DESIGNS[o.template]) return designFromAI(o, p);
   const photos = (o.photoIds || []).map(id => LIB.find(ph => ph.id === id)).filter(Boolean);
   const frame = o.frame === 'none' ? 'none' : (FRAMES.find(f => f.name === o.frame) || null);
   const head = String(o.headline || '').trim();
@@ -157,6 +160,8 @@ function rankPhotos(p, offered){
     let s = 2.5 * descMatch(p, ph);
     for (const t of ph.tags) s += want[t] || 0;
     if (ph.tags.includes('weak')) s -= 4;
+    // photos the team added in the last 45 days (tagged new by the app's library) come up first among equals
+    if (ph.tags.includes('new')) s += 1.5;
     if (photoMem.used[ph.id]) s -= 0.6;
     if (offered.has(ph.id)) s -= 100;
     return { ph, s: s + Math.random()*0.9 };
@@ -198,6 +203,7 @@ function captionQuote(post){
 
 // Build one complete graphic into S/IMG and hand back what's needed to put it back later.
 async function buildOption(o){
+  if (DESIGNS[o.template]) return buildDesignOption(o);
   S.template = o.template === 'duo' ? 'collage' : o.template; S.els = []; S.bg.cells = null;
   if (o.textPos) S.textPos = o.textPos;
   // frame: one of FRAMES below, or 'none' for a bare photo (the badge layout)
@@ -310,7 +316,17 @@ const FRAMES = [
   { name:'plain wave',       style:'b', wave:'both',   weight:3 },
 ];
 // The options a post gets, best first: what the month batch and the three-option view share.
+// The designed layouts for the post's topic lead (two for an event or a learner spotlight, one or
+// two for anything else); the classic options follow, with photos not already used in the set.
 function specsFor(p, offered){
+  if (p.noHead) return classicSpecs(p, offered);
+  const ds = designSpecs(p, offered);
+  const taken = new Set(offered);
+  ds.forEach(s => (s.photos || []).forEach(ph => taken.add(ph.id)));
+  const base = classicSpecs(p, taken);
+  return ds.length ? [...ds, ...base].slice(0, Math.max(3, ds.length + 1)) : base;
+}
+function classicSpecs(p, offered){
   const head = headlineFor(p);
   const ranked = rankPhotos(p, offered);
   const list = captionList(p.post), quote = captionQuote(p.post);
@@ -340,3 +356,211 @@ function specsFor(p, offered){
   return specs;
 }
 
+
+// ---------- the designed layouts, matched to a post's topic ----------
+// Events and enrollment get the bold blue event layouts, a learner's work or a week's moments the
+// Learner Spotlight ones, and everything else (questions, tips, verses) the paper Question ones.
+const EVENT_RE = /open house|\btours?\b|enroll|\bapply\b|application|register|registration|deadline|save the date|exhibition|carnival|info(?:rmation)? (?:night|session|meeting)|q ?& ?a\b|\brsvp\b|join us (?:on|for|at|this)|you'?re invited|parent night|family night|showcase|graduation|thank(?:s| you) for (?:coming|joining)|last (?:call|chance)/;
+const SPOT_RE = /spotlight|hero of the week|learner of the|look what|proud of|\bbuilt\b|\bmade (?:a|an|his|her|their)\b|\bcreated\b|\bdesigned\b|\binvented\b|\bprojects?\b|field trip|this week in|week in the studio|highlights|\bpresented\b|word of the week/;
+function postText(p){ return [p.hook, p.title, p.description, p.notes, p.photoIdea, captionBody(p.post)].filter(Boolean).join(' \n '); }
+function designFamily(p){
+  const t = postText(p).toLowerCase(), b = String(p.bucket || '').toLowerCase();
+  if (EVENT_RE.test(t) || /enroll/.test(b)) return 'event';
+  if (SPOT_RE.test(t)) return 'spotlight';
+  return 'question';
+}
+// Dates, times and the event's name, read from the post (never made up: what isn't there stays empty)
+const MON = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const EVENT_NAMES = [/\bgreat acton carnival\b|\bcarnival\b/i, /\bopen house\b/i, /\b(?:(?:winter|spring|fall|end[- ]of[- ](?:year|session)) )?exhibition(?: night)?\b/i,
+  /\b(?:parent )?(?:q ?& ?a|info(?:rmation)? (?:night|session|meeting))(?: night)?\b/i, /\bfamily night\b/i, /\bgraduation\b/i, /\bshowcase\b/i];
+const titleCase = s => s.replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\bQ ?& ?a\b/i, 'Q&A').replace(/\bOf\b/g, 'of');
+function eventFacts(p){
+  const txt = postText(p), f = { name:'', date:null, dateText:'', month:'', day:'', weekday:'', time:'', days:null };
+  for (const re of EVENT_NAMES) { const m = txt.match(re); if (m) { f.name = titleCase(m[0].toLowerCase()); break; } }
+  const m = txt.match(/\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/i);
+  if (m) {
+    const mi = MON.indexOf(m[1].toLowerCase()), day = +m[2];
+    const base = p.iso ? new Date(p.iso + 'T12:00:00') : new Date();
+    let d = new Date(base.getFullYear(), mi, day, 12);
+    if (d - base < -60*864e5) d = new Date(base.getFullYear() + 1, mi, day, 12);     // well before the post: next year's
+    if (day >= 1 && day <= 31 && d.getDate() === day) {
+      f.date = d; f.month = MON[mi].toUpperCase(); f.day = String(day); f.weekday = WEEKDAYS[d.getDay()];
+      f.dateText = WEEKDAYS[d.getDay()].slice(0, 3) + ', ' + MON[mi][0].toUpperCase() + MON[mi].slice(1) + ' ' + day;
+      f.days = Math.round((d - base)/864e5);
+    }
+  }
+  const mer = s => s ? (s[0].toLowerCase() === 'a' ? 'AM' : 'PM') : '';
+  const hm = (h, mm) => h + (mm ? ':' + mm : '');
+  const r = txt.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\s*(?:-|–|to)\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/i);
+  const one = txt.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/i);
+  if (r) f.time = mer(r[3]) && mer(r[3]) !== mer(r[6]) ? `${hm(r[1], r[2])} ${mer(r[3])} to ${hm(r[4], r[5])} ${mer(r[6])}` : `${hm(r[1], r[2])} to ${hm(r[4], r[5])} ${mer(r[6])}`;
+  else if (one) f.time = `${hm(one[1], one[2])} ${mer(one[3])}`;
+  return f;
+}
+// the caption's first real sentence, for a layout's second line
+function firstSentence(p, head){
+  const body = captionBody(p.post).replace(/#\w+/g, '').replace(/\s+/g, ' ').trim();
+  const s = (body.match(/[^.!?]+[.!?]/) || [body])[0].trim();
+  if (!s || s.toLowerCase() === String(head || '').toLowerCase().trim()) return '';
+  return s.length <= 130 ? s : s.slice(0, 130).replace(/\s+\S*$/, '') + '…';
+}
+// "Build it or read it?" in the hook: the two choices for This or that
+function thisOrThat(head){ const m = String(head || '').match(/^(.{2,24}?)\s+or\s+(.{2,24}?)\??$/i); return m ? [m[1].replace(/^(?:this|that):?\s*/i, ''), m[2]] : null; }
+// a Bible verse quoted in the caption, with its reference
+function captionVerse(post){
+  const m = String(post || '').match(/[“"]([^”"]{15,240})[”"]\s*[(\-–—]?\s*((?:[1-3]\s)?[A-Z][a-z]+\s\d{1,3}:\d{1,3}(?:-\d{1,3})?)/);
+  return m ? { text: m[1].trim(), ref: m[2] } : null;
+}
+function designContext(p, offered){
+  const head = headlineFor(p);
+  return { head, sub: firstSentence(p, head), list: captionList(p.post), verse: captionVerse(p.post), facts: eventFacts(p),
+           txt: postText(p).toLowerCase(), bucket: String(p.bucket || '').toLowerCase(), ranked: rankPhotos(p, offered || new Set()) };
+}
+// How well each layout suits this post: 0 = not at all, 1 = it works, 3 = made for it
+function designFit(id, x){
+  const t = x.txt, f = x.facts, n = x.ranked.length;
+  const has = re => re.test(t);
+  switch (id) {
+    case 'spot-wave': case 'spot-top': case 'spot-side': case 'spot-circle': case 'spot-polaroid': return n ? 1 : 0;
+    case 'spot-gallery': return n ? (has(/field trip|outing|visit(?:ed)?/) ? 3 : 1) : 0;
+    case 'spot-duo': return n >= 2 ? 1 : 0;
+    case 'spot-week': return n >= 3 && has(/this week|week in|recap|highlights/) ? 3 : 0;
+    case 'spot-hero': return n && has(/hero of the week|hero award/) ? 3 : 0;
+    case 'spot-word': return n && (has(/word of the week/) || /^\w{3,12}$/.test(String(x.head).trim())) ? 3 : 0;
+    case 'e-open': return n ? (has(/open house/) ? 3 : 1) : 0;
+    case 'e-date': return n && f.date ? 2 : 0;
+    case 'e-enroll': return n && (has(/enroll|\bapply\b|application|spots/) || /enroll/.test(x.bucket)) ? 2 : 0;
+    case 'e-gold': return n ? (has(/exhibition|showcase|carnival|celebrat|invited/) ? 3 : 1) : 0;
+    case 'e-count': return n >= 3 && f.date && f.days >= 1 && f.days <= 14 ? 2 : 0;
+    case 'e-tour': return n >= 3 && has(/\btours?\b|come visit|see (?:it|us|the studio)/) ? 3 : 0;
+    case 'e-qa': return has(/q ?& ?a\b|info(?:rmation)? (?:night|session|meeting)|ask us|your questions/) ? 3 : 0;
+    case 'e-save': return n && (has(/save the date/) ? 3 : f.date && f.days > 14 ? 2 : 0);
+    case 'e-last': return n && has(/last (?:call|chance|day)|deadline|closes|only \d+ spots|spots left|final week/) ? 3 : 0;
+    case 'e-thanks': return n && has(/thank(?:s| you) for (?:coming|joining)|what a (?:night|day|turnout)|recap/) ? 3 : 0;
+    case 'q-sky': return /\?\s*$/.test(String(x.head)) ? 2 : 0;
+    case 'q-blank': return has(/finish the sentence|fill in the blank|today i learned|ask your (?:learner|child|kid)/) ? 3 : 0;
+    case 'q-thisthat': return n >= 2 && thisOrThat(x.head) ? 3 : 0;
+    case 'q-torn': return 1;
+    case 'q-tips': return x.list && x.list.items.length >= 3 ? 3 : 0;
+    case 'q-verse': return x.verse ? 3 : 0;
+    case 'q-tip': return n && (has(/\btips?\b|try this|at home|when your (?:child|learner|kid)/) || /equip/.test(x.bucket)) ? 2 : 0;
+    default: return 0;      // q-words needs four words, which only the art director (or the team) writes
+  }
+}
+// The writing for a layout, from the post. Every field is set, so the sample words a layout shows
+// when picked by hand never reach a real post: what the post doesn't say stays empty.
+function designTexts(id, p, x, ai){
+  const d = DESIGNS[id], out = {}, f = x.facts;
+  for (const [fid] of d.fields) out[fid] = '';
+  const head = (ai && ai.head) || x.head, items = (ai && ai.items && ai.items.length ? ai.items : x.list ? x.list.items : []).map(s => String(s).trim()).filter(Boolean);
+  const chips = (...v) => v.filter(Boolean).slice(0, 3).forEach((c, i) => { out['chip-' + (i + 1)] = c; });
+  Object.assign(out, { headline: head, sub: x.sub });
+  const set = o => Object.assign(out, o);
+  switch (id) {
+    case 'spot-wave': case 'spot-top': case 'spot-circle': set({ kicker:'Learner Spotlight' }); break;
+    case 'spot-side': set({ kicker:'Spotlight', site:'springforthsv.org' }); break;
+    case 'spot-duo': set({ kicker:'In the Studio' }); break;
+    case 'spot-gallery': set({ kicker: /field trip|outing/.test(x.txt) ? 'Field Trip' : 'In the Studio' }); break;
+    case 'spot-hero': set({ kicker:'Spring Forth Hero', 'badge-1':'Hero of', 'badge-2':'the Week' }); break;
+    case 'spot-word': set({ kicker:'Word of the Week', headline: String(head).replace(/^word of the week:?\s*/i, '') }); break;
+    case 'q-sky': set({ kicker:'Question of the Day' }); delete out.sub; break;
+    case 'q-blank': set({ kicker:'Finish the sentence' }); break;
+    case 'q-thisthat': { const two = items.length >= 2 ? items : thisOrThat(head) || ['', ''];
+      set({ kicker:'Comment to vote', headline:'This or that?', 'item-1':two[0], 'item-2':two[1], sub:'Which one would your kid pick? Tell us below!' }); break; }
+    case 'q-torn': set({ kicker:'Something to think about' }); break;
+    case 'q-tips': set({ kicker:'Parent Tip', headline: x.list && !(ai && ai.head) ? x.list.headline : head }); items.slice(0, 3).forEach((s, i) => out['item-' + (i + 1)] = s); break;
+    case 'q-verse': set({ kicker:'Verse of the Week', headline: x.verse ? x.verse.text : head, ref: x.verse ? x.verse.ref : '' }); break;
+    case 'q-tip': set({ kicker:'Parent Tip' }); break;
+    case 'q-words': set({ kicker:'Heard in the studio' }); items.slice(0, 4).forEach((s, i) => out['item-' + (i + 1)] = s); break;
+    case 'e-open': set({ cta:'Save your spot →', 'badge-1':'Join us!', 'badge-2':'Ages 4 to 14', tagline:'Learner driven · Christ centered · Spring Valley, WI' });
+      chips(f.name && f.name.toLowerCase() !== String(head).toLowerCase() ? f.name : '', f.dateText, f.time); break;
+    case 'e-date': set({ kicker:'Mark your calendar', headline: f.name || head, month:f.month, day:f.day, weekday:f.weekday, cta:'RSVP at springforthsv.org' }); chips(f.time); break;
+    case 'e-enroll': set({ kicker:'Now enrolling · Ages 4 to 14', cta:'Schedule a tour' }); break;
+    case 'e-gold': set({ kicker:'You are invited', headline: f.name || head }); chips(f.dateText, f.time); break;
+    case 'e-count': set({ kicker:'Only', num: f.days ? String(f.days) : '', headline: (f.days === 1 ? 'day until ' : 'days until ') + (f.name || 'the big day'),
+      details: [f.dateText, f.time, 'springforthsv.org'].filter(Boolean).join(' · ') }); break;
+    case 'e-tour': set({ kicker:'Come visit', cta:'Book a tour', site:'springforthsv.org' }); break;
+    case 'e-qa': set({ kicker: f.name || 'Parent Q&A' }); chips(f.dateText, f.time);
+      (items.length >= 3 ? items : ['What does a guide actually do?', 'How do they learn math?', 'Where does faith fit in the day?']).slice(0, 3).forEach((s, i) => out['item-' + (i + 1)] = s); break;
+    case 'e-save': set({ kicker:'Save the Date', headline: f.name || head }); chips(f.dateText, f.time); break;
+    case 'e-last': set({ band:'Last call!', cta:'Apply at springforthsv.org', note:'Ages 4 to 14' }); break;
+    case 'e-thanks': break;
+  }
+  for (const k of Object.keys(out)) if (!d.fields.some(([fid]) => fid === k)) delete out[k];
+  return out;
+}
+// photos for a layout: the best matches, one per shoot, none already used in this set
+function designPhotos(d, x, used){
+  const out = [], groups = new Set();
+  for (const ph of x.ranked) { if (out.length >= d.photos) break; if (used.has(ph.id) || groups.has(ph.group)) continue; groups.add(ph.group); out.push(ph); }
+  return out.length >= d.photos ? out : null;
+}
+function designSpecs(p, offered){
+  const x = designContext(p, offered), fam = designFamily(p);
+  const scored = Object.values(DESIGNS).filter(d => d.family === fam).map(d => ({ d, s: designFit(d.id, x) + Math.random()*0.9 })).filter(o => o.s >= 1).sort((a, b) => b.s - a.s);
+  // two from an event or spotlight post; from anything else, one, or two when both are made for it
+  const want = fam === 'question' ? (scored.filter(o => o.s >= 3).length >= 2 ? 2 : 1) : 2;
+  const used = new Set(), specs = [];
+  for (const { d } of scored) {
+    if (specs.length >= want) break;
+    const photos = d.photos ? designPhotos(d, x, used) : [];
+    if (!photos) continue;
+    photos.forEach(ph => used.add(ph.id));
+    specs.push({ label: DESIGN_FAMILIES[d.family] + ': ' + d.name, template: d.id, photos, texts: designTexts(d.id, p, x) });
+  }
+  return specs;
+}
+// The art director's pick of a designed layout. Layouts that need facts the post doesn't have (a
+// date, a verse, four words) come back null and the studio's own options fill in.
+function designFromAI(o, p){
+  const d = DESIGNS[o.template], x = designContext(p, new Set((o.photoIds || [])));
+  const head = String(o.headline || '').trim(), items = (o.items || []).map(t => String(t).trim()).filter(Boolean);
+  if (!head && !['e-count', 'q-verse', 'q-thisthat'].includes(d.id)) return null;
+  if ((d.id === 'e-date' || d.id === 'e-count') && !x.facts.date) return null;
+  if (d.id === 'q-verse' && !x.verse) return null;
+  if (d.id === 'q-words' && items.length < 4) return null;
+  if (d.id === 'q-tips' && items.length < 3 && !(x.list && x.list.items.length >= 3)) return null;
+  if (d.id === 'q-thisthat' && items.length < 2 && !thisOrThat(head)) return null;
+  const photos = (o.photoIds || []).map(id => LIB.find(ph => ph.id === id)).filter(Boolean).slice(0, d.photos);
+  if (photos.length < d.photos) { const more = designPhotos({ photos: d.photos - photos.length }, x, new Set(photos.map(ph => ph.id))); if (!more) return null; photos.push(...more); }
+  return { label: 'AI: ' + d.name, template: d.id, photos, texts: designTexts(d.id, p, x, { head, items }) };
+}
+async function buildDesignOption(o){
+  S.els = []; S.bg.cells = null; S.sel = null;
+  for (const [id, v] of Object.entries(o.texts || {})) S.els.push(text(id, v));
+  await useDesign(o.template, o.photos || []);
+  return { label: o.label, state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(),
+           photos: (o.photos || []).map(x => x.id) };
+}
+// What the art director is told about each designed layout
+const DESIGN_HINTS = {
+  'spot-wave': 'Learner Spotlight: one big photo of a learner or their work, the headline on a blue wave panel with a gold LEARNER SPOTLIGHT label; for celebrating what a learner made or did (1 photo)',
+  'spot-top': 'Learner Spotlight: blue panel with the headline across the top, one photo filling the rest (1 photo)',
+  'spot-side': 'Learner Spotlight: a tall photo on the left, short headline in a blue side panel; best with a portrait photo and a 2 to 3 word headline (1 photo)',
+  'spot-circle': 'Learner Spotlight: one photo in a big circle on blue, headline under it; for a single learner and their project (1 photo)',
+  'spot-duo': 'Learner Spotlight: two framed photos on a slant over a blue diagonal, headline below; two moments of the same story (2 photos)',
+  'spot-polaroid': 'Learner Spotlight: one polaroid photo on blue with the headline above; for friendship, community and happy moments (1 photo)',
+  'spot-week': 'Learner Spotlight: a three-photo grid with "This week in the studio" style headline; for weekly recaps (3 photos)',
+  'spot-hero': 'Learner Spotlight: full photo with a gold Hero of the Week starburst; only for a Hero of the Week post (1 photo)',
+  'spot-word': 'Learner Spotlight: photo on top and one huge gold word as the headline; for a word of the week or a single value word (1 photo)',
+  'spot-gallery': 'Learner Spotlight: clean ivory page, one large photo, headline below with the full logo; for field trips and calm, polished posts (1 photo)',
+  'q-sky': 'Question of the Day: a big question written on a sky-blue card on their paper; the headline must be a question (no photos)',
+  'q-blank': 'Question of the Day: lined notebook card with a sentence to finish ("Today I learned") and a small photo; for prompts parents ask at home (1 photo)',
+  'q-thisthat': 'Question of the Day: This or that poll with two polaroid photos; put the two short choices in items (2 photos)',
+  'q-torn': 'Question of the Day: their torn sky page with a reflective question or thought in the sky (no photos)',
+  'q-tips': 'Question of the Day: three numbered tip cards under a headline; put exactly three short tips or questions in items (no photos)',
+  'q-verse': 'Question of the Day: a Bible verse on a cream card; only when the caption quotes a verse with its reference (no photos)',
+  'q-tip': 'Question of the Day: a parent tip on a peach card under a taped photo; headline is the tip in a few words (1 photo)',
+  'q-words': 'Question of the Day: four sticky notes, one word each (Grit, Kind...); put four single words in items (no photos)',
+  'e-open': 'Event: bold blue open house invitation with a framed photo and the date and time as pills; for open houses and visits (1 photo)',
+  'e-date': 'Event: a big calendar page with the date next to a polaroid; only when the post gives a date (1 photo)',
+  'e-enroll': 'Event: full photo over a blue wave with the Now Enrolling badge and a Schedule a tour button; for enrollment posts (1 photo)',
+  'e-gold': 'Event: gold invitation page with a photo and the details; for exhibitions, showcases and celebrations (1 photo)',
+  'e-count': 'Event: countdown, a huge number of days in a gold circle; only when the post gives a date within two weeks (3 photos)',
+  'e-tour': 'Event: three photos across the top and a Book a tour button; for tours and visits (3 photos)',
+  'e-qa': 'Event: parent Q&A or information night with three question bubbles; put three questions parents ask in items (no photos)',
+  'e-save': 'Event: save the date on ivory with a round photo; for events further out (1 photo)',
+  'e-last': 'Event: photo with a tilted gold Last call band; for deadlines and last chances (1 photo)',
+  'e-thanks': 'Event: thank you recap with a polaroid group photo; for posts after an event (1 photo)',
+};

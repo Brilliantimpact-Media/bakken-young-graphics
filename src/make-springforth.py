@@ -107,16 +107,25 @@ rep("function logoEl(o){ const L = LOOKS[S.look]; return Object.assign({ id:'log
 # ================= backgrounds, notes, framed photos =================
 rep_between("function drawBokeh(w, h){", "// Soft feathered rectangle", blk('backgrounds.js'))
 rep("    else if (el.type === 'logo') drawLogo(ctx, el);\n  }\n  if (!forExport && S.sel) {",
-    "    else if (el.type === 'logo') drawLogo(ctx, el);\n    else if (el.type === 'image') drawImageEl(ctx, el);\n    else if (el.type === 'note') drawNote(ctx, el);\n    else if (el.type === 'sticker') drawSticker(ctx, el);\n    else if (el.type === 'wave') drawWave(ctx, el);\n  }\n  if (!forExport && S.sel) {")
+    "    else if (el.type === 'logo') drawLogo(ctx, el);\n    else if (el.type === 'image') drawImageEl(ctx, el);\n    else if (el.type === 'note') drawNote(ctx, el);\n    else if (el.type === 'sticker') drawSticker(ctx, el);\n    else if (el.type === 'wave') drawWave(ctx, el);\n    else if (el.type === 'shape') drawShape(ctx, el);\n  }\n  if (!forExport && S.sel) {")
 rep("    else if (el.type === 'logo') el.w = drag.w0*f;\n    else { el.w = drag.w0*f; el.h = drag.h0*f; }",
     "    else if (el.type === 'logo' || el.type === 'image' || el.type === 'sticker' || el.type === 'wave') el.w = drag.w0*f;\n    else { el.w = drag.w0*f; el.h = drag.h0*f; }")
 
 # ================= layout + look =================
-rep_between("function layout(){", "// Apply the current look's colors", blk('layout.js'))
+rep_between("function layout(){", "// Apply the current look's colors", blk('layout.js') + blk('designs.js'))
+# text can sit on a pill and tilt with the card it's written on
+rep("  if (el.shade && el.shade.style !== 'none') drawShade(ctx, el.shade, textExtent(ctx, el));\n  ctx.save();\n  ctx.font = fontStr(el);",
+    "  if (el.shade && el.shade.style !== 'none') drawShade(ctx, el.shade, textExtent(ctx, el));\n  ctx.save();\n"
+    "  if (el.tilt) { const tb = textExtent(ctx, el), cx = tb.x + tb.w/2, cy = tb.y + tb.h/2; ctx.translate(cx, cy); ctx.rotate(el.tilt); ctx.translate(-cx, -cy); }\n"
+    "  if (el.pill) drawPill(ctx, el);\n  ctx.font = fontStr(el);")
+# the shapes behind a designed layout (its blue panels, cards and badges) can't be picked up by accident
+rep("  for (let i=S.els.length-1;i>=0;i--) { const b = bbox(ctx, S.els[i]); if (x>=b.x",
+    "  for (let i=S.els.length-1;i>=0;i--) { if (S.els[i].lock) continue; const b = bbox(ctx, S.els[i]); if (x>=b.x")
 rep_between("// Apply the current look's colors", "// ---------- text measuring ----------",
 """// Apply the look: handwriting in brand blue (or bronze) on paper, white over a photo.
 // The footer line stays white on the wave and the quote stays blue on its note.
 function applyLook(withPhoto){
+  if (isDesign()) return;
   const L = LOOKS[S.look];
   const onPhoto = S.bg.kind === 'photo';
   for (const el of S.els) {
@@ -162,6 +171,8 @@ rep_between('      <div class="tiles" id="tiles">', '      </div>\n      <div cl
         <button class="tile" data-t="scene" aria-pressed="false">
           <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#eef3f2"/><path d="M4 9l6-2 7 1 8-2 8 1 7-1v24H4z" fill="#d4efff"/><circle cx="19" cy="14" r="3.2" fill="#fff"/><circle cx="23" cy="13" r="4" fill="#fff"/><path d="M4 25c8-3 16 2 24-1s9-1 12 0v6l-6 1-8-1-9 1-7-1-6 1z" fill="#8aa500"/><rect x="2" y="33" width="40" height="9" fill="#fff" stroke="#e1e6e8"/></svg>Torn page</button>
 """)
+rep('      </div>\n      <div class="row" style="margin-top:10px"><label for="size">Size</label>',
+    '      </div>\n      <div id="designPicks"></div>\n      <div class="row" style="margin-top:10px"><label for="size">Size</label>')
 rep(".tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}", ".tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}")
 rep(".tile svg{width:38px;height:38px;display:block}",
     ".tile svg{width:38px;height:38px;display:block}\n"
@@ -275,12 +286,17 @@ rep("  $('#textPosRow').style.display = (S.template === 'headline' || S.template
   $('#noteFillRow').style.display = S.template === 'note' ? '' : 'none';
   document.querySelectorAll('#waveSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.wave||'bottom'))));
   document.querySelectorAll('#frameSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.waveStyle||'a'))));
-  renderNoteFills(); renderGroundChips(); renderStickerRow();
+  renderNoteFills(); renderGroundChips(); renderStickerRow(); renderDesignPicks();
   const isPhoto = S.bg.kind === 'photo';
   ['dim','zoom','fade','fadeSize'].forEach(id => { const n = document.getElementById(id); if (n) n.closest('.row').style.opacity = isPhoto ? '' : '.4'; });
   $('#adjHint').hidden = isPhoto;""")
 rep("function setTemplate(t){\n  pushUndo(); S.template = t; templateDefaults(); layout(); if (IMG.bg && !LOOKS[S.look].dark) autoContrast(false);\n  syncControls(); renderInspector(); render();\n  if (apiKey) { $('#q').value = DEFAULT_QUERY[t]; search(true); }\n}",
 """async function setTemplate(t){
+  if (DESIGNS[t]) {
+    pushUndo(); await useDesign(t);
+    syncControls(); renderInspector(); renderResults(); render();
+    return;
+  }
   pushUndo(); S.template = t;
   // each template needs the right ground: photos fill, paper carries writing, quotes sit on cork
   if ((t === 'photo' || t === 'logo') && S.bg.kind !== 'photo') { if (await randomBackground(t) === 'none') toast('Add Spring Forth photos to the library, or upload one below'); }
@@ -299,7 +315,7 @@ rep("function snapshot(){ return JSON.stringify({ template:S.template, size:S.si
 rep("state: { template:S.template, size:S.size, textPos:S.textPos, look:S.look, bg:clone(S.bg), els:clone(S.els) }",
     "state: { template:S.template, size:S.size, textPos:S.textPos, look:S.look, wave:S.wave, waveStyle:S.waveStyle, waveWas:S.waveWas, noteFill:S.noteFill, noteRot:S.noteRot, bg:clone(S.bg), els:clone(S.els) }")
 rep("  if (['tc','tl','tr','mid'].includes(o.textPos)) S.textPos = o.textPos;", "  if (['tc','tl','mid'].includes(o.textPos)) S.textPos = o.textPos;")
-rep("  if (['logo','headline','event','review'].includes(o.template)) S.template = o.template;", "  if (['logo','headline','photo','collage','quote','note','list','scene'].includes(o.template)) S.template = o.template;")
+rep("  if (['logo','headline','event','review'].includes(o.template)) S.template = o.template;", "  if (['logo','headline','photo','collage','quote','note','list','scene'].includes(o.template) || DESIGNS[o.template]) S.template = o.template;")
 rep("  if (typeof o.apiKey === 'string' && o.apiKey) apiKey = o.apiKey;\n", "")
 rep("JSON.stringify({ template:S.template, size:S.size, textPos:S.textPos, look:S.look, apiKey })", "JSON.stringify({ template:S.template, size:S.size, textPos:S.textPos, look:S.look, wave:S.wave })")
 rep("  if (['top','with','bottom'].includes(o.logoPos)) S.logoPos = o.logoPos;\n", "") if "o.logoPos" in s else None
@@ -311,7 +327,8 @@ rep("""  const defs = S.template === 'headline' ? [['headline','Headline','input
              : S.template === 'event' ? [['headline','Event title','input'],['sub','Details (date, time, place)','textarea']]
              : S.template === 'review' ? [['quote','Review quote','textarea'],['attr','Attribution','input']] : [];""",
 """  // the site line lives in the wave artwork itself, so there is nothing to edit for it
-  const defs = S.template === 'headline' ? [['headline','Headline','textarea'],['sub','Second line','input']]
+  const defs = DESIGNS[S.template] ? DESIGNS[S.template].fields
+             : S.template === 'headline' ? [['headline','Headline','textarea'],['sub','Second line','input']]
              : S.template === 'note' ? [['headline','On the note','textarea']]
              : S.template === 'quote' ? [['quote','Parent quote','textarea'],['attr','Attribution','input']]
              : S.template === 'list' ? [['headline','Headline','textarea'],['item-1','First card','textarea'],['item-2','Second card','textarea'],['item-3','Third card','textarea']]
@@ -401,7 +418,7 @@ rep("rules:!!src.rules, shade:clone(src.shade || NO_SHADE()) });", "rules:!!src.
 rep("    else if (el.type === 'logo') Object.assign(el, { shadow:src.shadow, shade:clone(src.shade) });",
     "    else if (el.type === 'logo') Object.assign(el, { shadow:src.shadow, variant:src.variant, shade:clone(src.shade) });\n    else if (el.type === 'note') Object.assign(el, { fill:src.fill, rot:src.rot, tape:src.tape, lines:src.lines, pin:src.pin });\n    else if (el.type === 'sticker') Object.assign(el, { name:src.name, rot:src.rot });\n    else if (el.type === 'wave') Object.assign(el, { part:src.part, style:src.style, flip:src.flip });")
 rep("      for (const ex of extras) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));",
-    "      for (const ex of extras) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));\n"
+    "      for (const ex of extras) if (!byId(ex.id)) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));\n"
     "" +
     "      const pr = byId('photo'), pr0 = fromEls.find(e => e.id === 'photo'); if (pr && pr0) { pr.w = pr0.w/w0*w; pr.x = pr0.x/w0*w; pr.y = pr0.y/h0*hh; }")
 rep("      if (IMG.bg && !LOOKS[S.look].dark) autoContrast(false);\n      const blob = await renderBlob();", "      if (IMG.bg && S.bg.kind === 'photo') autoContrast(false);\n      const blob = await renderBlob();")

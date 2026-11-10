@@ -58,3 +58,18 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (client, key)
 );
+
+-- The photo library's changes on top of the photos built into each studio: one row per photo the
+-- team uploaded (its file is in R2 under library/<client>/), and one per built-in photo they removed.
+-- The API also creates this table on first use.
+CREATE TABLE IF NOT EXISTS photos (
+  client     TEXT NOT NULL,
+  file       TEXT NOT NULL,          -- 'u/<id>.jpg' for an upload, else the built-in file's name
+  builtin    INTEGER NOT NULL DEFAULT 0,
+  data       TEXT,                   -- an upload's { kind, tags, desc, stage, project, name }
+  added_at   TEXT,
+  added_by   TEXT,
+  removed_at TEXT,                   -- set while the photo is out of the library
+  removed_by TEXT,
+  PRIMARY KEY (client, file)
+);

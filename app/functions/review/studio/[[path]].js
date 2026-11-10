@@ -5,6 +5,7 @@
 // address (?t=) for the page, then in a cookie scoped to /review for everything the page loads —
 // and only that client's own studio files plus the client list.
 import { CLIENT_SLUGS, REVIEW_CLIENTS } from '../../api/[[path]].js';
+import { libraryManifest, libraryFile } from '../../../lib/library.js';
 
 export async function onRequest({ request, env, params }) {
   const url = new URL(request.url);
@@ -19,6 +20,9 @@ export async function onRequest({ request, env, params }) {
   if (!allowed) return new Response('Not found', { status: 404 });
   // the studio page itself needs a trailing slash so its relative links (library/, art/, ../clients.js) resolve here
   if (path === slug && !url.pathname.endsWith('/')) return Response.redirect(url.origin + url.pathname + '/' + url.search, 302);
+  // the photo library with the team's uploads and removals, as the team's studio sees it
+  if (path === slug + '/library/manifest.json') return libraryManifest(env, review.client, await env.ASSETS.fetch(new Request(url.origin + '/' + path)));
+  if (path.startsWith(slug + '/library/u/')) return libraryFile(env, review.client, path.slice((slug + '/library/u/').length));
   const asset = await env.ASSETS.fetch(new Request(url.origin + '/' + path + (path === slug ? '/' : ''), request));
   const res = new Response(asset.body, asset);
   res.headers.set('cache-control', 'private, no-store');

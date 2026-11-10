@@ -119,6 +119,8 @@ rep_between("function collageCells(grid, w, h){", "function hexA(hex, a){",
 
 # ================= layout + look =================
 rep(sf('layout.js'), blk('layout.js'))
+# Spring Forth's designed layouts (src/springforth/designs.js) are theirs alone
+rep_between('// ---------- designed layouts: Learner Spotlight', '// Apply the look: handwriting', "const DESIGNS = {};\nconst isDesign = () => false;\nconst STYLED_PHOTOS = [];\nfunction renderDesignPicks(){}\n")
 # colours are the layout's: it knows what each word sits on
 rep_between("// Apply the look: handwriting", "// ---------- text measuring ----------",
 """// The layout colours everything, since it knows what each word sits on; a look change just
@@ -133,7 +135,7 @@ rep("function autoContrast(announce){\n  if (S.bg.kind !== 'photo' || !IMG.bg)",
 tile = lambda t, label, svg: (f'        <button class="tile" data-t="{t}" aria-pressed="false">\n'
     f'          <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/>{svg}</svg><span>{label}</span></button>\n')
 W = '#ffffff'; R = '#8f0000'
-rep_between('      <div class="tiles" id="tiles">', '      </div>\n      <div class="row" style="margin-top:10px"><label for="size">Size</label>',
+rep_between('      <div class="tiles" id="tiles">', '      </div>\n      <div id="designPicks"></div>\n      <div class="row" style="margin-top:10px"><label for="size">Size</label>',
 '      <div class="tiles" id="tiles">\n' +
 tile('band', 'Red band', f'<path d="M4 4h22v9H4z" fill="{W}" opacity=".8"/><rect x="2" y="32" width="40" height="10" fill="{R}"/><path d="M10 37h24" stroke="{W}" stroke-width="2.4"/>') +
 tile('beforeafter', 'Before + after', f'<rect x="7" y="7" width="17" height="20" fill="#6f4a28" stroke="{W}" stroke-width="2" transform="rotate(-6 15 17)"/><path d="M7 36h12" stroke="{W}" stroke-width="3.2"/><rect x="2" y="40" width="40" height="2" fill="{R}"/>') +
@@ -216,9 +218,9 @@ rep("$('#waveSeg').addEventListener('click',", "$('#styleSeg').addEventListener(
 rep("  document.querySelectorAll('#frameSeg button').forEach(", "  document.querySelectorAll('#styleSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.style || 'classic'))));\n  document.querySelectorAll('#frameSeg button').forEach(")
 rep("$('#waveSeg').addEventListener('click',", "$('#brandSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pushUndo(); S.brand = b.dataset.v; S.logoOff = null; layout(); syncControls(); renderInspector(); render(); persist(); });\n$('#waveSeg').addEventListener('click',")
 rep("  if (st === 'c') S.wave = 'bottom';\n", "")
-rep("  if (['logo','headline','photo','collage','quote','note','list','scene'].includes(o.template)) S.template = o.template;",
+rep("  if (['logo','headline','photo','collage','quote','note','list','scene'].includes(o.template) || DESIGNS[o.template]) S.template = o.template;",
     "  if (['band','beforeafter','stage','logo','headline','photo','collage','quote','note','list'].includes(o.template)) S.template = o.template;")
-rep_between("  const defs = S.template === 'headline' ? [['headline','Headline','textarea'],['sub','Second line','input']]", "\n  ",
+rep_between("  const defs = DESIGNS[S.template] ? DESIGNS[S.template].fields\n", "\n  ",
 """  const defs = ['band','headline'].includes(S.template) ? [['headline','Headline','textarea'],['sub','Second line','input']]
              : S.template === 'photo' ? [['headline','Big word','input'],['sub','Second line','input']]
              : S.template === 'note' ? [['headline','On the card','textarea'],['sub','Second line','textarea']]
@@ -227,6 +229,8 @@ rep_between("  const defs = S.template === 'headline' ? [['headline','Headline',
              : S.template === 'beforeafter' ? [['headline','Main label','input'],['sub','Small photo label','input']]
              : S.template === 'stage' || S.template === 'collage' ? [['headline','Label','input']]
              : [];""")
+rep("\n             : S.template === 'headline' ? [['headline','Headline','textarea'],['sub','Second line','input']]\n             : S.template === 'note' ? [['headline','On the note'",
+    "\n             : S.template === 'note' ? [['headline','On the note'")
 i = s.index("             : S.template === 'note' ? [['headline','On the note','textarea']]") if "On the note" in s else -1
 if i >= 0: j = s.index("\n", s.index(": [['headline','Headline','textarea']];", i)); s = s[:i].rstrip() + s[j:]
 rep("  // the site line lives in the wave artwork itself, so there is nothing to edit for it\n", "")

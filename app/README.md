@@ -7,6 +7,10 @@ The studios plus everything around them, on Cloudflare:
 - **AI drafting** — Claude writes a month in the client's voice from their messaging guide and
   recent posts; every post stays editable. The API key lives only on the server.
 - **Graphics saved to their days** — PNGs in file storage (R2), with each graphic's editable design.
+- **Photo library** — More → Photo library adds photos in bulk (AI tags each one so the calendar
+  can match it to posts), and removes or puts back any photo, the studio's own included. Uploads
+  are in R2 under `library/<client>/`; the studios load them through `<slug>/library/manifest.json`
+  (`functions/[client]/library/`, `lib/library.js`). A removed photo stays on graphics already made.
 - **Client review** — one private link per month. The client sees each post with its graphic and
   approves it or asks for changes; their answers show on each post in the calendar.
 

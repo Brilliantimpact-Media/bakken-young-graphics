@@ -2,12 +2,12 @@
 // Everything here comes from the 2026 Canva master: the real crumpled-paper and cork
 // photographs, the wave frame and the stickers, all exported from the artwork itself.
 const SKY = '#1cc1e0', DEEP = '#03a2c6', GOLD = '#ffc000', BRONZE = '#bb8a2d';
-const GROUNDS = { paper:'Crumpled paper', torn:'Torn sky page', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream' };
+const GROUNDS = { paper:'Crumpled paper', torn:'Torn sky page', cork:'Cork board', sky:'Sky blue', deep:'Deep blue', mint:'Mint', cream:'Cream', ivory:'Ivory', gold:'Gold' };
 // black is no longer offered (the team doesn't want it); COLOR_GROUNDS keeps it so older saved graphics still draw
 // Their brand colours as page backgrounds (measured off the master: band #03a2c6, crest
 // #1cc1e0, the note-card mint and cream, and the black of their summer posts). A whisper of
 // the paper texture stays in them so they sit with the rest of the feed.
-const COLOR_GROUNDS = { sky:'#1cc1e0', deep:'#03a2c6', mint:'#e5f4ee', cream:'#f4ede0', black:'#151515' };
+const COLOR_GROUNDS = { sky:'#1cc1e0', deep:'#03a2c6', mint:'#e5f4ee', cream:'#f4ede0', ivory:'#fbf8f1', gold:'#ffc000', black:'#151515' };
 const DARK_GROUNDS = ['sky', 'deep', 'black'];
 const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.ground);
 // the four taped cards, exported from Canva; the hex doubles as the card's id
@@ -203,6 +203,7 @@ function drawCover(ctx, img, x, y, cw, ch, crop){
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, cw, ch); ctx.clip(); ctx.drawImage(img, x + (cw-f.dw)/2 + ox, y + (ch-f.dh)/2 + oy, f.dw, f.dh); ctx.restore();
 }
 function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){
+  if (STYLED_PHOTOS.includes(style)) return drawStyledPhoto(ctx, img, x, y, cw, ch, style, rot, crop);
   let s = (Math.abs(seed||3)*9301+49297) % 233280 || 5; const rnd = () => (s = (s*9301+49297) % 233280) / 233280;
   ctx.save();
   ctx.translate(x + cw/2, y + ch/2); ctx.rotate(rot || 0); ctx.translate(-cw/2, -ch/2);

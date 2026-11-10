@@ -34,6 +34,13 @@ function layout(){
   // side frames sit beside everything; they aren't a top or bottom piece, so they come along as they are
   (S.els || []).filter(e => e.type === 'wave' && e.part === 'side').forEach(e => frame.push(e));
   FRAME = frame;                    // what waveCeiling/waveFloor measure against this pass
+  if (DESIGNS[S.template]) {
+    // a designed layout builds its own page; the border, then the team's stickers and logos, go over it
+    const own = buildDesign(DESIGNS[S.template]), ids = new Set(own.map(e => e.id));
+    S.els = [...own, ...frame, ...stickers.filter(e => !ids.has(e.id))];
+    S.sel = null;
+    return;
+  }
   const head = (waveCeiling(0.05, 0.95) + 0.045)*h;       // first line of type clears the top wave
 
   if (S.template === 'note') {
@@ -162,6 +169,7 @@ function layout(){
 
 function templateDefaults(){
   S.bg.dim = S.bg.kind === 'photo' ? 0.18 : 0;
+  if (isDesign()) return;           // a designed layout set its own page and border when it went on
   if (S.template === 'quote') {
     S.bg.ground = 'cork';
   } else if (S.template === 'scene') {

@@ -13,6 +13,7 @@
 // Storage: D1 (DB) holds months, review links, responses and guide records; R2 (FILES) holds
 // the PNGs and the guide files.
 import Anthropic from '@anthropic-ai/sdk';
+import { ensureTable, photoRows, uploadEntry, staticManifest } from '../../lib/library.js';
 
 const MODEL = 'claude-opus-5-5';
 export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Integrity Flooring': 'integrity-flooring', 'Brilliant Impact': 'brilliant-impact' };
@@ -55,7 +56,7 @@ export async function onRequest({ request, env, params }) {
 }
 
 // Cloudflare Access puts the signed-in person's email on every request it lets through.
-function teamUser(request, env) {
+export function teamUser(request, env) {
   if (env.AUTH_MODE === 'off') return 'local';
   return request.headers.get('cf-access-authenticated-user-email');
 }
@@ -157,6 +158,72 @@ const ACTIONS = {
     tokens.forEach(t => stmts.push(env.DB.prepare('DELETE FROM responses WHERE token = ?').bind(t)));
     await env.DB.batch(stmts);
     return { ok: true, files, reviews: tokens.length };
+  },
+
+  // ---------- the photo library (lib/library.js) ----------
+  // Every photo the client has: built-in ones (removed or not) and the team's uploads
+  'library.list': async (env, b, ctx) => {
+    const slug = CLIENT_SLUGS[b.client]; if (!slug) return { ok: false, error: 'Unknown client' };
+    const base = await builtinPhotos(env, ctx, slug);
+    const rows = await photoRows(env, b.client);
+    const gone = new Map(rows.filter(r => r.builtin && r.removed_at).map(r => [r.file, r]));
+    const photos = rows.filter(r => !r.builtin).map(r => Object.assign(uploadEntry(r), { upload: true, addedBy: r.added_by, removedAt: r.removed_at || '' }))
+      .concat(base.map(x => Object.assign({}, x, { removedAt: gone.has(x.file) ? gone.get(x.file).removed_at : '' })));
+    return { ok: true, photos, hasStages: base.some(x => x.stage) };
+  },
+  // One new photo (the browser sends it already resized, with a thumbnail). Claude looks at it and
+  // tags it with the library's own words, so the calendar can match it to posts straight away.
+  'library.upload': async (env, b, ctx) => {
+    const slug = CLIENT_SLUGS[b.client]; if (!slug) return { ok: false, error: 'Unknown client' };
+    const bytes = b64ToBytes(String(b.data || '')), thumb = b64ToBytes(String(b.thumb || ''));
+    if (!bytes.length || !thumb.length) return { ok: false, error: 'That file is empty' };
+    if (bytes.length > UPLOAD_MAX) return { ok: false, error: 'That photo is larger than 15 MB' };
+    if (!looksLike(bytes, 'jpg') || !looksLike(thumb, 'jpg')) return { ok: false, error: 'That file isn’t a photo' };
+    const id = Date.now().toString(36) + '-' + randomToken().slice(0, 6).replace(/[^\w]/g, 'x');
+    await env.FILES.put('library/' + b.client + '/' + id + '.jpg', bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+    await env.FILES.put('library/' + b.client + '/' + id + '-thumb.jpg', thumb, { httpMetadata: { contentType: 'image/jpeg' } });
+    let data, warning = '';
+    try { data = await tagPhoto(env, b, await builtinPhotos(env, ctx, slug), String(b.data)); }
+    catch (err) { data = { kind: 'other', tags: [], desc: '' }; warning = 'Saved, but AI couldn’t tag it: ' + err.message; }
+    data.name = String(b.name || '').slice(0, 120);
+    const row = { client: b.client, file: 'u/' + id + '.jpg', builtin: 0, data: JSON.stringify(data), added_at: now(), added_by: ctx.user };
+    await env.DB.prepare('INSERT INTO photos (client, file, builtin, data, added_at, added_by) VALUES (?, ?, 0, ?, ?, ?)')
+      .bind(row.client, row.file, row.data, row.added_at, row.added_by).run();
+    return { ok: true, photo: Object.assign(uploadEntry(row), { upload: true, addedBy: ctx.user, removedAt: '' }), warning };
+  },
+  // The team's corrections to an uploaded photo's tags, description, kind or job
+  'library.update': async (env, b) => {
+    await ensureTable(env);
+    const r = await env.DB.prepare('SELECT data FROM photos WHERE client = ? AND file = ? AND builtin = 0').bind(b.client, String(b.file || '')).first();
+    if (!r) return { ok: false, error: 'Only uploaded photos can be edited' };
+    const d = JSON.parse(r.data || '{}'), clean = v => String(v || '').trim().slice(0, 300);
+    if (b.kind != null) d.kind = clean(b.kind) || 'other';
+    if (b.desc != null) d.desc = clean(b.desc);
+    if (b.tags != null) d.tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).map(t => clean(t).toLowerCase()).filter(t => t && t !== 'new'))].slice(0, 20);
+    for (const k of ['project', 'stage']) if (b[k] != null) { d[k] = clean(b[k]); if (!d[k]) delete d[k]; }
+    await env.DB.prepare('UPDATE photos SET data = ? WHERE client = ? AND file = ?').bind(JSON.stringify(d), b.client, b.file).run();
+    return { ok: true };
+  },
+  // Taking photos out of the library, or putting them back. Files are never deleted.
+  'library.remove': async (env, b, ctx) => {
+    await ensureTable(env);
+    const files = (b.files || []).map(String).filter(f => /^(u\/)?[\w.-]{1,120}$/.test(f) && !f.includes('..'));
+    if (!files.length || !(b.client in CLIENT_SLUGS)) return { ok: false, error: 'bad request' };
+    const at = now();
+    await env.DB.batch(files.map(f => f.startsWith('u/')
+      ? env.DB.prepare('UPDATE photos SET removed_at = ?, removed_by = ? WHERE client = ? AND file = ?').bind(at, ctx.user, b.client, f)
+      : env.DB.prepare(`INSERT INTO photos (client, file, builtin, removed_at, removed_by) VALUES (?, ?, 1, ?, ?)
+          ON CONFLICT (client, file) DO UPDATE SET removed_at = excluded.removed_at, removed_by = excluded.removed_by`).bind(b.client, f, at, ctx.user)));
+    return { ok: true, removedAt: at };
+  },
+  'library.restore': async (env, b) => {
+    await ensureTable(env);
+    const files = (b.files || []).map(String);
+    if (!files.length) return { ok: false, error: 'bad request' };
+    await env.DB.batch(files.map(f => f.startsWith('u/')
+      ? env.DB.prepare('UPDATE photos SET removed_at = NULL, removed_by = NULL WHERE client = ? AND file = ?').bind(b.client, f)
+      : env.DB.prepare('DELETE FROM photos WHERE client = ? AND file = ? AND builtin = 1').bind(b.client, f)));
+    return { ok: true };
   },
 
   // ---------- the messaging guide ----------
@@ -601,9 +668,9 @@ function designSchema(templates, frames, ids, stickers, grounds) {
   const opt = { type: 'object', properties: {
     template: { type: 'string', enum: templates.length ? templates : ['headline'] },
     headline: { type: 'string' },
-    items: { type: 'array', items: { type: 'string' }, description: 'list layout only: exactly three; otherwise empty' },
+    items: { type: 'array', items: { type: 'string' }, description: 'the items a layout asks for in its description (the list layout: exactly three); otherwise empty' },
     quote: { type: 'string', description: 'quote layout only: the parent quote copied from the caption; otherwise empty' },
-    photoIds: { type: 'array', items: ids.length ? { type: 'string', enum: ids } : { type: 'string' }, description: 'one photo, or four for a collage; empty for note, list and quote' },
+    photoIds: { type: 'array', items: ids.length ? { type: 'string', enum: ids } : { type: 'string' }, description: 'as many photos as the layout asks for (one usually, four for a collage); empty for note, list and quote' },
     frame: { type: 'string', enum: frames.concat(['none']) },
     ground: { type: 'string', enum: grounds.length ? grounds : ['paper'], description: 'page background behind cards and framed photos (ignored on full-photo layouts)' },
     stickers: { type: 'array', items: stickers.length ? { type: 'string', enum: stickers } : { type: 'string' }, description: 'illustrated layout only: 2 to 4 doodles, most fitting first; otherwise empty' },
@@ -753,6 +820,44 @@ async function monthEvents(env, client, month) {
 async function settingsGet(env, client, key) {
   const r = await env.DB.prepare('SELECT data FROM settings WHERE client = ? AND key = ?').bind(client, key).first();
   return r ? JSON.parse(r.data) : null;
+}
+
+// ---------- the photo library ----------
+// The photos built into a client's studio (its static manifest)
+async function builtinPhotos(env, ctx, slug) {
+  const res = await env.ASSETS.fetch(new Request(ctx.origin + '/' + slug + '/library/manifest.json'));
+  return ((await staticManifest(res)).images || []).map(x => Object.assign({}, x, { builtin: true }));
+}
+// Claude describes and tags a new photo in the words the library already uses
+async function tagPhoto(env, b, base, b64) {
+  const kinds = [...new Set(base.map(x => x.kind).filter(Boolean).concat('other'))];
+  const hasStages = base.some(x => x.stage);
+  if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) return { kind: kinds[0], tags: ['sample', 'uploaded'], desc: 'Sample description of ' + (b.name || 'the photo') };
+  const count = {};
+  base.forEach(x => (x.tags || []).forEach(t => { if (!/^\d{4}-\d{2}/.test(t) && t !== 'weak') count[t] = (count[t] || 0) + 1; }));
+  const vocab = Object.keys(count).sort((x, y) => count[y] - count[x]).slice(0, 120);
+  const samples = base.filter(x => x.desc).slice(0, 8).map(x => '- ' + x.kind + ' | ' + (x.tags || []).join(', ') + ' | ' + x.desc).join('\n');
+  const schema = { type: 'object', properties: {
+    kind: { type: 'string', enum: kinds },
+    tags: { type: 'array', items: { type: 'string' }, description: '3 to 8 tags' },
+    desc: { type: 'string', description: 'one plain sentence, under 15 words, saying who or what is in the photo and what is happening' },
+    weak: { type: 'boolean', description: 'true if the photo is blurry, dark, mostly empty, or people are tiny or hard to see' },
+    stage: { type: 'string', enum: ['before', 'during', 'after', ''] } },
+    required: ['kind', 'tags', 'desc', 'weak', 'stage'], additionalProperties: false };
+  const system = [{ type: 'text', text: 'You catalog photos for ' + (CLIENT_NAMES[b.client] || b.client) + '’s social media photo library. ' +
+    'The calendar matches posts to photos by their tags and description, so describe only what is actually visible. Never use em dashes.' }];
+  const content = [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text:
+    'Catalog this photo.\n\nKind, one of: ' + kinds.join(', ') + '.\n\n' +
+    'Tags: pick from the library’s own tags wherever one fits (these are what posts are matched on); add a new short lowercase tag only for something important none of them cover.\n' +
+    'Library tags: ' + vocab.join(', ') + '\n\n' +
+    (samples ? 'How existing photos are cataloged (kind | tags | description):\n' + samples + '\n\n' : '') +
+    (hasStages ? 'Stage: before, during or after for a flooring job photo; empty for anything else.' : 'Stage: always empty.') }];
+  const out = await callClaude(env, { system, content, schema, maxTokens: 1500, effort: 'low' });
+  const tags = [...new Set((out.tags || []).map(t => String(t).trim().toLowerCase()).filter(Boolean))].slice(0, 10);
+  if (out.weak) tags.push('weak');
+  const d = { kind: out.kind || 'other', tags, desc: String(out.desc || '').replace(/\s*—\s*/g, ', ') };
+  if (hasStages && out.stage) { d.stage = out.stage; if (!d.tags.includes(out.stage)) d.tags.push(out.stage); }
+  return d;
 }
 
 // ---------- the client review page's endpoints ----------

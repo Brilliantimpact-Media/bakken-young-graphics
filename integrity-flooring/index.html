@@ -499,6 +499,7 @@ html.embed .canvas-wrap #loading{display:none!important}
         <button class="tile" data-t="logo" aria-pressed="false">
           <svg viewBox="0 0 44 44"><rect x="2" y="2" width="40" height="40" rx="4" fill="#b98a58"/><path d="M26 35h12" stroke="#ffffff" stroke-width="3"/><rect x="2" y="40" width="40" height="2" fill="#8f0000"/></svg><span>Photo only</span></button>
       </div>
+      <div id="designPicks"></div>
       <div class="row" style="margin-top:10px"><label for="size">Size</label>
         <select id="size">
           <option value="square">Square · 1080×1080 (Facebook/Instagram)</option>
@@ -1049,6 +1050,11 @@ function templateDefaults(){
     S.els = (S.els || []).filter(e => e.type !== 'wave');
   }
 }
+
+const DESIGNS = {};
+const isDesign = () => false;
+const STYLED_PHOTOS = [];
+function renderDesignPicks(){}
 // The layout colours everything, since it knows what each word sits on; a look change just
 // lays the page out again.
 function applyLook(withPhoto){ if (withPhoto) { templateDefaults(); layout(); } }
@@ -1265,6 +1271,7 @@ function drawCover(ctx, img, x, y, cw, ch, crop){
 }
 function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){
   if (style === 'bare') { ctx.save(); ctx.translate(x + cw/2, y + ch/2); ctx.rotate(rot || 0); ctx.translate(-cw/2, -ch/2); drawCover(ctx, img, 0, 0, cw, ch, crop); ctx.restore(); return; }
+  if (STYLED_PHOTOS.includes(style)) return drawStyledPhoto(ctx, img, x, y, cw, ch, style, rot, crop);
   let s = (Math.abs(seed||3)*9301+49297) % 233280 || 5; const rnd = () => (s = (s*9301+49297) % 233280) / 233280;
   ctx.save();
   ctx.translate(x + cw/2, y + ch/2); ctx.rotate(rot || 0); ctx.translate(-cw/2, -ch/2);
@@ -1367,6 +1374,8 @@ function drawText(ctx, el){
   const lines = wrapLines(ctx, el);
   if (el.shade && el.shade.style !== 'none') drawShade(ctx, el.shade, textExtent(ctx, el));
   ctx.save();
+  if (el.tilt) { const tb = textExtent(ctx, el), cx = tb.x + tb.w/2, cy = tb.y + tb.h/2; ctx.translate(cx, cy); ctx.rotate(el.tilt); ctx.translate(-cx, -cy); }
+  if (el.pill) drawPill(ctx, el);
   ctx.font = fontStr(el);
   if ('letterSpacing' in ctx) ctx.letterSpacing = ((el.ls||0)*el.size)+'px';
   ctx.fillStyle = el.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = el.align;
@@ -1409,6 +1418,7 @@ function drawScene(ctx, w, h, forExport){
     else if (el.type === 'note') drawNote(ctx, el);
     else if (el.type === 'sticker') drawSticker(ctx, el);
     else if (el.type === 'wave') drawWave(ctx, el);
+    else if (el.type === 'shape') drawShape(ctx, el);
   }
   if (!forExport && S.sel) {
     const el = byId(S.sel); if (!el) return;
@@ -1490,7 +1500,7 @@ function hitHandle(x,y){
   return corners(b).findIndex(([hx,hy]) => Math.hypot(x-hx,y-hy) <= r);
 }
 function hitEl(x,y){
-  for (let i=S.els.length-1;i>=0;i--) { const b = bbox(ctx, S.els[i]); if (x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) return S.els[i]; }
+  for (let i=S.els.length-1;i>=0;i--) { if (S.els[i].lock) continue; const b = bbox(ctx, S.els[i]); if (x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) return S.els[i]; }
   return null;
 }
 cv.addEventListener('pointerdown', e => {
@@ -1645,7 +1655,7 @@ function syncControls(){
   document.querySelectorAll('#waveSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.wave||'bottom'))));
   document.querySelectorAll('#styleSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.style || 'classic'))));
   document.querySelectorAll('#frameSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.waveStyle||'a'))));
-  renderNoteFills(); renderGroundChips(); renderStickerRow();
+  renderNoteFills(); renderGroundChips(); renderStickerRow(); renderDesignPicks();
   const isPhoto = S.bg.kind === 'photo';
   ['dim','zoom','fade','fadeSize'].forEach(id => { const n = document.getElementById(id); if (n) n.closest('.row').style.opacity = isPhoto ? '' : '.4'; });
   $('#adjHint').hidden = isPhoto;
@@ -2188,7 +2198,7 @@ $('#dlAllBtn').addEventListener('click', async () => {
       S.size = size; S.sel = null;
       layout(); carryStyle(fromEls, S.els);
       const [w,hh] = SIZES[size];
-      for (const ex of extras) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));
+      for (const ex of extras) if (!byId(ex.id)) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));
       const pr = byId('photo'), pr0 = fromEls.find(e => e.id === 'photo'); if (pr && pr0) { pr.w = pr0.w/w0*w; pr.x = pr0.x/w0*w; pr.y = pr0.y/h0*hh; }
       S.bg = Object.assign(clone(fromBg), { ox:0, oy:0, zoom:1 });
       if (IMG.bg && S.bg.kind === 'photo') autoContrast(false);
@@ -3281,6 +3291,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
     const msg = e.data;
+    // the team changed the photo library: load it again, whatever else is going on
+    if (msg.type === 'library') { if (typeof loadLibrary === 'function') loadLibrary(); return; }
     if (msg.type === 'open') { const mine = ++openSeq; queue = queue.then(() => mine === openSeq ? run(msg) : null); }
     else { if (msg.type === 'generate' || msg.type === 'batch' || msg.type === 'slides') openSeq++; queue = queue.then(() => run(msg)); }
   });
@@ -5196,7 +5208,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611101319"></script>
+<script src="../clients.js?v=202611101842"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

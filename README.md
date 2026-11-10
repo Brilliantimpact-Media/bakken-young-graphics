@@ -69,6 +69,17 @@ its options can be compared; a client with one look still builds in the backgrou
 single post, and rotates the looks across a month. Integrity Flooring has Canva (their Canva
 look), Reveal and Gallery.
 
+## Designed layouts (Spring Forth)
+
+`src/springforth/designs.js` adds 28 layouts in three families the team picked in November 2026:
+Learner Spotlight (10), Question of the Day (8) and Events and Enrollment (10). They are listed by
+family on the Design tab, and the calendar and AI art director choose them by the post's topic:
+events and enrollment posts get Event layouts, a learner's work or a week's moments get Spotlight
+layouts, and questions, tips and verses get Question layouts. Dates, times and event names come
+from the post; a layout that needs a fact the post doesn't give (a date, a verse) isn't offered.
+Each layout is ordinary elements (text, photos, and locked `shape` elements for panels, cards and
+badges), so everything on it stays editable. Integrity's build strips the file out.
+
 ## Social calendar (Spring Forth)
 
 The studio reads the client's Google Sheet calendar (one tab per month, link-viewable) and

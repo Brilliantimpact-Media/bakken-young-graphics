@@ -520,6 +520,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.from !== 'dashboard') return;
     const msg = e.data;
+    // the team changed the photo library: load it again, whatever else is going on
+    if (msg.type === 'library') { if (typeof loadLibrary === 'function') loadLibrary(); return; }
     if (msg.type === 'open') { const mine = ++openSeq; queue = queue.then(() => mine === openSeq ? run(msg) : null); }
     else { if (msg.type === 'generate' || msg.type === 'batch' || msg.type === 'slides') openSeq++; queue = queue.then(() => run(msg)); }
   });

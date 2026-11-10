@@ -246,6 +246,29 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .dlg-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .dlg-f .grow{flex:1;font-size:13px;color:var(--muted)}
 .linkrow{display:flex;gap:8px;flex-wrap:wrap}
+/* the photo library */
+.lib-drop{border:2px dashed var(--line-2);border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:var(--surface-2)}
+.lib-drop.over{border-color:var(--accent,#2b7a78);background:var(--surface)}
+.lib-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-16px;z-index:2;background:var(--surface);padding:8px 0}
+.lib-bar .grow{flex:1;font-size:13px;color:var(--muted)}
+.lib-sec{display:flex;flex-direction:column;gap:8px}
+.lib-sec h3{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:14px}
+.lib-sec h3 .hint{font-weight:400}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.lib-t{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;border:2px solid transparent;padding:0;background:var(--surface-2);cursor:pointer}
+.lib-t img{width:100%;height:100%;object-fit:cover;display:block}
+.lib-t[aria-pressed="true"]{border-color:var(--accent,#2b7a78)}
+.lib-t .tick{position:absolute;top:5px;left:5px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;color:#fff}
+.lib-t[aria-pressed="true"] .tick{background:var(--accent,#2b7a78)}
+.lib-t .tick .i{width:12px;height:12px;stroke-width:3}
+.lib-t .tag{position:absolute;bottom:5px;left:5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff}
+.lib-t.off img{opacity:.45}
+.lib-t .edit{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:7px;border:0;background:rgba(0,0,0,.55);color:#fff;display:none;align-items:center;justify-content:center;padding:0}
+.lib-t:hover .edit,.lib-t:focus-within .edit{display:flex}
+.lib-t .edit .i{width:14px;height:14px}
+.lib-ed{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:16px;align-items:start}
+.lib-ed img{width:100%;border-radius:10px}
+@media (max-width:560px){.lib-ed{grid-template-columns:1fr}.lib-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
 .linkbox{flex:1 1 260px;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--surface-2);font:14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}
 .x{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -489,6 +512,7 @@ details.sec.small .in{padding:12px 14px}
           <button id="mPrint" role="menuitem"><svg class="i"><use href="#i-print"/></svg>Printable report</button>
           <hr>
           <button id="mEvents" role="menuitem"><svg class="i"><use href="#i-cal"/></svg>Event calendar</button>
+          <button id="mPhotos" role="menuitem"><svg class="i"><use href="#i-image"/></svg>Photo library</button>
           <button id="mSettings" role="menuitem"><svg class="i"><use href="#i-gear"/></svg>Account settings &amp; guide</button>
           <button id="mStudio" role="menuitem" title="For a flyer or graphic that isn’t on the calendar. Download it when it’s done."><svg class="i"><use href="#i-open"/></svg>Make a one-off graphic</button>
           <hr>
@@ -843,7 +867,7 @@ async function boot(){
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
   menu.addEventListener('click', () => { menu.hidden = true; });
   $('#mReview').onclick = reviewLink; $('#mPrint').onclick = printReport;
-  $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings;
+  $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings; $('#mPhotos').onclick = openPhotos;
   $('#mStudio').onclick = () => window.open('/' + ST.slug + '/', '_blank', 'noopener');
   $('#mReset').onclick = resetMonth;
   $('#mSignOut').onclick = signOut;
@@ -1016,7 +1040,7 @@ function render(){
   $('#approveAllBtn').hidden = !waiting;
   $('#approveAllBtn').lastChild.textContent = 'Approve all (' + waiting + ')';
   const ready = n.approved;
-  $('#genGfx').hidden = !hasStudio(); $('#mStudio').hidden = !hasStudio();
+  $('#genGfx').hidden = !hasStudio(); $('#mStudio').hidden = !hasStudio(); $('#mPhotos').hidden = !hasStudio();
   // client review links are on only for clients marked review: true in clients.js
   $('#mReview').hidden = !c.review;
   $('#genGfx').disabled = !ready;
@@ -2939,6 +2963,169 @@ function openSettings(){
     try { await api('settings.save', { client: c.name, key:'account', data }); ST.settings[c.slug].account = data; dlg.close(); render(); toast('Settings saved'); }
     catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; save.disabled = false; }
   };
+}
+
+// ---------- the photo library ----------
+// The studio's own photos plus the team's uploads. New photos are tagged by AI as they upload, so
+// the calendar can match them to posts straight away; removing a photo only takes it out of the
+// library, so graphics already made with it still open, and it can be put back.
+function openPhotos(){
+  const c = client();
+  const L = { photos: [], sel: new Set(), changed: false, uploading: 0, done: 0, failed: [], showRemoved: false, hasStages: false };
+  const src = ph => '/' + c.slug + '/library/' + (ph.thumb || ph.file);
+  const monthOf = at => { const d = new Date(at); return MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
+  const sections = el('div', { style:'display:flex;flex-direction:column;gap:16px' });
+  const status = el('span', { class:'grow' });
+  const removeBtn = el('button', { class:'btn sm no', hidden:true }, icon('trash'), 'Remove');
+  const restoreBtn = el('button', { class:'btn sm', hidden:true }, icon('undo'), 'Put back');
+  const clearBtn = el('button', { class:'btn sm ghost', hidden:true }, 'Clear selection');
+  const file = el('input', { type:'file', accept:'image/jpeg,image/png,image/webp,image/heic,image/heif', multiple:true, hidden:true });
+  const addBtn = el('button', { class:'btn primary', onclick: () => file.click() }, icon('upload'), 'Add photos');
+  const drop = el('div', { class:'lib-drop' }, addBtn,
+    el('p', { class:'hint' }, 'Choose as many as you like, or drop them here. AI tags each one so the calendar can match it to posts.'), file);
+  const bar = el('div', { class:'lib-bar' }, status, clearBtn, restoreBtn, removeBtn);
+  const done = el('button', { class:'btn primary' }, 'Done');
+  const dlg = dialog('Photo library: ' + (c.full || c.name), 'The photos graphics are made from. New photos are marked New for 45 days, and graphics lean towards them.', [drop, bar, sections],
+    [el('span', { class:'grow hint' }, 'Removed photos stay on graphics already made with them.'), done], 'wide');
+  const close = dlg.close;
+  dlg.close = () => { close(); if (L.changed && WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'library' }, location.origin); };
+  done.onclick = () => { if (!dlg.busy) dlg.close(); };
+
+  const visible = () => L.photos.filter(ph => !ph.removedAt);
+  function tile(ph){
+    const on = L.sel.has(ph.file);
+    const t = el('div', { class:'lib-t' + (ph.removedAt ? ' off' : ''), role:'button', tabindex:'0', 'aria-pressed': String(on),
+      title: ph.desc || (ph.tags || []).join(', ') || ph.file,
+      onclick: () => { on ? L.sel.delete(ph.file) : L.sel.add(ph.file); draw(); },
+      onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } } },
+      el('img', { src: src(ph), alt: ph.desc || '', loading:'lazy' }),
+      el('span', { class:'tick' }, on ? icon('check') : null),
+      ph.upload && (ph.tags || []).includes('new') && !ph.removedAt ? el('span', { class:'tag' }, 'New') : null,
+      el('button', { class:'edit', title:'Details', 'aria-label':'Details', onclick: e => { e.stopPropagation(); editPhoto(ph); } }, icon('gear')));
+    return t;
+  }
+  function section(title, list, note){
+    if (!list.length) return null;
+    const files = list.map(p => p.file), all = files.every(f => L.sel.has(f));
+    return el('div', { class:'lib-sec' },
+      el('h3', {}, title, el('span', { class:'hint' }, list.length + ' photo' + (list.length === 1 ? '' : 's') + (note ? '. ' + note : '')),
+        el('span', { style:'flex:1' }),
+        el('button', { class:'btn sm ghost', onclick: () => { files.forEach(f => all ? L.sel.delete(f) : L.sel.add(f)); draw(); } }, all ? 'Deselect all' : 'Select all')),
+      el('div', { class:'lib-grid' }, ...list.map(tile)));
+  }
+  function draw(){
+    const live = visible(), gone = L.photos.filter(ph => ph.removedAt);
+    const byMonth = {};
+    live.filter(ph => ph.upload).forEach(ph => (byMonth[monthOf(ph.added)] = byMonth[monthOf(ph.added)] || []).push(ph));
+    const months = Object.keys(byMonth).sort((a, b) => new Date(byMonth[b][0].added) - new Date(byMonth[a][0].added));
+    sections.replaceChildren(...[
+      ...months.map(m => section('Added in ' + m, byMonth[m])),
+      section('Original library', live.filter(ph => !ph.upload), 'The photos the studio started with'),
+      gone.length ? el('div', {}, el('button', { class:'btn sm ghost', onclick: () => { L.showRemoved = !L.showRemoved; draw(); } },
+        icon(L.showRemoved ? 'up' : 'down'), (L.showRemoved ? 'Hide' : 'Show') + ' removed photos (' + gone.length + ')')) : null,
+      L.showRemoved ? section('Removed', gone, 'Select any to put them back') : null,
+      !L.photos.length ? el('p', { class:'hint' }, 'No photos yet. Add some above.') : null].filter(Boolean));
+    const sel = L.photos.filter(ph => L.sel.has(ph.file));
+    const nOut = sel.filter(ph => !ph.removedAt).length, nBack = sel.length - nOut;
+    removeBtn.hidden = !nOut; removeBtn.lastChild.textContent = 'Remove ' + nOut + ' photo' + (nOut === 1 ? '' : 's');
+    restoreBtn.hidden = !nBack; restoreBtn.lastChild.textContent = 'Put back ' + nBack;
+    clearBtn.hidden = !sel.length;
+    status.textContent = L.uploading ? 'Uploading and tagging ' + Math.min(L.done + 1, L.uploading) + ' of ' + L.uploading + '…'
+      : L.failed.length ? L.failed.join(' ') : sel.length ? sel.length + ' selected' : live.length + ' photos in the library';
+  }
+  async function load(){
+    status.textContent = 'Loading…';
+    try { const j = await api('library.list', { client: c.name }); L.photos = j.photos; L.hasStages = j.hasStages; draw(); }
+    catch (err) { status.textContent = 'Couldn’t load the library: ' + err.message; }
+  }
+  clearBtn.onclick = () => { L.sel.clear(); draw(); };
+  removeBtn.onclick = async () => {
+    const files = L.photos.filter(ph => L.sel.has(ph.file) && !ph.removedAt).map(ph => ph.file);
+    removeBtn.disabled = true;
+    try {
+      const j = await api('library.remove', { client: c.name, files });
+      L.photos.forEach(ph => { if (files.includes(ph.file)) ph.removedAt = j.removedAt; });
+      L.sel.clear(); L.changed = true; draw(); toast(files.length + ' photo' + (files.length === 1 ? '' : 's') + ' removed. Show removed photos to put any back.');
+    } catch (err) { toast('Couldn’t remove them: ' + err.message); }
+    finally { removeBtn.disabled = false; }
+  };
+  restoreBtn.onclick = async () => {
+    const files = L.photos.filter(ph => L.sel.has(ph.file) && ph.removedAt).map(ph => ph.file);
+    restoreBtn.disabled = true;
+    try {
+      await api('library.restore', { client: c.name, files });
+      L.photos.forEach(ph => { if (files.includes(ph.file)) ph.removedAt = ''; });
+      L.sel.clear(); L.changed = true; draw(); toast(files.length + ' photo' + (files.length === 1 ? '' : 's') + ' back in the library');
+    } catch (err) { toast('Couldn’t put them back: ' + err.message); }
+    finally { restoreBtn.disabled = false; }
+  };
+
+  // Uploads: each photo is shrunk in the browser (long side 2400px, plus a thumbnail), then sent
+  // three at a time; the server stores it and AI tags it.
+  async function upload(list){
+    const files = [...list].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+    if (!files.length) { toast('Those aren’t photos'); return; }
+    L.uploading = files.length; L.done = 0; L.failed = []; dlg.busy = true; addBtn.disabled = true; draw();
+    let next = 0, warned = 0;
+    const one = async f => {
+      try {
+        const data = await shrink(f, 2400, 0.86), thumb = await shrink(f, 480, 0.8);
+        const j = await api('library.upload', { client: c.name, name: f.name, data, thumb });
+        L.photos.unshift(j.photo); L.changed = true; if (j.warning) warned++;
+      } catch (err) { L.failed.push(f.name + ': ' + err.message + '.'); }
+      L.done++; draw();
+    };
+    await Promise.all([0, 1, 2].map(async () => { while (next < files.length) await one(files[next++]); }));
+    const ok = files.length - L.failed.length;
+    L.uploading = 0; dlg.busy = false; addBtn.disabled = false; draw();
+    toast(ok + ' photo' + (ok === 1 ? '' : 's') + ' added' + (L.failed.length ? ', ' + L.failed.length + ' couldn’t be' : '') + (warned ? '. ' + warned + ' still need tags: open their details.' : ''));
+  }
+  file.onchange = () => { if (file.files.length) upload(file.files); file.value = ''; };
+  const scrimEl = drop.closest('.scrim');
+  ['dragenter', 'dragover'].forEach(t => scrimEl.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => scrimEl.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === scrimEl) drop.classList.remove('over'); }));
+  scrimEl.addEventListener('drop', e => { if (!dlg.busy && e.dataTransfer.files.length) upload(e.dataTransfer.files); });
+
+  // One photo's details: uploads can be corrected; the original library's are shown as they are
+  function editPhoto(ph){
+    const kinds = [...new Set(L.photos.map(p => p.kind).filter(Boolean).concat('other'))];
+    const kind = el('select', { disabled: !ph.upload }, ...kinds.map(k => el('option', { value:k, selected: ph.kind === k }, k)));
+    const desc = el('textarea', { rows:2, value: ph.desc || '', disabled: !ph.upload, placeholder:'What is in the photo' });
+    const tags = el('input', { type:'text', value: (ph.tags || []).filter(t => t !== 'new').join(', '), disabled: !ph.upload, placeholder:'reading, younger, focus' });
+    const project = L.hasStages ? el('input', { type:'text', value: ph.project || '', disabled: !ph.upload, placeholder:'e.g. smith-kitchen' }) : null;
+    const msg = el('span', { class:'grow' });
+    const save = ph.upload ? el('button', { class:'btn primary' }, 'Save') : null;
+    const d = dialog(ph.upload ? 'Photo details' : 'Original library photo', ph.upload ? 'Added ' + when(ph.added) + (ph.addedBy && ph.addedBy !== 'local' ? ' by ' + ph.addedBy : '') + (ph.name ? '. File: ' + ph.name : '') : 'Built into the studio. Its tags are set there.', [
+      el('div', { class:'lib-ed' }, el('img', { src: src(ph), alt: ph.desc || '' }), el('div', { style:'display:flex;flex-direction:column;gap:12px' },
+        el('div', { class:'field' }, el('label', {}, 'Description'), desc, el('p', { class:'hint' }, 'Posts are matched to photos on these words, so say what’s in it.')),
+        el('div', { class:'field' }, el('label', {}, 'Tags'), tags, el('p', { class:'hint' }, 'Separated by commas. Tag a photo weak to use it only when nothing else fits.')),
+        el('div', { class:'field' }, el('label', {}, 'Kind'), kind),
+        project ? el('div', { class:'field' }, el('label', {}, 'Job'), project, el('p', { class:'hint' }, 'Give a job’s before and after photos the same name so they can be paired.')) : null))],
+      [msg, save].filter(Boolean));
+    if (save) save.onclick = async () => {
+      const body = { client: c.name, file: ph.file, kind: kind.value, desc: desc.value.trim(), tags: tags.value.split(',').map(t => t.trim()).filter(Boolean) };
+      if (project) body.project = project.value.trim();
+      save.disabled = true;
+      try {
+        await api('library.update', body);
+        Object.assign(ph, { kind: body.kind, desc: body.desc, tags: body.tags.concat((ph.tags || []).includes('new') ? ['new'] : []) }, project ? { project: body.project } : {});
+        L.changed = true; d.close(); draw(); toast('Photo details saved');
+      } catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; save.disabled = false; }
+    };
+  }
+  load();
+}
+// A photo file as a JPEG (base64) no bigger than `max` on its long side, turned the way it was taken
+async function shrink(f, max, quality){
+  let bmp;
+  try { bmp = await createImageBitmap(f, { imageOrientation:'from-image' }); }
+  catch { throw new Error(/hei[cf]/i.test(f.type + f.name) ? 'this browser can’t read HEIC photos. Use Safari, or export them as JPEG' : 'couldn’t read this image'); }
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height);
+  bmp.close && bmp.close();
+  const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
+  return toB64(blob);
 }
 
 boot();
