@@ -61,11 +61,19 @@ window.BI_CLIENTS = [
     // most since August 2026, and can be changed in the app's account settings.
     calendar: {
       postDays: ['Mon', 'Wed', 'Thu'],
+      // which business each weekday belongs to (Larry's leaned Wednesday in their 2026 calendar);
+      // the team changes it in account settings
+      brandDays: { Mon: 'integrity', Tue: 'integrity', Wed: 'larrys', Thu: 'integrity', Fri: 'larrys', Sat: 'larrys', Sun: 'integrity' },
       formats: ['static', 'carousel'],
       platforms: ['Facebook', 'Instagram'],
       driveEndpoint: null
     },
     review: true,
+    // two businesses on one calendar until they merge in March 2027: every post is one of them
+    brands: [
+      { id: 'integrity', label: 'Integrity', full: 'Integrity Flooring', platforms: ['Facebook', 'Instagram'] },
+      { id: 'larrys', label: 'Larry\u2019s', full: 'Larry\u2019s Floor Covering', platforms: ['Facebook'] }
+    ],
     // the looks offered when generating a graphic, with an example of each from their own posts
     // ("all" gives one of each to compare)
     styles: [

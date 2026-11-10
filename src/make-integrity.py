@@ -164,7 +164,6 @@ rep('''      <div class="row" id="noteFillRow">''', '''      <div class="row"><l
         <div class="seg" id="brandSeg">
           <button data-v="integrity" aria-pressed="true">Integrity</button>
           <button data-v="larrys" aria-pressed="false">Larry’s</button>
-          <button data-v="both" aria-pressed="false">Both</button>
         </div></div>
       <div class="row" id="noteFillRow">''')
 rep('<div class="subh" style="margin-top:0">Paper</div>', '<div class="subh" style="margin-top:0">Page</div>')

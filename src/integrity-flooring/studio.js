@@ -64,6 +64,8 @@ const STUDIO = {
   aiStickers: () => [],
   // the Branding panel: every frame piece here is plain, and logos are added on their own
   logoNames: { lockup:'Integrity', wordmark:'Integrity + tagline', mark:'Larry’s', footer:'Division tag' },
+  // posts are one business each, so the Brand switch offers no "both"
+
   borderPicks: [
     { style:'a', part:'bottom', bare:'', name:'Dark fade', dark:true },
     { style:'b', part:'bottom', bare:'', name:'Red band', dark:true },
@@ -122,13 +124,13 @@ function specFromAI(o, p){
   return s;
 }
 
-// Which business a post is for. The hashtag decides, since every post carries its brand's tag;
-// a post that only mentions the other name (Larry's "by Integrity Flooring") stays with its tag.
+// Which business a post is for: one of them, never both, until they merge in March 2027.
 function brandOf(p){
+  // the calendar sets every post's business; the words only decide for a post without one
+  if (p && (p.brand === 'integrity' || p.brand === 'larrys')) return p.brand;
   const t = [p && p.post, p && p.hook, p && p.title].join(' ');
   const li = /#Larrys/i.test(t), it = /#Integrity(?:Flooring)?\b/i.test(t);
-  if (li && it) return 'both';
-  if (li) return 'larrys';
+  if (li && !it) return 'larrys';
   if (it) return 'integrity';
   if (/larry[’']s/i.test(t)) return 'larrys';
   return /products/i.test(String(p && p.bucket || '')) ? 'larrys' : 'integrity';

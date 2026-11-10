@@ -3,7 +3,9 @@
 // integrity-flooring/art/waves (see make-art.py).
 const TEMPLATE_FRAME = { band:'b', headline:'d', list:'d', photo:'c', note:'c', quote:'e', stage:'a', beforeafter:'a', collage:'a', logo:'a' };
 // Logos are their own pieces, so each can be moved, swapped or deleted, and they follow the
-// post's brand, not its layout: the feed is two businesses. Fractions of the page.
+// post's brand, not its layout: the feed is two businesses, and until they merge in March 2027 a
+// graphic carries one of them only ('both' is kept for graphics made before that rule). Fractions
+// of the page.
 const LOGO_SPOTS = {
   integrity: {
     a:[['wordmark-white', .585, .845, .365]],
@@ -16,9 +18,9 @@ const LOGO_SPOTS = {
   },
   larrys: {
     a:[['mark-white', .60, .84, .35]],
-    b:[['mark', .05, .035, .56], ['footer', .68, .008, .30]],
+    b:[['mark', .05, .035, .56]],
     c:[['mark-white', .29, .835, .42]],
-    d:[['mark', .05, .79, .46], ['footer', .70, .845, .25]],
+    d:[['mark', .05, .79, .46]],
     e:[['mark-white', .275, .785, .45]],
     r:[['mark-white', .04, .03, .232]],       rq:[['mark-white', .72, .88, .232]],
     g:[['mark', .059, .875, .193]],           gt:[['mark', .059, .03, .193]],

@@ -20,6 +20,9 @@ const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': '
 // The clients whose months can be sent for review on a private link (clients.js marks the same
 // ones with review: true). Links for any other client don't open.
 export const REVIEW_CLIENTS = ['Spring Forth', 'Integrity Flooring'];
+// A calendar that runs more than one business (Integrity Flooring and Larry's, until they merge in
+// March 2027) names the business for every date; each post stays with that one.
+const ONE_BRAND = 'Each date names the one business its post is for. Write every post entirely for that business: its own website, hashtags and platforms from the messaging guide. Do not mention, tag or link the other business, and on a holiday greet from that business alone.';
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const now = () => new Date().toISOString();
 
@@ -195,7 +198,8 @@ const ACTIONS = {
     const evText = events.map(e => '- ' + e.date + (e.end ? ' to ' + e.end : '') + ': ' + e.title + (e.kind && e.kind !== 'event' ? ' (' + e.kind + ')' : '') + (e.details ? '. ' + e.details : '')).join('\n');
     const user =
       'Plan and write posts for ' + b.month + ', one for each of these dates:\n' +
-      b.dates.map(d => '- ' + d.iso + ' (' + d.day + ')').join('\n') + '\n\n' +
+      b.dates.map(d => '- ' + d.iso + ' (' + d.day + ')' + (d.brand ? ' for ' + d.brand : '')).join('\n') + '\n\n' +
+      (b.dates.some(d => d.brand) ? ONE_BRAND + '\n\n' : '') +
       (evText ? 'EVENT CALENDAR for this month (the only events you may mention; use their names and dates exactly):\n' + evText + '\n' +
         'Build posts around the meaningful ones (performances, banquets, fairs, celebrations, special activities, community events), ' +
         'for example an announcement a week or two before and a recap after. Do not make posts about routine closures or days off ' +
@@ -209,10 +213,12 @@ const ACTIONS = {
   // A new take on one post, with the reviewer's feedback; everything else on the calendar stays.
   'ai.regen': async (env, b) => {
     const p = b.post, month = String(p.iso || '').slice(0, 7);
+    const brandLine = b.brand ? 'This post is for ' + b.brand + '. ' + ONE_BRAND + '\n\n' : '';
     const events = month ? await monthEvents(env, b.client, month) : [];
     b.events = events;
     const others = (b.others || []).map(o => '- ' + o.iso + ' [' + o.bucket + '] ' + (o.title || o.hook || '')).join('\n');
     const user =
+      brandLine +
       (b.instruction ? 'Rewrite this post. Instruction from the reviewer: ' + b.instruction : b.toFormat ? 'Adapt this post to a new format, keeping its idea.' : 'Write a fresh concept for this date: a different angle from the one below.') + '\n\n' +
       'Current post:\nDate: ' + p.iso + '\nTitle: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nFormat: ' + (p.format || '') +
       '\nDescription: ' + (p.description || '') + '\nHook: ' + (p.hook || '') + '\nCaption:\n' + (p.post || '') + '\n' +
@@ -324,6 +330,7 @@ const ACTIONS = {
     const { system, content } = await voiceContext(env, b);
     content.push({ type: 'text', text:
       'This carousel post is being built slide by slide. Write slide ' + (i + 1) + ' of ' + slides.length + '.\n\n' +
+      (b.brand ? 'It is for ' + b.brand + ' only. ' + ONE_BRAND + '\n\n' : '') +
       'Topic: ' + (p.title || '') + '\nCategory: ' + (p.bucket || '') + '\nHook: ' + (p.hook || '') + '\nDescription: ' + (p.description || '') + '\nCaption:\n' + (p.post || '') + '\n\n' +
       'The slides, in order (slide ' + (i + 1) + ' is the one to write; leave the others as they are):\n' +
       slides.map((sl, k) => (k + 1) + '. ' + (k === i ? '>>> THIS SLIDE' + (sl.title ? ' (now: ' + sl.title + (sl.text ? ': ' + sl.text : '') + ')' : '') : (sl.title || '(empty)') + (sl.text ? ': ' + sl.text : ''))).join('\n') + '\n\n' +

@@ -131,6 +131,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .fbk .facts dd{margin:0;font-weight:700}
 .tile .cfb{display:flex;align-items:flex-start;gap:4px;font-size:11px;line-height:1.35;font-weight:700;color:var(--warn);min-width:0;overflow-wrap:anywhere}
 .tile .cfb .i{width:12px;height:12px;margin-top:1px}
+.tile .brandtag{align-self:flex-start;font-size:10.5px;font-weight:700;letter-spacing:.02em;line-height:1.3;padding:1px 6px;border-radius:5px;border:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
 /* the status stays on one line in a narrow day; it shortens with … before it would wrap */
 .tile .pill{display:block;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;font-size:10.5px}
 .tile .pill .dot{display:inline-block;margin-right:4px;vertical-align:1px}
@@ -431,6 +432,8 @@ details.sec.small .in{padding:12px 14px}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.bday{display:inline-flex;align-items:center;gap:6px}
+.bday select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:3px 6px}
 .stylecards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stylecard{font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .stylecard:hover,.stylecard[aria-pressed="true"]{border-color:var(--gfx);box-shadow:0 0 0 2px var(--gfx)}
@@ -631,8 +634,22 @@ function account(){
     formats: saved.formats || cal.formats || ['static'],
     platforms: saved.platforms || cal.platforms || [],
     strategy: saved.strategy || '',
+    brandDays: saved.brandDays || cal.brandDays || {},
   };
 }
+// A client that runs more than one business on one calendar (clients.js `brands`): every post
+// belongs to exactly one of them, by default the one the account settings give its weekday.
+const brands = () => client().brands || [];
+const brandById = id => brands().find(b => b.id === id) || null;
+const brandName = p => { const b = brandById(p && p.brand); return b ? b.full || b.label : undefined; };
+function brandForIso(iso){
+  const list = brands(); if (!list.length) return undefined;
+  const want = account().brandDays[DAY_SHORT[dateOf(iso).getDay()]];
+  return list.some(b => b.id === want) ? want : list[0].id;
+}
+// a business's own platforms win over whatever a draft suggested (Larry's posts only to Facebook)
+const brandPlatforms = (p, fallback) => { const b = brandById(p.brand); return b && b.platforms ? b.platforms.slice() : fallback; };
+const DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const categories = () => client().categories || [];
 const catOf = name => { const s = String(name || '').toLowerCase(); return categories().find(c => s.startsWith(c.prefix)) || null; };
 const events = () => ((ST.settings[ST.slug] || {}).events || []);
@@ -644,6 +661,7 @@ function norm(p){
   if (!p.status) p.status = p.approved ? 'approved' : (p.source === 'manual' ? 'draft' : 'review');
   if (!p.format) p.format = (p.slides && p.slides.length) ? 'carousel' : 'static';
   if (!p.platforms) p.platforms = account().platforms.slice();
+  if (!p.brand && brands().length) { p.brand = brandForIso(p.iso); p.platforms = brandPlatforms(p, p.platforms); }
   if (!p.slides) p.slides = [];
   // every slide has its own id, which its graphic file is named after (reordering can't mix them up)
   p.slides.forEach(sl => { if (!sl.id) { sl.id = 'sl' + Math.random().toString(36).slice(2, 9); p._idsAdded = true; } });
@@ -1038,6 +1056,7 @@ function tileBtn(p, k, st, cover){
     cover ? el('img', { class:'thumb', src: cover, alt:'', loading:'lazy' }) : null,
     el('span', { class:'body' },
       el('span', { class:'meta' }, el('span', { class:'cat', style: k ? '--catText:' + k.color : null }, p.bucket || 'No category'), fmtBadge(p)),
+      brandById(p.brand) ? el('span', { class:'brandtag' }, brandById(p.brand).label) : null,
       el('span', { class:'ttl' + (p.title || p.hook || p.post ? '' : ' muted') }, titleOf(p)),
       // a day box is narrow, so the tile says it in a word or two (the full name shows on hover)
       el('span', { class:'pill s-' + st, title: STATUS[st].label }, el('span', { class:'dot' }), STATUS[st].short || STATUS[st].label),
@@ -1246,7 +1265,7 @@ async function generateMonth(m, chosen, notes, replace, progress){
   for (let i = 0; i < live.length; i++) {
     progress('Writing week ' + (i + 1) + ' of ' + live.length + '…');
     const j = await api('ai.draft', Object.assign({}, base, {
-      dates: live[i].map(d => ({ iso: isoOf(d), day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase() })),
+      dates: live[i].map(d => ({ iso: isoOf(d), day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase(), brand: brandName({ brand: brandForIso(isoOf(d)) }) })),
       already: m.data.posts.filter(p => !replace.includes(p)).map(p => ({ iso: p.iso, bucket: p.bucket, format: p.format, title: p.title, hook: p.hook, post: p.post })) }));
     const want = new Set(live[i].map(isoOf));
     (j.posts || []).forEach(x => {
@@ -1254,7 +1273,8 @@ async function generateMonth(m, chosen, notes, replace, progress){
       const old = replacing.get(x.iso);
       if (old) { m.data.posts = m.data.posts.filter(p => p !== old); m.deleted.add(old.id); replacing.delete(x.iso); }
       const p = norm(Object.assign({ id: newId(), status:'review', source:'ai', createdAt: new Date().toISOString() }, x,
-        { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [] }));
+        { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [], brand: brandForIso(x.iso) }));
+      p.platforms = brandPlatforms(p, p.platforms);
       m.data.posts.push(p); m.dirty.add(p.id); made++;
     });
     touch(null, m); render();
@@ -1599,6 +1619,8 @@ function editorSide(p){
     slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic, built to match the others. The sparkle button writes a slide with AI; type a rough idea in it first to steer it. A slide with no words becomes a photo slide.')) : null,
     section('sched', 'Date, category and format', true,
       el('div', { class:'two' }, field('Scheduled date', date), field('Category', catSel)),
+      brands().length ? field('Business', el('select', { 'data-k':'brand', onchange: e => { const v = e.target.value; edit(() => { p.brand = v; p.platforms = brandPlatforms(p, p.platforms); }); renderWorkspace(); } },
+        ...brands().map(b => el('option', { value: b.id, selected: p.brand === b.id }, b.full || b.label)))) : null,
       el('div', { class:'two' }, field('Format', fmtSel), field('Event or holiday', el('div', {}, evInput, evList))),
       plats ? field('Platforms', plats) : null),
     section('plan', 'Description and graphic direction', false,
@@ -1660,14 +1682,14 @@ async function writePost(id, about, btn){
     const j = await api('ai.draft', { client: c.name, clientFull: c.full || c.name, month: MONTHS[d.getMonth()] + ' ' + d.getFullYear(), monthKey: m.key,
       buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms, strategy: a.strategy, examples,
       notes: about ? 'For this post: ' + about : '',
-      dates: [{ iso: p.iso, day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase() }],
+      dates: [{ iso: p.iso, day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase(), brand: brandName(p) }],
       already: m.data.posts.filter(x => x.id !== id).map(x => ({ iso: x.iso, bucket: x.bucket, format: x.format, title: x.title, hook: x.hook, post: x.post })) });
     const x = (j.posts || []).find(q => q.iso === p.iso) || (j.posts || [])[0];
     if (!x) throw new Error('Nothing came back. Try again.');
     p = findPost(id); if (!p) return;
     if ((p.title || p.post || p.description || '').trim()) p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
     Object.assign(p, { title: x.title || '', description: x.description || '', bucket: x.bucket || p.bucket, format: a.formats.includes(x.format) ? x.format : p.format,
-      platforms: x.platforms && x.platforms.length ? x.platforms : p.platforms, event: x.event || '', hook: x.hook || '', post: x.post || '',
+      platforms: brandPlatforms(p, x.platforms && x.platforms.length ? x.platforms : p.platforms), event: x.event || '', hook: x.hook || '', post: x.post || '',
       slides: x.format === 'carousel' && a.formats.includes('carousel') ? (x.slides || []).map(sl => Object.assign({ id: 'sl' + Math.random().toString(36).slice(2, 9) }, sl)) : [],
       notes: x.notes || '', photoIdea: x.photoIdea || '', status: 'review', approved: false });
     p.textAt = new Date().toISOString();
@@ -1878,7 +1900,7 @@ async function reformat(id, fmt){
   renderOpen(p);
   try {
     const examples = await pastExamples(m.key);
-    const j = await api('ai.regen', { client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
+    const j = await api('ai.regen', { brand: brandName(p), client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
       strategy: a.strategy, examples, instruction: '', toFormat: fmt,
       post: postForAI(p), others: m.data.posts.filter(x => x.id !== id).map(x => ({ iso: x.iso, bucket: x.bucket, title: x.title, hook: x.hook })) });
     const x = (j.posts || [])[0]; if (!x) throw new Error('Nothing came back');
@@ -1910,7 +1932,7 @@ function applyRewrite(p, x, note){
       slideGraphics: p.slideGraphics.map((sg, i) => i >= slides.length && sg && sg.graphic ? Object.assign(clone(sg), { slideId: p.slides[i] && p.slides[i].id, title: p.slides[i] && p.slides[i].title, text: p.slides[i] && p.slides[i].text }) : null) });
     p.slideGraphics = p.slideGraphics.slice(0, slides.length);
   }
-  Object.assign(p, { title: x.title, description: x.description, bucket: x.bucket || p.bucket, format: fmt, platforms: x.platforms && x.platforms.length ? x.platforms : p.platforms,
+  Object.assign(p, { title: x.title, description: x.description, bucket: x.bucket || p.bucket, format: fmt, platforms: brandPlatforms(p, x.platforms && x.platforms.length ? x.platforms : p.platforms),
     event: x.event || '', hook: p.noHead ? '' : x.hook, post: x.post, slides, notes: x.notes, photoIdea: x.photoIdea, status: 'review', approved: false });
   p.feedback.push({ note: note, name: reviewer(), at: new Date().toISOString(), decision:'review' }); p.textAt = new Date().toISOString();
   touch(p);
@@ -1970,7 +1992,7 @@ async function writeSlide(id, slideId){
   try {
     const examples = await pastExamples(m.key);
     const cur0 = p.slides[i0];
-    const j = await api('ai.slide', { client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
+    const j = await api('ai.slide', { brand: brandName(p), client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
       strategy: a.strategy, examples, index: i0, instruction: [cur0.title, cur0.text].filter(x => (x || '').trim()).join('. '), post: postForAI(p) });
     p = findPost(id); if (!p) return;
     const at = p.slides.findIndex(sl => sl.id === slideId); if (at < 0) return;
@@ -2214,7 +2236,7 @@ async function regenerate(p, how, btn){
   try {
     const c = client(), a = account(), m = findMonth(p);
     const examples = await pastExamples(m.key);
-    const j = await api('ai.regen', { client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
+    const j = await api('ai.regen', { brand: brandName(p), client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms,
       strategy: a.strategy, examples, instruction: how,
       post: postForAI(p), others: m.data.posts.filter(x => x !== p).map(x => ({ iso: x.iso, bucket: x.bucket, title: x.title, hook: x.hook })) });
     const x = (j.posts || [])[0]; if (!x) throw new Error('Nothing came back');
@@ -2753,6 +2775,9 @@ function openSettings(){
   const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => el('label', {}, el('input', { type:'checkbox', value:d, checked: a.postDays.includes(d) }), d));
   const formats = allFormats.map(f => el('label', {}, el('input', { type:'checkbox', value:f, checked: a.formats.includes(f) }), FORMAT_LABEL[f]));
   const platforms = el('input', { type:'text', value: a.platforms.join(', '), placeholder:'e.g. Facebook, Instagram' });
+  // which business each weekday belongs to, for a calendar that runs more than one
+  const brandDays = brands().length ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => el('label', { class:'bday' }, d,
+    el('select', { 'data-day': d }, ...brands().map(b => el('option', { value: b.id, selected: (a.brandDays[d] || brands()[0].id) === b.id }, b.label))))) : null;
   const strategy = el('textarea', { rows:6, value: a.strategy, placeholder:'Posting rhythm, goals, topics to lean into or avoid, recurring programs, anything the writer should know' });
   const guideRow = el('div', { class:'hint' }, 'Checking…');
   const guideFile = el('input', { type:'file', accept:'.pdf,.txt,.md,application/pdf,text/plain', hidden:true });
@@ -2774,6 +2799,8 @@ function openSettings(){
   const dlg = dialog('Account settings: ' + (c.full || c.name), 'How this account’s calendar is planned. Categories come from its studio and stay as they are.', [
     el('div', { class:'field' }, el('label', {}, 'Categories'), el('div', { class:'checks' }, ...(categories().length ? categories().map(k => el('span', { class:'chip', style:'--catText:' + k.color }, k.label)) : [el('span', { class:'hint' }, 'None set in this studio yet')]))),
     el('div', { class:'field' }, el('label', {}, 'Posting days'), el('div', { class:'checks' }, ...days)),
+    brandDays ? el('div', { class:'field' }, el('label', {}, 'Business by day'), el('div', { class:'checks' }, ...brandDays),
+      el('p', { class:'hint' }, 'Each new post is written for its day\u2019s business, and any post can be switched in its Content Editor.')) : null,
     el('div', { class:'field' }, el('label', {}, 'Post formats'), el('div', { class:'checks' }, ...formats), el('p', { class:'hint' }, 'Only these are proposed when the calendar is generated.')),
     el('div', { class:'field' }, el('label', {}, 'Platforms'), platforms),
     el('div', { class:'field' }, el('label', {}, 'Content strategy'), strategy),
@@ -2783,6 +2810,7 @@ function openSettings(){
     const data = { postDays: days.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value),
       formats: formats.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value),
       platforms: platforms.value.split(',').map(s => s.trim()).filter(Boolean), strategy: strategy.value.trim() };
+    if (brandDays) data.brandDays = Object.fromEntries(brandDays.map(l => { const s = l.querySelector('select'); return [s.dataset.day, s.value]; }));
     if (!data.formats.length) { msg.textContent = 'Pick at least one format.'; return; }
     if (!data.postDays.length) { msg.textContent = 'Pick at least one posting day.'; return; }
     save.disabled = true;

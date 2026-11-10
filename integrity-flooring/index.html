@@ -534,7 +534,6 @@ html.embed .canvas-wrap #loading{display:none!important}
         <div class="seg" id="brandSeg">
           <button data-v="integrity" aria-pressed="true">Integrity</button>
           <button data-v="larrys" aria-pressed="false">Larry’s</button>
-          <button data-v="both" aria-pressed="false">Both</button>
         </div></div>
       <div class="row" id="noteFillRow"><label>Note</label><div class="swatches" id="noteFills"></div></div>
     </div>
@@ -729,7 +728,9 @@ function logoEl(o){ return Object.assign({ id:'logo', type:'logo', variant:'lock
 // integrity-flooring/art/waves (see make-art.py).
 const TEMPLATE_FRAME = { band:'b', headline:'d', list:'d', photo:'c', note:'c', quote:'e', stage:'a', beforeafter:'a', collage:'a', logo:'a' };
 // Logos are their own pieces, so each can be moved, swapped or deleted, and they follow the
-// post's brand, not its layout: the feed is two businesses. Fractions of the page.
+// post's brand, not its layout: the feed is two businesses, and until they merge in March 2027 a
+// graphic carries one of them only ('both' is kept for graphics made before that rule). Fractions
+// of the page.
 const LOGO_SPOTS = {
   integrity: {
     a:[['wordmark-white', .585, .845, .365]],
@@ -742,9 +743,9 @@ const LOGO_SPOTS = {
   },
   larrys: {
     a:[['mark-white', .60, .84, .35]],
-    b:[['mark', .05, .035, .56], ['footer', .68, .008, .30]],
+    b:[['mark', .05, .035, .56]],
     c:[['mark-white', .29, .835, .42]],
-    d:[['mark', .05, .79, .46], ['footer', .70, .845, .25]],
+    d:[['mark', .05, .79, .46]],
     e:[['mark-white', .275, .785, .45]],
     r:[['mark-white', .04, .03, .232]],       rq:[['mark-white', .72, .88, .232]],
     g:[['mark', .059, .875, .193]],           gt:[['mark', .059, .03, .193]],
@@ -2443,6 +2444,8 @@ const STUDIO = {
   aiStickers: () => [],
   // the Branding panel: every frame piece here is plain, and logos are added on their own
   logoNames: { lockup:'Integrity', wordmark:'Integrity + tagline', mark:'Larry’s', footer:'Division tag' },
+  // posts are one business each, so the Brand switch offers no "both"
+
   borderPicks: [
     { style:'a', part:'bottom', bare:'', name:'Dark fade', dark:true },
     { style:'b', part:'bottom', bare:'', name:'Red band', dark:true },
@@ -2501,13 +2504,13 @@ function specFromAI(o, p){
   return s;
 }
 
-// Which business a post is for. The hashtag decides, since every post carries its brand's tag;
-// a post that only mentions the other name (Larry's "by Integrity Flooring") stays with its tag.
+// Which business a post is for: one of them, never both, until they merge in March 2027.
 function brandOf(p){
+  // the calendar sets every post's business; the words only decide for a post without one
+  if (p && (p.brand === 'integrity' || p.brand === 'larrys')) return p.brand;
   const t = [p && p.post, p && p.hook, p && p.title].join(' ');
   const li = /#Larrys/i.test(t), it = /#Integrity(?:Flooring)?\b/i.test(t);
-  if (li && it) return 'both';
-  if (li) return 'larrys';
+  if (li && !it) return 'larrys';
   if (it) return 'integrity';
   if (/larry[’']s/i.test(t)) return 'larrys';
   return /products/i.test(String(p && p.bucket || '')) ? 'larrys' : 'integrity';
@@ -5182,7 +5185,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611100956"></script>
+<script src="../clients.js?v=202611101010"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
