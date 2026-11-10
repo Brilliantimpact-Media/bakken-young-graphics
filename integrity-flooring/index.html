@@ -3302,12 +3302,11 @@ const CAL = { months:[], cur:null, view:null, state:'idle', note:'', probing:fal
 
 // clients.js is loaded at the end of the body, so this resolves lazily rather than at parse
 // time. A client with no calendar block simply doesn't get the panel.
-function calCfg(){
-  if (typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT) return null;     // a client editing one graphic gets no calendar
-  if (typeof EMBED !== 'undefined' && EMBED) return null;                 // inside the dashboard, the dashboard is the calendar
-  const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug);
-  return (c && c.calendar) || null;
-}
+// The studio has no calendar of its own any more: the app's calendar is the one place posts are
+// planned and their graphics made (in its Graphic Editor). On its own, the studio is for one-off
+// graphics that aren't on the calendar, so its Calendar tab, month drafting, "Generate from
+// calendar" and "Save to a day" all stay off.
+function calCfg(){ return null; }
 function bucketOf(name){
   const s = (name || '').toLowerCase();
   if (!s) return null;
@@ -5185,7 +5184,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611101010"></script>
+<script src="../clients.js?v=202611101312"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {
