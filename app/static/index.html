@@ -484,7 +484,6 @@ details.sec.small .in{padding:12px 14px}
       <div class="menu-wrap">
         <button class="btn icon" id="moreBtn" aria-haspopup="menu" aria-expanded="false" title="More"><svg class="i"><use href="#i-more"/></svg></button>
         <div class="menu" id="moreMenu" role="menu" hidden>
-          <button id="mApproveAll" role="menuitem"><svg class="i"><use href="#i-check"/></svg>Approve everything in Needs review</button>
           <button id="mReview" role="menuitem"><svg class="i"><use href="#i-link"/></svg>Send for client review</button>
           <button id="mDownload" role="menuitem"><svg class="i"><use href="#i-down"/></svg>Download month (graphics and captions)</button>
           <button id="mPrint" role="menuitem"><svg class="i"><use href="#i-print"/></svg>Printable report</button>
@@ -843,7 +842,7 @@ async function boot(){
   more.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', String(!menu.hidden)); };
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
   menu.addEventListener('click', () => { menu.hidden = true; });
-  $('#mApproveAll').onclick = approveAll; $('#mReview').onclick = reviewLink; $('#mPrint').onclick = printReport;
+  $('#mReview').onclick = reviewLink; $('#mPrint').onclick = printReport;
   $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings;
   $('#mStudio').onclick = () => window.open('/' + ST.slug + '/', '_blank', 'noopener');
   $('#mReset').onclick = resetMonth;
@@ -1472,9 +1471,7 @@ function previewSide(p){
       : el('div', { class:'fb-empty' }, icon('image'), el('b', {}, n > 1 ? 'Slide ' + (WS.pv + 1) + ': no graphic yet' : 'No graphic added yet'),
           el('span', {}, p.status === 'approved' ? (canAI ? 'Create one now, open the Graphic Editor, or upload your own design.' : 'Open the Graphic Editor, or upload your own design.')
             : canAI ? (hasStyles() ? 'Approve the post to choose a style for its graphic. You can also upload your own design.' : 'The graphic is created when the post is approved. You can also upload your own design.') : hasStudio() ? 'Upload your own design, or make one in the Graphic Editor.' : 'Upload the design or photo for this post.'),
-          el('div', { class:'row2' },
-            p.status === 'approved' && canAI ? el('button', { class:'btn sm gfx', onclick: () => hasStyles() ? setMode('graphic', 'generate') : autoGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
-            el('button', { class:'btn sm primary', onclick: () => pickUpload(p) }, icon('upload'), 'Upload your own'))),
+          el('span', { class:'hint' }, 'Use the buttons below.')),
     n > 1 ? el('span', { class:'fb-count' }, (WS.pv + 1) + '/' + n) : null,
     n > 1 && WS.pv > 0 ? el('button', { class:'fb-nav l', 'aria-label':'Previous slide', onclick: () => { WS.pv--; renderWorkspace(); } }, icon('left')) : null,
     n > 1 && WS.pv < n - 1 ? el('button', { class:'fb-nav r', 'aria-label':'Next slide', onclick: () => { WS.pv++; renderWorkspace(); } }, icon('right')) : null);
@@ -1510,6 +1507,7 @@ function graphicTools(p){
     el('div', { class:'row2' },
       canAI && has ? el('button', { class:'btn sm', disabled: busy || p.status !== 'approved', title: p.status === 'approved' ? '' : 'AI graphics unlock once the content is approved',
         onclick: () => setMode('graphic', 'generate') }, icon('sparkle'), 'Regenerate with AI') : null,
+      canAI && !has && p.status === 'approved' ? el('button', { class:'btn sm gfx', disabled: busy || GEN.busy(p.id), onclick: () => hasStyles() ? setMode('graphic', 'generate') : autoGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
       has ? el('button', { class:'btn sm no', disabled: busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: () => removeGraphic(p) }, icon('trash'), 'Delete graphic') : null,
       has ? el('button', { class:'btn sm', disabled: busy, onclick: () => downloadPost(p) }, icon('down'), 'Download') : null,
       undoable(p) ? el('button', { class:'btn sm', disabled: busy || GEN.busy(p.id), title:'Undo: ' + undoLabel(undoable(p)), onclick: () => undoGraphic(p.id) }, icon('undo'), 'Undo') : null),
@@ -1635,7 +1633,7 @@ function editorSide(p){
       ...p.previous.slice().reverse().map(v => el('div', { class:'cmt' },
         el('small', {}, when(v.at) + ' · ' + (v.by && v.by !== 'team' ? v.by + ' (client)' : 'team')),
         el('b', {}, v.title || v.hook || 'Untitled'), '\n' + String(v.post || '').slice(0, 160) + (String(v.post || '').length > 160 ? '…' : ''),
-        el('div', { style:'margin-top:6px' }, el('button', { class:'btn sm', onclick: () => restoreVersion(p, v) }, icon('redo'), 'Restore this version'))))) : null,
+        el('div', { style:'margin-top:6px' }, el('button', { class:'btn sm', onclick: () => restoreVersion(p, v) }, icon('undo'), 'Restore'))))) : null,
     section('ai', 'Rewrite with AI', false, regenHow, el('div', {}, regen),
       el('p', { class:'hint' }, 'Writes a new version of this post only. The current wording is kept under Earlier wording.' + (p.status === 'approved' ? ' This post is approved, so it goes back to Needs review.' : ''))),
     el('div', { class:'danger-row' }, el('span', {}, 'Removes only this post. Other posts and months aren’t touched.'),
@@ -1644,8 +1642,8 @@ function editorSide(p){
 
 function reviseBar(p){
   if (WS.rewriting && WS.rewriting.id === p.id) return el('div', { class:'note' }, el('span', { class:'spin', style:'width:16px;height:16px;border-width:2px', 'aria-hidden':'true' }), el('b', {}, 'Rewriting the caption from ' + (WS.rewriting.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '\u2026'));
-  if (WS.undo && WS.undo.id === p.id) return el('div', { class:'note' }, el('span', {}, el('b', {}, 'Caption rewritten'), ' from ' + (WS.undo.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '. The post is back in Needs review.'),
-    el('span', { class:'spacer' }), el('button', { class:'btn sm', onclick: () => undoRewrite(p) }, icon('redo'), 'Undo'));
+  if (WS.undo && WS.undo.id === p.id) return el('div', { class:'note' }, el('span', {}, el('b', {}, WS.undo.what), '. The post is back in Needs review.'),
+    el('span', { class:'spacer' }), el('button', { class:'btn sm', onclick: () => undoRewrite(p) }, icon('undo'), 'Undo'));
   const notes = openNotes(p);
   if (p.status !== 'revision' || !notes.length || !(ST.ping && ST.ping.ai)) return null;
   return el('div', { class:'note warn' }, el('span', {}, el('b', {}, notes.length + ' revision note' + (notes.length === 1 ? '' : 's')), ' waiting. AI can rewrite the caption from ' + (notes.length === 1 ? 'it' : 'them') + '.'),
@@ -1980,13 +1978,10 @@ function slideStrip(p){
       g ? el('img', { src: g.url, alt:'' }) : el('span', { class:'none' }, slideBuilding(p, sl) ? 'Building\u2026' : 'No image'), el('small', {}, String(i + 1))),
       el('button', { class:'st-del', disabled: !!WS.gbusy, title:'Delete slide ' + (i + 1), 'aria-label':'Delete slide ' + (i + 1), onclick: () => deleteSlide(p, i) }, '\u00d7'));
   });
-  const at = WS.pv, n = p.slides.length;
+  // the tile at the end uploads pictures as new slides (a slide with words is added in the slide list)
   return el('div', { class:'strip2' },
-    el('div', { class:'st-row' }, ...thumbs, el('button', { class:'st-thumb add', title:'Add images as new slides', 'aria-label':'Add images as new slides', onclick: () => pickUpload(p, 'append') }, icon('plus'), el('small', {}, 'Add'))),
-    el('div', { class:'st-moves' },
-      el('span', { class:'hint' }, 'Drag the slides to change their order'),
-      el('button', { class:'btn sm', disabled: at <= 0, title:'Move this slide earlier', onclick: () => reorderSlides(p, at, at - 1) }, icon('left'), 'Earlier'),
-      el('button', { class:'btn sm', disabled: at >= n - 1, title:'Move this slide later', onclick: () => reorderSlides(p, at, at + 1) }, 'Later', icon('right'))));
+    el('div', { class:'st-row' }, ...thumbs, el('button', { class:'st-thumb add', title:'Upload images as new slides', 'aria-label':'Upload images as new slides', onclick: () => pickUpload(p, 'append') }, icon('upload'), el('small', {}, 'Upload'))),
+    el('div', { class:'st-moves' }, el('span', { class:'hint' }, 'Drag the slides to change their order, or use the arrows in the slide list.')));
 }
 // A new slide at the end of the carousel: blank to fill in, or written by AI to fit the others
 // (and, on an approved post, given a graphic that matches the other slides).
@@ -2254,25 +2249,30 @@ async function rewriteCaption(id, from){
     const j = await api('ai.caption', { brand: brandName(p), client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats,
       platforms: a.platforms, strategy: a.strategy, examples, post: postForAI(p), notes: notes.map(n => n.note), from });
     p = findPost(id); if (!p) return;
-    const before = { post: p.post, status: p.status, revisedAt: p.revisedAt || '' };
+    const before = wordsNow(p);
     p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
     p.post = j.post; p.aiWritten = true;
     p.revisedAt = p.textAt = new Date().toISOString();
     p.status = 'review'; p.approved = false;
     p.feedback.push({ note: 'Caption rewritten from ' + (from === 'client' ? 'the client\u2019s feedback' : notes.length + ' revision note' + (notes.length === 1 ? '' : 's')), name: reviewer(), at: p.revisedAt, decision:'review' });
-    WS.undo = { id, before, at: p.revisedAt, from };
+    WS.undo = { id, before, what: 'Caption rewritten from ' + (from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') };
     touch(p); toast('Caption rewritten. Check it, then approve it or Undo.');
   } catch (err) { toast('Couldn\u2019t rewrite the caption: ' + err.message); }
   finally { WS.rewriting = null; if (ST.open && ST.open.id === id) renderWorkspace(); render(); }
 }
+// The words as they are, so an AI rewrite of them can be undone exactly
+const WORD_FIELDS = ['title', 'description', 'bucket', 'hook', 'post', 'notes', 'photoIdea', 'event', 'platforms', 'slides'];
+const wordsNow = p => Object.assign(clone(WORD_FIELDS.reduce((o, k) => (o[k] = p[k], o), {})), { status: p.status, revisedAt: p.revisedAt || '' });
 function undoRewrite(p){
   const u = WS.undo; if (!u || u.id !== p.id) return;
   WS.undo = null;
   p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
-  p.post = u.before.post; p.status = u.before.status; p.approved = p.status === 'approved'; p.revisedAt = u.before.revisedAt;
+  const b = u.before;
+  WORD_FIELDS.forEach(k => { if (b[k] !== undefined) p[k] = clone(b[k]); });
+  p.status = b.status; p.approved = p.status === 'approved'; p.revisedAt = b.revisedAt;
   p.textAt = new Date().toISOString();
-  p.feedback.push({ note: 'Undid the caption rewrite', name: reviewer(), at: p.textAt, decision: p.status });
-  touch(p); renderWorkspace(); render(); toast('The earlier caption is back');
+  p.feedback.push({ note: 'Undid: ' + u.what.toLowerCase(), name: reviewer(), at: p.textAt, decision: p.status });
+  touch(p); renderWorkspace(); render(); toast('The earlier wording is back');
 }
 function moveSlide(p, i, d){
   const j = i + d; [p.slides[i], p.slides[j]] = [p.slides[j], p.slides[i]];
@@ -2318,8 +2318,10 @@ async function regenerate(p, how, btn){
       post: postForAI(p), others: m.data.posts.filter(x => x !== p).map(x => ({ iso: x.iso, bucket: x.bucket, title: x.title, hook: x.hook })) });
     const x = (j.posts || [])[0]; if (!x) throw new Error('Nothing came back');
     p = findPost(p.id) || p;
+    const before = wordsNow(p), fmt0 = p.format;
     // the format only changes when the instruction asks for it; the slides follow the format
     applyRewrite(p, x, 'Regenerated' + (how ? ': ' + how : ''));
+    WS.undo = p.format === fmt0 ? { id: p.id, before, what: 'Post rewritten with AI' } : null;
     renderWorkspace(true); render(); toast('New version written. Review it before approving.');
   } catch (err) { toast('Couldn’t regenerate: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Rewrite this post'; }
 }
@@ -2380,7 +2382,7 @@ function updateGraphicBar(p){
     : p.graphicError ? 'Last try failed: ' + p.graphicError : WS.note || (has ? 'Saved graphic loaded. Changes save automatically.' : (can ? 'Generate a graphic, or design one in the studio below.' : 'Design the graphic in the studio below.') + ' Changes save automatically.');
   bar.replaceChildren(...[
     !client().autoGraphics ? null : el('button', { class:'btn gfx sm', disabled: !can || !!WS.busy, onclick: () => generateGraphic() },
-      icon('sparkle'), p.graphicError ? 'Retry' : has ? (p.format === 'carousel' ? 'Regenerate carousel' : 'Regenerate options') : (p.format === 'carousel' ? 'Generate carousel' : 'Generate graphic')),
+      icon('sparkle'), p.graphicError ? 'Retry' : has ? 'Regenerate with AI' : (p.format === 'carousel' ? 'Generate carousel' : 'Generate graphic')),
     has ? el('button', { class:'btn sm no', disabled: !!WS.busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: async () => { await flushStudio(); await setMode('content'); removeGraphic(findPost(p.id)); } }, icon('trash'), 'Delete graphic') : null,
     el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Changes save on their own; this saves right away', onclick: () => studioDo('save') }, icon('check'), 'Save now'),
     has ? el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Put the saved graphic back on the canvas', onclick: () => studioDo('open') }, 'Reset to saved') : null,
