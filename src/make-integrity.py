@@ -156,7 +156,7 @@ rep('<label>Wave</label>', '<label>Frame</label>')
 # the feed is two businesses, so which one a graphic is for is a choice of its own
 rep('''      <div class="row" id="noteFillRow">''', '''      <div class="row"><label>Style</label>
         <div class="seg" id="styleSeg">
-          <button data-v="classic" aria-pressed="true">Classic</button>
+          <button data-v="classic" aria-pressed="true">Canva</button>
           <button data-v="reveal" aria-pressed="false">Reveal</button>
           <button data-v="gallery" aria-pressed="false">Gallery</button>
         </div></div>
@@ -186,7 +186,7 @@ i = s.index('<p>Type the headline (first line)'); j = s.index('</p>', i)
 s = s[:i] + '<p>Type the headline (first line) and an optional second line. Type <b>Before</b> or <b>After</b> for a labelled photo. Paste a customer review in quotation marks for a five star post. Leave it blank for a photo. Keep pressing Generate until you like one' + s[j:]
 rep('placeholder="Ownership&#10;&#10;…or paste the whole caption here"', 'placeholder="Your floor, your way.&#10;&#10;…or paste a review in quotation marks"')
 rep('''    <div class="chips" id="topicChips" style="margin-bottom:6px"></div>''', '''    <div class="row" style="margin-bottom:8px"><label>Style</label><div class="seg" id="genStyle">
-        <button data-v="classic" aria-pressed="true">Classic</button>
+        <button data-v="classic" aria-pressed="true">Canva</button>
         <button data-v="reveal" aria-pressed="false">Reveal</button>
         <button data-v="gallery" aria-pressed="false">Gallery</button>
       </div></div>

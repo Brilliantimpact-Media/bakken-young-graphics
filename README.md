@@ -66,7 +66,7 @@ asks which one to use, with an example of each, whenever a graphic is generated 
 is remembered per client on that device). Approving a post opens the editor and asks too, so
 its options can be compared; a client with one look still builds in the background. `STUDIO.styles` in the adapter names the same looks, and each one is simply `S.style` in
 `layout()`, so every graphic stays fully editable. "All three" gives one option in each look on a
-single post, and rotates the looks across a month. Integrity Flooring has Classic (their Canva
+single post, and rotates the looks across a month. Integrity Flooring has Canva (their Canva
 look), Reveal and Gallery.
 
 ## Social calendar (Spring Forth)

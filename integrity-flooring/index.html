@@ -526,7 +526,7 @@ html.embed .canvas-wrap #loading{display:none!important}
         </div></div>
       <div class="row"><label>Style</label>
         <div class="seg" id="styleSeg">
-          <button data-v="classic" aria-pressed="true">Classic</button>
+          <button data-v="classic" aria-pressed="true">Canva</button>
           <button data-v="reveal" aria-pressed="false">Reveal</button>
           <button data-v="gallery" aria-pressed="false">Gallery</button>
         </div></div>
@@ -654,7 +654,7 @@ html.embed .canvas-wrap #loading{display:none!important}
     <h2>Generate a graphic</h2>
     <p>Type the headline (first line) and an optional second line. Type <b>Before</b> or <b>After</b> for a labelled photo. Paste a customer review in quotation marks for a five star post. Leave it blank for a photo. Keep pressing Generate until you like one</p>
     <div class="row" style="margin-bottom:8px"><label>Style</label><div class="seg" id="genStyle">
-        <button data-v="classic" aria-pressed="true">Classic</button>
+        <button data-v="classic" aria-pressed="true">Canva</button>
         <button data-v="reveal" aria-pressed="false">Reveal</button>
         <button data-v="gallery" aria-pressed="false">Gallery</button>
       </div></div>
@@ -2388,7 +2388,7 @@ const STUDIO = {
   // a photo swapped in on a carousel slide has to reach Gallery's photo piece too
   photoChanged(){ if (S.style === 'gallery') layout(); },
   // what an option is called in the list: its look, then its layout
-  optionLabel: o => ({ classic:'Classic', reveal:'Reveal', gallery:'Gallery' })[o.style || S.style || 'classic'] + ': ' +
+  optionLabel: o => ({ classic:'Canva', reveal:'Reveal', gallery:'Gallery' })[o.style || S.style || 'classic'] + ': ' +
     ({ band:'photo + line', headline:'photo + line', photo:'big word', stage:'labelled photo', beforeafter:'before + after', quote:'review', list:'checklist', collage:'grid', note:'card', logo:'photo only' })[o.template],
   photoTemplates: ['band', 'stage', 'beforeafter', 'quote', 'list'],
   buckets: [
@@ -5182,7 +5182,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611061540"></script>
+<script src="../clients.js?v=202611100956"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

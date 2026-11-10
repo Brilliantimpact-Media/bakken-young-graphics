@@ -9,7 +9,7 @@ const STUDIO = {
   // a photo swapped in on a carousel slide has to reach Gallery's photo piece too
   photoChanged(){ if (S.style === 'gallery') layout(); },
   // what an option is called in the list: its look, then its layout
-  optionLabel: o => ({ classic:'Classic', reveal:'Reveal', gallery:'Gallery' })[o.style || S.style || 'classic'] + ': ' +
+  optionLabel: o => ({ classic:'Canva', reveal:'Reveal', gallery:'Gallery' })[o.style || S.style || 'classic'] + ': ' +
     ({ band:'photo + line', headline:'photo + line', photo:'big word', stage:'labelled photo', beforeafter:'before + after', quote:'review', list:'checklist', collage:'grid', note:'card', logo:'photo only' })[o.template],
   photoTemplates: ['band', 'stage', 'beforeafter', 'quote', 'list'],
   buckets: [

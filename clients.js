@@ -69,7 +69,7 @@ window.BI_CLIENTS = [
     // the looks offered when generating a graphic, with an example of each from their own posts
     // ("all" gives one of each to compare)
     styles: [
-      { id: 'classic', label: 'Classic', sample: 'art/styles/classic.jpg', blurb: 'Their familiar look: red bands, frames and logos.' },
+      { id: 'classic', label: 'Canva', sample: 'art/styles/canva.jpg', blurb: 'The look from their Canva posts: red bands, frames and logos.' },
       { id: 'reveal', label: 'Reveal', sample: 'art/styles/reveal.jpg', blurb: 'A full photo and one huge line of text.' },
       { id: 'gallery', label: 'Gallery', sample: 'art/styles/gallery.jpg', blurb: 'Warm white space, clean type and small labels.' },
       { id: 'all', label: 'All three', blurb: 'One option in each style, to compare them.' }
