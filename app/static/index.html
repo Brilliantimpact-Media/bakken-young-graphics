@@ -56,6 +56,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .btn.primary:hover{filter:brightness(1.06)}
 .btn.gfx{background:var(--gfx);border-color:transparent;color:#fff;font-weight:700}
 .btn.ok{background:var(--ok);border-color:transparent;color:#fff;font-weight:700}
+.btn.biz{background:#f5c542;border-color:transparent;color:#2a2000;font-weight:700}
+.btn.biz:hover{filter:brightness(1.05)}
 .btn.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:700}
 .btn.no{background:none;border-color:var(--no);color:var(--no);font-weight:700}
 .btn.ghost{background:none;border-color:transparent}
@@ -407,19 +409,6 @@ details.sec[open]>summary{border-bottom:1px solid var(--line);border-radius:14px
 details.sec .in{padding:14px 18px 16px;display:flex;flex-direction:column;gap:12px}
 details.sec.small>summary{padding:10px 14px;font-size:13px}
 details.sec.small .in{padding:12px 14px}
-.pickcal{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.pc-dow,.pc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.pc-dow span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center}
-.pc-day{border:1px solid var(--line);background:var(--surface);border-radius:9px;min-height:54px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-width:0;color:var(--ink)}
-.pc-day b{font-variant-numeric:tabular-nums}
-.pc-day small{font-size:10px;line-height:1.2;color:var(--warn);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.pc-day.on{background:var(--accent-soft);border-color:var(--accent)}
-.pc-day.on b{color:var(--accent)}
-.pc-day.extra{box-shadow:inset 0 0 0 2px var(--accent)}
-.pc-day.has{opacity:.5;cursor:default}
-.pc-day.has small{color:var(--muted)}
-.pc-day.past{opacity:.35;cursor:not-allowed;background:transparent}
-.pc-day:not(.has):not(.past):hover{border-color:var(--accent)}
 .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
 .hist figure{margin:0;display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);min-width:0}
 .hist img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--pend-soft)}
@@ -456,6 +445,31 @@ details.sec.small .in{padding:12px 14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;box-shadow:var(--pop);opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:min(560px,calc(100% - 32px));text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .bday{display:inline-flex;align-items:center;gap:6px}
+/* generating a month */
+.dlg.gt-dlg{width:min(600px,100%)}
+.gtry{display:flex;flex-direction:column;gap:14px}
+.gt-foot{display:flex;gap:8px;align-items:center;width:100%}
+.gt-sum{margin:0;font-size:15px}
+.gt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gt-chips{display:flex;gap:6px;flex-wrap:wrap}
+.gt-chips button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px}
+.gt-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gt-cal{display:flex;flex-direction:column;gap:6px}
+.gt-dow,.gt-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.gt-dow span{font-size:11px;color:var(--muted);text-align:center;font-weight:600}
+.gt-day{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;min-height:56px;padding:6px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.gt-day b{font-size:14px}
+.gt-day small{font-size:10px;line-height:1.2;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.gt-day:disabled{opacity:.4}
+.gt-day.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.gt-day.on small{color:inherit}
+.gt-day.on.bz0{background:#8f0000;border-color:#8f0000;color:#fff}
+.gt-day.on.bz1{background:#f5c542;border-color:#f5c542;color:#2a2000}
+.gt-key{display:flex;gap:12px;font-size:13px;color:var(--muted);margin-left:auto}
+.gt-key span{display:flex;align-items:center;gap:5px}
+.gt-key i{width:11px;height:11px;border-radius:3px;background:#8f0000} .gt-key i.bz1{background:#f5c542}
+.gt-day small.gt-ev{color:var(--warn)}
+.gt-keep{display:flex;gap:6px;align-items:center}
 .bday select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:3px 6px}
 .stylecards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stylecard{font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
@@ -1192,88 +1206,84 @@ async function loadExamples(beforeKey){
   got.forEach(g => { if (g && g.data) (g.data.posts || []).forEach(p => { if ((p.status === 'approved' || p.approved) && p.post && !byAI(p)) out.push({ bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post }); }); });
   return out;
 }
+// Generating a month: pick the usual days, then adjust the calendar. With two businesses on one
+// calendar (Integrity and Larry's until March 2027) each day is red or yellow for its business:
+// tap a day to add it, again to switch business, and again to take it off.
 function openGenerate(){
   const m = cur(); if (!m) return;
   if (!(ST.ping && ST.ping.ai)) { toast('AI writing isn’t set up on this server yet'); return; }
-  const a = account(), key = curKey(), label = MONTHS[ST.m] + ' ' + ST.y;
-  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => el('label', {}, el('input', { type:'checkbox', value:d, checked: a.postDays.includes(d) }), d));
-  const notes = el('textarea', { rows:3, placeholder:'Anything to emphasize or avoid this month (optional)' });
-  // specific days: extra dates (a holiday, an event) added to the usual ones, or usual ones skipped
-  const extra = new Set(), skip = new Set();
-  const weekdays = () => days.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value);
-  const takenNow = () => new Set(m.data.posts.filter(p => !(keepDrafts.checked && replaceable.includes(p))).map(p => p.iso));
-  // days that have passed are never written for, and can't be picked
-  const today = () => isoOf(new Date());
-  const chosenDates = () => {
-    const wd = weekdays(), taken = takenNow(), out = [], t = today();
-    for (let d = new Date(ST.y, ST.m, 1); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) {
-      const iso = isoOf(d), usual = wd.includes(DAYS[d.getDay()]);
-      if (iso >= t && !taken.has(iso) && ((usual && !skip.has(iso)) || extra.has(iso))) out.push(iso);
-    }
-    return out;
-  };
-  const pickCal = el('div', { class:'pickcal', hidden: true });
-  const summary = el('p', { class:'hint' });
-  const drawPick = () => {
-    const wd = weekdays(), taken = takenNow(), on = new Set(chosenDates()), t = today();
-    const first = new Date(ST.y, ST.m, 1), lead = (first.getDay() + 6) % 7, cells = [];
-    for (let i = 0; i < lead; i++) cells.push(el('span', { class:'pc-blank' }));
-    for (let d = new Date(first); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) {
-      const iso = isoOf(d), usual = wd.includes(DAYS[d.getDay()]), evs = eventsOn(iso), has = taken.has(iso), past = iso < t;
-      cells.push(el('button', { type:'button', class:'pc-day' + (on.has(iso) ? ' on' : '') + (extra.has(iso) ? ' extra' : '') + (has ? ' has' : '') + (past ? ' past' : ''), disabled: has || past,
-        'aria-pressed': String(on.has(iso)), title: past ? 'This day has passed' : has ? 'Already has a post' : (evs.map(e => e.title).join(', ') || (usual ? 'A usual posting day' : 'Add this day')),
-        onclick: () => { if (usual) { skip.has(iso) ? skip.delete(iso) : skip.add(iso); } else { extra.has(iso) ? extra.delete(iso) : extra.add(iso); } drawPick(); } },
-        el('b', {}, String(d.getDate())), evs.length ? el('small', {}, evs[0].title) : has ? el('small', {}, 'Has a post') : null));
-    }
-    pickCal.replaceChildren(el('div', { class:'pc-dow' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => el('span', {}, x))), el('div', { class:'pc-grid' }, ...cells),
-      el('p', { class:'hint' }, 'Tap a day to add it, or tap a usual day to skip it. Days with an event show its name. Days that have passed are greyed out.'));
-    const ex = [...extra].filter(iso => on.has(iso)).sort(), sk = [...skip].filter(iso => wd.includes(DAYS[dateOf(iso).getDay()]) && !taken.has(iso));
-    const gone = isoOf(new Date(ST.y, ST.m + 1, 0)) < t, some = !gone && isoOf(new Date(ST.y, ST.m, 1)) < t;
-    summary.textContent = gone ? 'This month has passed, so there are no days left to write for.'
-      : on.size + ' day' + (on.size === 1 ? '' : 's') + ' to write' + (ex.length ? ', including ' + ex.map(shortDay).join(', ') : '') + (sk.length ? '. Skipping ' + sk.sort().map(shortDay).join(', ') : '') + '.' + (some ? ' Days that have passed are left out.' : '');
-  };
-  const pickBtn = el('button', { type:'button', class:'btn sm', onclick: () => { pickCal.hidden = !pickCal.hidden; pickBtn.lastChild.textContent = pickCal.hidden ? 'Choose specific days' : 'Hide the calendar'; drawPick(); } }, icon('cal'), 'Choose specific days');
-  days.forEach(l => l.querySelector('input').addEventListener('change', drawPick));
-  const keepDrafts = el('input', { type:'checkbox' });
-  const evs = eventsIn(key);
+  const a = account(), label = MONTHS[ST.m] + ' ' + ST.y, t = isoOf(new Date());
+  const wd = new Set(a.postDays), extra = new Set(), skip = new Set(), bizOver = new Map();
   const kept = m.data.posts;
   // a draft someone has edited (words or graphic) is never replaced, reviewed or not
   const replaceable = kept.filter(p => p.source !== 'manual' && p.status === 'review' && !anyGraphic(p) && !p.textAt && !p.graphicSetAt && !(p.graphicHistory || []).length && !(p.feedback || []).length
     && !p.client && !(p.clientComments || []).length && !(p.previous || []).length);
-  const msg = el('p', { class:'hint' });
-  const go = el('button', { class:'btn primary' }, icon('sparkle'), 'Generate content');
-  const prog = el('div', { class:'prog' });
-  const dlg = dialog('Generate the ' + label + ' content calendar',
-    'Claude writes the proposed posts: topics, descriptions, captions, categories and formats. No graphics are made in this step.', [
-      el('div', { class:'field' }, el('label', {}, 'Post on'), el('div', { class:'checks' }, ...days), el('p', { class:'hint' }, 'Defaults come from the account settings.'),
-        el('div', {}, pickBtn), pickCal, summary),
-      el('div', { class:'two' },
-        el('div', { class:'box' }, el('h4', {}, 'Categories'), el('ul', {}, ...(categories().length ? categories().map(k => el('li', {}, k.label)) : [el('li', {}, 'None set for this account')]))),
-        el('div', { class:'box' }, el('h4', {}, 'Formats'), el('ul', {}, ...a.formats.map(f => el('li', {}, FORMAT_LABEL[f] || f))),
-          a.platforms.length ? el('p', { class:'hint', style:'margin-top:6px' }, 'Platforms: ' + a.platforms.join(', ')) : null)),
-      el('div', { class:'box' }, el('h4', {}, evs.length ? evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' on the event calendar this month' : 'No events on the event calendar this month'),
-        evs.length ? el('ul', {}, ...evs.slice(0, 12).map(e => el('li', {}, shortDay(e.date) + ': ' + e.title + (e.kind && e.kind !== 'event' ? ' (' + e.kind + ')' : ''))))
-          : el('p', { class:'hint' }, 'Add the school or event calendar under More, Event calendar, and posts will build around it.')),
-      el('div', { class:'field' }, el('label', {}, 'Notes for this month'), notes),
-      kept.length ? el('div', { class:'box' }, el('h4', {}, kept.length + ' post' + (kept.length === 1 ? '' : 's') + ' already on ' + label),
-        el('p', { class:'hint' }, 'They stay as they are. New posts go on the posting days that are still open.'),
-        replaceable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;margin-top:6px', onchange: drawPick }, keepDrafts,
-          'Replace the ' + replaceable.length + ' AI draft' + (replaceable.length === 1 ? '' : 's') + ' nobody has reviewed yet') : null) : null,
-      prog, msg],
-    [go], 'wide');
-  drawPick();
+  const keep = el('input', { type:'checkbox', onchange: () => draw() });
+  const taken = () => new Set(kept.filter(p => !(keep.checked && replaceable.includes(p))).map(p => p.iso));
+  const monthDays = () => { const out = []; for (let d = new Date(ST.y, ST.m, 1); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) out.push(isoOf(d)); return out; };
+  const usual = iso => wd.has(DAYS[dateOf(iso).getDay()]);
+  // days that have passed, or already have a post, are never written for
+  const isOn = iso => iso >= t && !taken().has(iso) && ((usual(iso) && !skip.has(iso)) || extra.has(iso));
+  const setOn = (iso, on) => { if (usual(iso)) { on ? skip.delete(iso) : skip.add(iso); } else { on ? extra.add(iso) : extra.delete(iso); } };
+  const chosen = () => monthDays().filter(isOn);
+  const two = brands().length > 1;
+  const bizFor = iso => bizOver.get(iso) || brandForIso(iso);
+  const setBiz = (iso, id) => { id === brandForIso(iso) ? bizOver.delete(iso) : bizOver.set(iso, id); };
+  const bzClass = id => 'bz' + Math.max(0, brands().findIndex(b => b.id === id));
+  const countText = () => { const list = chosen(); return list.length + ' post' + (list.length === 1 ? '' : 's') +
+    (two && list.length ? ': ' + brands().map(b => list.filter(i => bizFor(i) === b.id).length + ' ' + b.label).join(', ') : ''); };
+  const gone = isoOf(new Date(ST.y, ST.m + 1, 0)) < t;
+  const notes = el('textarea', { rows:2, placeholder:'Anything to focus on or avoid this month? (optional)' });
+  const prog = el('div', { class:'prog' }), msg = el('p', { class:'hint', style:'color:var(--no)' });
+  const go = el('button', { class:'btn primary' }, icon('sparkle'), 'Generate');
+  const chips = () => el('div', { class:'gt-chips', role:'group', 'aria-label':'Usual posting days' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d =>
+    el('button', { type:'button', 'aria-pressed': String(wd.has(d)), onclick: () => { wd.has(d) ? wd.delete(d) : wd.add(d); draw(); } }, d)));
+  const calendar = () => {
+    const first = new Date(ST.y, ST.m, 1), cells = [];
+    for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells.push(el('span'));
+    monthDays().forEach(iso => {
+      const on = isOn(iso), has = taken().has(iso), past = iso < t, b = on && two ? brandById(bizFor(iso)) : null, ev = eventsOn(iso)[0];
+      cells.push(el('button', { type:'button', class:'gt-day' + (on ? ' on ' + (b ? bzClass(b.id) : '') : '') + (has ? ' has' : ''), disabled: has || past,
+        title: past ? 'This day has passed' : has ? 'Already has a post' : ev ? ev.title : '',
+        onclick: () => {
+          if (!on) setOn(iso, true);
+          else if (two && bizFor(iso) === brandForIso(iso)) setBiz(iso, brands().find(x => x.id !== bizFor(iso)).id);
+          else { setOn(iso, false); bizOver.delete(iso); }
+          draw(); } },
+        el('b', {}, String(dateOf(iso).getDate())), has ? el('small', {}, 'Has a post') : b ? el('small', {}, b.label) : ev ? el('small', { class:'gt-ev' }, ev.title) : null));
+    });
+    return el('div', { class:'gt-cal' }, el('div', { class:'gt-dow' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => el('span', {}, x))), el('div', { class:'gt-grid' }, ...cells));
+  };
+  const body = el('div', { class:'gtry' }), foot = el('div', { class:'gt-foot' });
+  const draw = () => {
+    body.replaceChildren(...[
+      el('div', { class:'gt-row' }, el('span', { class:'hint' }, 'Fill in every'), chips()),
+      el('p', { class:'hint', style:'margin:0' }, gone ? 'This month has passed, so there are no days left to write for.'
+        : (two ? 'Tap a day to add it. Tap it again to switch business, and once more to take it off.' : 'Tap a day to add it or take it off.') + ' Days that have passed or already have a post are greyed out.'),
+      el('div', { class:'gt-sum gt-row' }, el('b', {}, countText()), two ? el('span', { class:'gt-key' }, ...brands().map(b => el('span', {}, el('i', { class: bzClass(b.id) }), b.label))) : null),
+      calendar(),
+      el('div', { class:'field' }, el('label', {}, 'Notes for Claude'), notes),
+      replaceable.length ? el('label', { class:'hint gt-keep' }, keep, 'Replace the ' + replaceable.length + ' AI draft' + (replaceable.length === 1 ? '' : 's') + ' nobody has reviewed yet') : null,
+      prog, msg].filter(Boolean));
+    const n = chosen().length;
+    go.lastChild.textContent = 'Generate ' + n + ' post' + (n === 1 ? '' : 's');
+    go.disabled = !n;
+    foot.replaceChildren(el('span', { class:'grow' }), go);
+  };
+  const dlg = dialog('Generate ' + label, 'Claude writes the topics, captions and categories. No graphics are made in this step.', [body], [foot], 'gt-dlg');
+  draw();
   go.onclick = async () => {
-    const pick = chosenDates();
-    if (!pick.length) { msg.textContent = isoOf(new Date(ST.y, ST.m + 1, 0)) < today() ? 'This month has passed. Pick a month that\u2019s coming up.' : 'Pick at least one day to write for.'; return; }
-    go.disabled = true; dlg.busy = true;
+    const pick = chosen(); if (!pick.length) return;
+    go.disabled = true; dlg.busy = true; msg.textContent = '';
     try {
-      const n = await generateMonth(m, pick, notes.value.trim(), keepDrafts.checked ? replaceable : [], t => { prog.replaceChildren(el('div', { class:'r' }, el('b', {}, t))); });
+      const n = await generateMonth(m, pick, notes.value.trim(), keep.checked ? replaceable : [], bizFor, x => { prog.replaceChildren(el('div', { class:'r' }, el('b', {}, x))); });
       dlg.close(); toast(n ? n + ' post' + (n === 1 ? '' : 's') + ' proposed for ' + label + '. Review them on the calendar.' : 'Every posting day already has a post.');
-    } catch (err) { msg.textContent = 'Couldn’t generate: ' + err.message; }
-    finally { go.disabled = false; dlg.busy = false; }
+    } catch (err) { msg.textContent = 'Couldn’t generate: ' + err.message; go.disabled = false; }
+    finally { dlg.busy = false; }
   };
 }
-async function generateMonth(m, chosen, notes, replace, progress){
+async function generateMonth(m, chosen, notes, replace, bizFor, progress){
+  bizFor = bizFor || brandForIso;
   const c = client(), a = account();
   // drafts being replaced stay until their date has its new post (a failed run loses nothing)
   const replacing = new Map(replace.map(p => [p.iso, p]));
@@ -1291,7 +1301,7 @@ async function generateMonth(m, chosen, notes, replace, progress){
   for (let i = 0; i < live.length; i++) {
     progress('Writing week ' + (i + 1) + ' of ' + live.length + '…');
     const j = await api('ai.draft', Object.assign({}, base, {
-      dates: live[i].map(d => ({ iso: isoOf(d), day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase(), brand: brandName({ brand: brandForIso(isoOf(d)) }) })),
+      dates: live[i].map(d => ({ iso: isoOf(d), day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase(), brand: brandName({ brand: bizFor(isoOf(d)) }) })),
       already: m.data.posts.filter(p => !replace.includes(p)).map(p => ({ iso: p.iso, bucket: p.bucket, format: p.format, title: p.title, hook: p.hook, post: p.post })) }));
     const want = new Set(live[i].map(isoOf));
     (j.posts || []).forEach(x => {
@@ -1299,7 +1309,7 @@ async function generateMonth(m, chosen, notes, replace, progress){
       const old = replacing.get(x.iso);
       if (old) { m.data.posts = m.data.posts.filter(p => p !== old); m.deleted.add(old.id); replacing.delete(x.iso); }
       const p = norm(Object.assign({ id: newId(), status:'review', source:'ai', createdAt: new Date().toISOString() }, x,
-        { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [], brand: brandForIso(x.iso) }));
+        { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [], brand: bizFor(x.iso) }));
       p.platforms = brandPlatforms(p, p.platforms);
       m.data.posts.push(p); m.dirty.add(p.id); made++;
     });
@@ -1535,6 +1545,7 @@ function graphicTools(p){
       has ? el('button', { class:'btn sm no', disabled: busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: () => removeGraphic(p) }, icon('trash'), 'Delete graphic') : null,
       has ? el('button', { class:'btn sm', disabled: busy, onclick: () => downloadPost(p) }, icon('down'), 'Download') : null,
       undoable(p) ? el('button', { class:'btn sm', disabled: busy || GEN.busy(p.id), title:'Undo: ' + undoLabel(undoable(p)), onclick: () => undoGraphic(p.id) }, icon('undo'), 'Undo') : null),
+    brandButtons(p, busy).length ? el('div', { class:'row2' }, el('span', { class:'hint' }, 'For ' + brandById(p.brand).label), ...brandButtons(p, busy)) : null,
     el('p', { class:'hint' }, carousel ? 'Select as many images as you like (PNG, JPEG or WebP). Drag the slides above to change their order.'
       : 'PNG, JPEG or WebP, 1080 × 1350 px (4:5). Uploads are kept exactly as they are, never cropped.'),
     null);
@@ -1642,8 +1653,8 @@ function editorSide(p){
     slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic, built to match the others. The sparkle button writes a slide with AI; type a rough idea in it first to steer it. A slide with no words becomes a photo slide.')) : null,
     section('sched', 'Date, category and format', true,
       el('div', { class:'two' }, field('Scheduled date', date), field('Category', catSel)),
-      brands().length ? field('Business', el('select', { 'data-k':'brand', onchange: e => { const v = e.target.value; edit(() => { p.brand = v; p.platforms = brandPlatforms(p, p.platforms); }); renderWorkspace();
-          if (anyGraphic(p) && !activeUpload(p)) { relogo(p); toast('Business changed. The graphic is getting ' + (brandById(v) ? brandById(v).label + '\u2019s' : 'its') + ' logo.'); } } },
+      brands().length ? field('Business', el('select', { 'data-k':'brand', onchange: e => { const v = e.target.value, logo = anyGraphic(p) && !activeUpload(p); switchBrand(p, v);
+          if (logo) toast('Business changed. The graphic is getting ' + (brandById(v) ? brandsOwn(brandById(v)) : 'its') + ' logo.'); } },
         ...brands().map(b => el('option', { value: b.id, selected: p.brand === b.id }, b.full || b.label)))) : null,
       el('div', { class:'two' }, field('Format', fmtSel), field('Event or holiday', el('div', {}, evInput, evList))),
       plats ? field('Platforms', plats) : null),
@@ -1662,9 +1673,17 @@ function editorSide(p){
 }
 
 function reviseBar(p){
-  if (WS.rewriting && WS.rewriting.id === p.id) return el('div', { class:'note' }, el('span', { class:'spin', style:'width:16px;height:16px;border-width:2px', 'aria-hidden':'true' }), el('b', {}, WS.rewriting.from === 'post' ? 'Writing a new post\u2026' : 'Rewriting the caption from ' + (WS.rewriting.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '\u2026'));
-  if (WS.undo && WS.undo.id === p.id) return el('div', { class:'note' }, el('span', {}, el('b', {}, WS.undo.what), '. The post is back in Needs review.'),
+  if (WS.rewriting && WS.rewriting.id === p.id) return el('div', { class:'note' }, el('span', { class:'spin', style:'width:16px;height:16px;border-width:2px', 'aria-hidden':'true' }), el('b', {}, WS.rewriting.from === 'post' ? 'Writing a new post\u2026' : WS.rewriting.from === 'brand' ? 'Rewriting the caption for ' + (brandById(p.brand) || {}).label + '\u2026' : 'Rewriting the caption from ' + (WS.rewriting.from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') + '\u2026'));
+  if (WS.undo && WS.undo.id === p.id) return el('div', { class:'note' }, el('span', {}, el('b', {}, WS.undo.what), WS.undo.kept ? '. Check the new wording.' : '. The post is back in Needs review.'),
     el('span', { class:'spacer' }), el('button', { class:'btn sm', onclick: () => undoRewrite(p) }, icon('undo'), 'Undo'));
+  // switched to the other business, but the caption is still the first one's
+  if (brandById(p.wordsFor) && brandById(p.brand) && p.wordsFor !== p.brand) {
+    const to = brandById(p.brand), aiOn = !!(ST.ping && ST.ping.ai);
+    return el('div', { class:'note warn' }, el('span', {}, 'This post is now for ', el('b', {}, to.label), ', but the caption was written for ' + brandById(p.wordsFor).label + '.'),
+      el('span', { class:'spacer' }),
+      el('button', { class:'btn sm', onclick: () => { delete p.wordsFor; touch(p); renderWorkspace(); } }, 'Leave it'),
+      aiOn ? el('button', { class:'btn sm primary', onclick: () => rewriteForBrand(p.id) }, icon('sparkle'), 'Rewrite for ' + to.label) : null);
+  }
   const notes = openNotes(p);
   if (p.status !== 'revision' || !notes.length || !(ST.ping && ST.ping.ai)) return null;
   return el('div', { class:'note warn' }, el('span', {}, el('b', {}, notes.length + ' revision note' + (notes.length === 1 ? '' : 's')), ' waiting. AI can rewrite the caption from ' + (notes.length === 1 ? 'it' : 'them') + '.'),
@@ -2213,7 +2232,7 @@ async function generateGraphic(){
   const p = ST.open && findPost(ST.open.id); if (!p || !WS.ready) return;
   if (p.status !== 'approved') { toast('Approve the post first'); return; }
   // picking a style is the go-ahead, so replacing a generated graphic needs no second question
-  const style = await chooseStyle(anyGraphic(p) && !activeUpload(p) ? 'Click a style and new options build in that look. Undo brings the current graphic back.' : null);
+  const style = await chooseStyle(anyGraphic(p) && !activeUpload(p) ? 'Click a style and new options build in that look. Undo brings the current graphic back.' : null, p);
   if (style === null) return;
   if (anyGraphic(p)) {
     if (style === undefined || activeUpload(p)) if (!(await ask(activeUpload(p) ? 'Replace your uploaded design?' : 'Build new options?', activeUpload(p) ? 'AI builds new options. Undo brings the upload back.' : 'Undo brings the current graphic back.', 'Build new options'))) return;
@@ -2299,6 +2318,64 @@ async function rewriteCaption(id, from){
   } catch (err) { toast('Couldn\u2019t rewrite the caption: ' + err.message); }
   finally { WS.rewriting = null; if (ST.open && ST.open.id === id) renderWorkspace(); render(); }
 }
+// A client with two businesses (Integrity and Larry's, until they merge in March 2027): a post
+// switches to the other one with its platforms, and its graphic gets that logo. The words stay as
+// they were, so `wordsFor` remembers whose caption it is until it's rewritten (or switched back).
+const otherBrand = p => brands().find(b => b.id !== p.brand) || null;
+const brandsOwn = b => /[\u2019']s$/.test(b.label) ? b.label : b.label + '\u2019s';     // Integrity's, but Larry's stays Larry's
+async function switchBrand(p, id, noLogo){
+  if (!brandById(id) || p.brand === id) return;
+  if (!noLogo && WS.mode === 'graphic' && WS.frameFor === p.id) await flushStudio();
+  p = findPost(p.id) || p;
+  const from = p.brand;
+  p.wordsFor = p.wordsFor || from; if (p.wordsFor === id) delete p.wordsFor;
+  p.brand = id; p.platforms = brandPlatforms(p, p.platforms);
+  p.textAt = new Date().toISOString();
+  p.feedback.push({ note: 'Switched from ' + (brandById(from) || {}).label + ' to ' + brandById(id).label, name: reviewer(), at: p.textAt, decision: p.status });
+  touch(p);
+  if (!noLogo && anyGraphic(p) && !activeUpload(p)) relogo(p);
+  if (ST.open && ST.open.id === p.id) renderWorkspace(); render();
+}
+// One yellow Switch business button once there's a graphic. It asks whether to switch only the
+// logo and platforms (Switch to), or have AI rewrite the caption for the other business too (Rewrite for).
+function brandButtons(p, busy){
+  const o = otherBrand(p); if (!o || !brandById(p.brand) || !anyGraphic(p) || activeUpload(p)) return [];
+  return [el('button', { class:'btn sm biz', disabled: busy || !!WS.rewriting, title:'Switch this post to ' + o.label, onclick: () => askSwitchBrand(p) }, 'Switch business')];
+}
+function askSwitchBrand(p){
+  const o = otherBrand(p); if (!o) return;
+  const aiOn = !!(ST.ping && ST.ping.ai);
+  const just = el('button', { class:'btn' }, 'Switch to ' + o.label);
+  const both = aiOn ? el('button', { class:'btn biz' }, icon('sparkle'), 'Rewrite for ' + o.label) : null;
+  const dlg = dialog('Switch to ' + (o.full || o.label) + '?', brandsOwn(o) + ' logo goes on the graphic and the post goes to ' + (o.platforms || []).join(' and ') + '.', [
+    el('p', { class:'hint' }, 'Switch to ' + o.label + ' keeps the caption as it is. Rewrite for ' + o.label + ' also has AI rewrite the caption for them, and Undo brings the old one back.')],
+    [el('span', { class:'grow' }), just, both]);
+  just.onclick = () => { dlg.close(); switchBrand(p, o.id); };
+  if (both) both.onclick = async () => { dlg.close(); await switchBrand(p, o.id); rewriteForBrand(p.id); };
+}
+// The caption rewritten for the business the post is for now. The post keeps its status, since
+// the topic and graphic are the same; the old caption goes under Earlier wording, and Undo brings it back.
+async function rewriteForBrand(id){
+  let p = findPost(id); if (!p || !brandById(p.brand)) return;
+  const c = client(), a = account(), m = findMonth(p), to = brandById(p.brand), from = brandById(p.wordsFor) || brands().find(b => b.id !== p.brand);
+  WS.rewriting = { id, from: 'brand' }; if (ST.open && ST.open.id === id) renderWorkspace();
+  try {
+    const examples = await pastExamples(m.key);
+    const note = 'Rewrite this caption for ' + (to.full || to.label) + (from ? '. It was written for ' + (from.full || from.label) : '') +
+      '. Change the business name, website, phone, hashtags and anything else that only fits the other business, so it reads as ' + brandsOwn(to) + ' own post. Keep the topic, the length and the rest of the message.';
+    const j = await api('ai.caption', { brand: to.full || to.label, client: c.name, clientFull: c.full || c.name, buckets: categories().map(k => k.label), formats: a.formats,
+      platforms: a.platforms, strategy: a.strategy, examples, post: postForAI(p), notes: [note], from: 'team' });
+    p = findPost(id); if (!p) return;
+    const before = Object.assign(wordsNow(p), { wordsFor: p.wordsFor || '' });
+    p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
+    p.post = j.post; p.aiWritten = true; delete p.wordsFor;
+    p.revisedAt = p.textAt = new Date().toISOString();
+    p.feedback.push({ note: 'Caption rewritten for ' + to.label, name: reviewer(), at: p.revisedAt, decision: p.status });
+    WS.undo = { id, before, what: 'Caption rewritten for ' + to.label, kept: true };
+    touch(p); toast('Caption rewritten for ' + to.label + '. Check it, or Undo in the Content Editor.');
+  } catch (err) { toast('Couldn\u2019t rewrite the caption: ' + err.message); }
+  finally { WS.rewriting = null; if (ST.open && ST.open.id === id) renderWorkspace(); render(); }
+}
 // The words as they are, so an AI rewrite of them can be undone exactly
 const WORD_FIELDS = ['title', 'description', 'bucket', 'hook', 'post', 'notes', 'photoIdea', 'event', 'platforms', 'slides'];
 const wordsNow = p => Object.assign(clone(WORD_FIELDS.reduce((o, k) => (o[k] = p[k], o), {})), { status: p.status, revisedAt: p.revisedAt || '' });
@@ -2309,6 +2386,7 @@ function undoRewrite(p){
   const b = u.before;
   WORD_FIELDS.forEach(k => { if (b[k] !== undefined) p[k] = clone(b[k]); });
   p.status = b.status; p.approved = p.status === 'approved'; p.revisedAt = b.revisedAt;
+  if (b.wordsFor) p.wordsFor = b.wordsFor;
   p.textAt = new Date().toISOString();
   p.feedback.push({ note: 'Undid: ' + u.what.toLowerCase(), name: reviewer(), at: p.textAt, decision: p.status });
   touch(p); renderWorkspace(); render(); toast('The earlier wording is back');
@@ -2426,6 +2504,7 @@ function updateGraphicBar(p){
     has ? el('button', { class:'btn sm no', disabled: !!WS.busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: async () => { await flushStudio(); await setMode('content'); removeGraphic(findPost(p.id)); } }, icon('trash'), 'Delete graphic') : null,
     el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Changes save on their own; this saves right away', onclick: () => studioDo('save') }, icon('check'), 'Save now'),
     has ? el('button', { class:'btn sm', disabled: !WS.ready || !!WS.busy, title:'Put the saved graphic back on the canvas', onclick: () => studioDo('open') }, 'Reset to saved') : null,
+    ...brandButtons(p, !WS.ready || !!WS.busy),
     el('span', { class:'grow' }, status)].filter(Boolean));
   const strip = $('#strip');
   if (strip) strip.replaceChildren(...p.slides.map((s, i) => { const g = (p.slideGraphics || [])[i];
@@ -2526,12 +2605,30 @@ function styleCards(pick, sel, allText){
 }
 // Asked when someone generates a graphic: resolves to the look they clicked (and remembers it),
 // to null if they close it, and straight away to undefined for a client with only one look.
-function chooseStyle(sub){
+// With two businesses it asks which one the post is for first; picking the other one switches the
+// post before the graphic builds, and can have AI rewrite the caption for it too.
+function chooseStyle(sub, p){
   if (!(client().styles || []).length) return Promise.resolve(undefined);
   return new Promise(res => {
     let done = false; const finish = v => { if (done) return; done = true; res(v); };
+    let biz = p && brandById(p.brand) ? p.brand : null;
+    const rw = el('input', { type:'checkbox', checked: true }); let rwOn = false;
+    const rwRow = el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;margin-top:8px' }, rw, el('span'));
+    const seg = el('div', { class:'seg', role:'group', 'aria-label':'Business' });
+    const drawBiz = () => {
+      seg.replaceChildren(...brands().map(b => el('button', { type:'button', 'aria-pressed': String(b.id === biz), onclick: () => { biz = b.id; drawBiz(); } }, b.full || b.label)));
+      rwOn = !!(ST.ping && ST.ping.ai) && biz !== p.brand; rwRow.style.display = rwOn ? 'flex' : 'none';
+      rwRow.lastChild.textContent = 'Also rewrite the caption for ' + (brandById(biz) || {}).label + ' (it was written for ' + (brandById(p.brand) || {}).label + ')';
+    };
+    if (biz) drawBiz();
+    const pick = async id => {
+      store.set(styleKey(), id); close();
+      if (biz && biz !== p.brand) { await switchBrand(p, biz, true); if (rw.checked && rwOn) rewriteForBrand(p.id); }
+      finish(id);
+    };
     const dlg = dialog('Choose a style', sub || 'Click a style and the graphic builds in that look.', [
-      styleCards(id => { store.set(styleKey(), id); close(); finish(id); })], [], 'wide');
+      biz ? el('div', { class:'field' }, el('label', {}, 'Which business is this post for?'), seg, rwRow) : null,
+      styleCards(pick)], [], 'wide');
     const close = dlg.close; dlg.close = () => { close(); finish(null); };
   });
 }
@@ -2569,7 +2666,7 @@ function genNext(){
   clearTimeout(GEN.t); GEN.t = setTimeout(() => genDone('The graphic builder didn\u2019t answer. Try Create graphic again.'), 180000);
 }
 function genDone(err){
-  const id = GEN.cur; clearTimeout(GEN.t); delete GEN.only[id]; GEN.relogo.delete(id); GEN.steps = [];
+  const id = GEN.cur; clearTimeout(GEN.t); delete GEN.only[id]; GEN.relogo.delete(id); GEN.steps = []; if (GEN.inEditor && GEN.inEditor.id === id) GEN.inEditor = null;
   if (err && id) { const p = findPost(id); if (p) { p.graphicError = err; touch(p); } toast(err); }
   GEN.cur = null; GEN.mine = false; const f = GEN.frame; GEN.frame = null; setTimeout(() => f && f.remove(), 500);
   if (ST.open && ST.open.id === id && WS.mode === 'content') renderWorkspace();
@@ -2581,7 +2678,7 @@ function onGenMessage(msg){
     if (GEN.relogo.has(GEN.cur)) {
       // each graphic made in the studio is opened (which gives it the post's business) and saved again
       if (!p) return genDone();
-      GEN.steps = p.format === 'carousel' ? p.slides.map((sl, i) => { const g = ((p.slideGraphics || [])[i] || {}); return g.graphic && g.design && gfxSource(g.graphic) !== 'upload' ? i : -1; }).filter(i => i >= 0)
+      GEN.steps = p.format === 'carousel' ? p.slides.map((sl, i) => { const g = ((p.slideGraphics || [])[i] || {}); return g.graphic && g.design && gfxSource(g.graphic) !== 'upload' && !(GEN.inEditor && GEN.inEditor.id === p.id && GEN.inEditor.slide === i) ? i : -1; }).filter(i => i >= 0)
         : (p.design && gfxSource(p.graphic) !== 'upload' ? [null] : []);
       return relogoStep(p);
     }
@@ -2623,7 +2720,8 @@ function relogoStep(p){
 // The post's business changed: its graphics get that business's logo (an uploaded design is left as it is)
 function relogo(p){
   if (!hasStudio() || !anyGraphic(p) || GEN.relogo.has(p.id)) return;
-  if (WS.mode === 'graphic' && WS.frameFor === p.id) return studioDo('open');   // the open editor updates itself
+  // the open editor updates the slide it shows itself; a carousel's other slides are done in the background
+  if (WS.mode === 'graphic' && WS.frameFor === p.id) { studioDo('open'); if (p.format !== 'carousel') return; GEN.inEditor = { id: p.id, slide: slideOn(p) }; }
   GEN.relogo.add(p.id);
   if (GEN.cur !== p.id && !GEN.queue.includes(p.id)) GEN.queue.push(p.id);
   genNext();

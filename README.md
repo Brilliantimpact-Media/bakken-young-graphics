@@ -69,6 +69,17 @@ its options can be compared; a client with one look still builds in the backgrou
 single post, and rotates the looks across a month. Integrity Flooring has Canva (their Canva
 look), Reveal and Gallery.
 
+## Two businesses on one calendar (Integrity and Larry's, until March 2027)
+
+A client with `brands` in `clients.js` posts for one business per post, with only that business's
+logo. When generating a month, each day on the calendar is red (Integrity) or yellow (Larry's):
+tapping a day adds it, again switches its business, and again takes it off. The defaults come from
+Business by day in the account settings. The style chooser asks which business the post is for
+(picking the other one can also have AI rewrite the caption), and once a graphic exists, a yellow
+Switch business button offers Switch to or Rewrite for the other business. A switched post remembers whose caption it still has
+(`wordsFor`) and offers the rewrite until it's done. When the two merge, remove `brands` and
+`brandDays` from the client and all of this disappears.
+
 ## Designed layouts (Spring Forth)
 
 `src/springforth/designs.js` adds 28 layouts in three families the team picked in November 2026:
