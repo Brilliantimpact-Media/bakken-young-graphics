@@ -465,9 +465,10 @@ details.sec.small .in{padding:12px 14px}
 .gt-day.on small{color:inherit}
 .gt-day.on.bz0{background:#8f0000;border-color:#8f0000;color:#fff}
 .gt-day.on.bz1{background:#f5c542;border-color:#f5c542;color:#2a2000}
+.gt-day.on.both{background:linear-gradient(135deg,#8f0000 0 50%,#f5c542 50% 100%);border-color:#f5c542;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .gt-key{display:flex;gap:12px;font-size:13px;color:var(--muted);margin-left:auto}
 .gt-key span{display:flex;align-items:center;gap:5px}
-.gt-key i{width:11px;height:11px;border-radius:3px;background:#8f0000} .gt-key i.bz1{background:#f5c542}
+.gt-key i{width:11px;height:11px;border-radius:3px;background:#8f0000} .gt-key i.bz1{background:#f5c542} .gt-key i.both{background:linear-gradient(135deg,#8f0000 0 50%,#f5c542 50% 100%)}
 .gt-day small.gt-ev{color:var(--warn)}
 .gt-keep{display:flex;gap:6px;align-items:center}
 .bday select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:3px 6px}
@@ -1208,30 +1209,38 @@ async function loadExamples(beforeKey){
 }
 // Generating a month: pick the usual days, then adjust the calendar. With two businesses on one
 // calendar (Integrity and Larry's until March 2027) each day is red or yellow for its business:
-// tap a day to add it, again to switch business, and again to take it off.
+// tapping a day adds it, then switches business, then gives it a post for each, then takes it off.
 function openGenerate(){
   const m = cur(); if (!m) return;
   if (!(ST.ping && ST.ping.ai)) { toast('AI writing isn’t set up on this server yet'); return; }
   const a = account(), label = MONTHS[ST.m] + ' ' + ST.y, t = isoOf(new Date());
-  const wd = new Set(a.postDays), extra = new Set(), skip = new Set(), bizOver = new Map();
+  const wd = new Set(a.postDays), sel = new Map();     // sel: days set by hand, with the businesses to write for there ([] for none)
   const kept = m.data.posts;
   // a draft someone has edited (words or graphic) is never replaced, reviewed or not
   const replaceable = kept.filter(p => p.source !== 'manual' && p.status === 'review' && !anyGraphic(p) && !p.textAt && !p.graphicSetAt && !(p.graphicHistory || []).length && !(p.feedback || []).length
     && !p.client && !(p.clientComments || []).length && !(p.previous || []).length);
   const keep = el('input', { type:'checkbox', onchange: () => draw() });
-  const taken = () => new Set(kept.filter(p => !(keep.checked && replaceable.includes(p))).map(p => p.iso));
+  const two = brands().length > 1;
   const monthDays = () => { const out = []; for (let d = new Date(ST.y, ST.m, 1); d.getMonth() === ST.m; d.setDate(d.getDate() + 1)) out.push(isoOf(d)); return out; };
   const usual = iso => wd.has(DAYS[dateOf(iso).getDay()]);
-  // days that have passed, or already have a post, are never written for
-  const isOn = iso => iso >= t && !taken().has(iso) && ((usual(iso) && !skip.has(iso)) || extra.has(iso));
-  const setOn = (iso, on) => { if (usual(iso)) { on ? skip.delete(iso) : skip.add(iso); } else { on ? extra.add(iso) : extra.delete(iso); } };
-  const chosen = () => monthDays().filter(isOn);
-  const two = brands().length > 1;
-  const bizFor = iso => bizOver.get(iso) || brandForIso(iso);
-  const setBiz = (iso, id) => { id === brandForIso(iso) ? bizOver.delete(iso) : bizOver.set(iso, id); };
+  // what stays on a day: its posts' businesses ('' for a client with one business). Days that have
+  // passed, or already have every post they can, are never written for.
+  const takenOn = iso => kept.filter(p => p.iso === iso && !(keep.checked && replaceable.includes(p))).map(p => two ? p.brand : '');
+  const free = iso => iso < t ? [] : (two ? brands().map(b => b.id) : ['']).filter(id => !takenOn(iso).includes(id));
+  const def = iso => { const f = free(iso), d = two ? brandForIso(iso) : ''; return f.includes(d) ? d : f[0]; };
+  // a usual day fills in only when it has nothing yet; a second business on a day with a post is a tap
+  const slotsOn = iso => { const f = free(iso); return (sel.has(iso) ? sel.get(iso) : usual(iso) && f.length && !takenOn(iso).length ? [def(iso)] : []).filter(id => f.includes(id)); };
+  const slots = () => monthDays().flatMap(iso => slotsOn(iso).map(id => ({ iso, brand: id || undefined })));
+  // each tap steps on: the day's usual business, the other one, both, none
+  const tap = iso => {
+    const f = free(iso), d = def(iso), o = f.filter(x => x !== d);
+    const states = f.length > 1 ? [[], [d], o, [d].concat(o)] : [[], f];
+    const now = slotsOn(iso).join(), at = states.findIndex(x => x.join() === now);
+    sel.set(iso, states[(at + 1) % states.length]); draw();
+  };
   const bzClass = id => 'bz' + Math.max(0, brands().findIndex(b => b.id === id));
-  const countText = () => { const list = chosen(); return list.length + ' post' + (list.length === 1 ? '' : 's') +
-    (two && list.length ? ': ' + brands().map(b => list.filter(i => bizFor(i) === b.id).length + ' ' + b.label).join(', ') : ''); };
+  const countText = () => { const list = slots(); return list.length + ' post' + (list.length === 1 ? '' : 's') +
+    (two && list.length ? ': ' + brands().map(b => list.filter(x => x.brand === b.id).length + ' ' + b.label).join(', ') : ''); };
   const gone = isoOf(new Date(ST.y, ST.m + 1, 0)) < t;
   const notes = el('textarea', { rows:2, placeholder:'Anything to focus on or avoid this month? (optional)' });
   const prog = el('div', { class:'prog' }), msg = el('p', { class:'hint', style:'color:var(--no)' });
@@ -1242,15 +1251,13 @@ function openGenerate(){
     const first = new Date(ST.y, ST.m, 1), cells = [];
     for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells.push(el('span'));
     monthDays().forEach(iso => {
-      const on = isOn(iso), has = taken().has(iso), past = iso < t, b = on && two ? brandById(bizFor(iso)) : null, ev = eventsOn(iso)[0];
-      cells.push(el('button', { type:'button', class:'gt-day' + (on ? ' on ' + (b ? bzClass(b.id) : '') : '') + (has ? ' has' : ''), disabled: has || past,
-        title: past ? 'This day has passed' : has ? 'Already has a post' : ev ? ev.title : '',
-        onclick: () => {
-          if (!on) setOn(iso, true);
-          else if (two && bizFor(iso) === brandForIso(iso)) setBiz(iso, brands().find(x => x.id !== bizFor(iso)).id);
-          else { setOn(iso, false); bizOver.delete(iso); }
-          draw(); } },
-        el('b', {}, String(dateOf(iso).getDate())), has ? el('small', {}, 'Has a post') : b ? el('small', {}, b.label) : ev ? el('small', { class:'gt-ev' }, ev.title) : null));
+      const list = slotsOn(iso), f = free(iso), had = takenOn(iso), past = iso < t, ev = eventsOn(iso)[0];
+      const b = two && list.length === 1 ? brandById(list[0]) : null, both = list.length > 1;
+      const tag = both ? el('small', {}, 'Both') : b ? el('small', {}, (had.length ? '+ ' : '') + b.label)
+        : had.length ? el('small', {}, two && f.length ? 'Has ' + (brandById(had[0]) || {}).label : 'Has a post') : ev ? el('small', { class:'gt-ev' }, ev.title) : null;
+      cells.push(el('button', { type:'button', class:'gt-day' + (list.length ? ' on' + (both ? ' both' : b ? ' ' + bzClass(b.id) : '') : '') + (had.length ? ' has' : ''), disabled: !f.length,
+        title: past ? 'This day has passed' : !f.length ? 'Already has a post' : [had.length ? 'Already has a ' + (two ? (brandById(had[0]) || {}).label + ' ' : '') + 'post' : '', ev ? ev.title : ''].filter(Boolean).join('. '),
+        onclick: () => tap(iso) }, el('b', {}, String(dateOf(iso).getDate())), tag));
     });
     return el('div', { class:'gt-cal' }, el('div', { class:'gt-dow' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => el('span', {}, x))), el('div', { class:'gt-grid' }, ...cells));
   };
@@ -1259,13 +1266,13 @@ function openGenerate(){
     body.replaceChildren(...[
       el('div', { class:'gt-row' }, el('span', { class:'hint' }, 'Fill in every'), chips()),
       el('p', { class:'hint', style:'margin:0' }, gone ? 'This month has passed, so there are no days left to write for.'
-        : (two ? 'Tap a day to add it. Tap it again to switch business, and once more to take it off.' : 'Tap a day to add it or take it off.') + ' Days that have passed or already have a post are greyed out.'),
-      el('div', { class:'gt-sum gt-row' }, el('b', {}, countText()), two ? el('span', { class:'gt-key' }, ...brands().map(b => el('span', {}, el('i', { class: bzClass(b.id) }), b.label))) : null),
+        : (two ? 'Tap a day to add it. Tap again to switch business, again for both (a post for each), and once more to take it off.' : 'Tap a day to add it or take it off.') + ' Days that have passed or already have a post are greyed out.'),
+      el('div', { class:'gt-sum gt-row' }, el('b', {}, countText()), two ? el('span', { class:'gt-key' }, ...brands().map(b => el('span', {}, el('i', { class: bzClass(b.id) }), b.label)), el('span', {}, el('i', { class:'both' }), 'Both')) : null),
       calendar(),
       el('div', { class:'field' }, el('label', {}, 'Notes for Claude'), notes),
       replaceable.length ? el('label', { class:'hint gt-keep' }, keep, 'Replace the ' + replaceable.length + ' AI draft' + (replaceable.length === 1 ? '' : 's') + ' nobody has reviewed yet') : null,
       prog, msg].filter(Boolean));
-    const n = chosen().length;
+    const n = slots().length;
     go.lastChild.textContent = 'Generate ' + n + ' post' + (n === 1 ? '' : 's');
     go.disabled = !n;
     foot.replaceChildren(el('span', { class:'grow' }), go);
@@ -1273,43 +1280,50 @@ function openGenerate(){
   const dlg = dialog('Generate ' + label, 'Claude writes the topics, captions and categories. No graphics are made in this step.', [body], [foot], 'gt-dlg');
   draw();
   go.onclick = async () => {
-    const pick = chosen(); if (!pick.length) return;
+    const pick = slots(); if (!pick.length) return;
     go.disabled = true; dlg.busy = true; msg.textContent = '';
     try {
-      const n = await generateMonth(m, pick, notes.value.trim(), keep.checked ? replaceable : [], bizFor, x => { prog.replaceChildren(el('div', { class:'r' }, el('b', {}, x))); });
+      const n = await generateMonth(m, pick, notes.value.trim(), keep.checked ? replaceable : [], x => { prog.replaceChildren(el('div', { class:'r' }, el('b', {}, x))); });
       dlg.close(); toast(n ? n + ' post' + (n === 1 ? '' : 's') + ' proposed for ' + label + '. Review them on the calendar.' : 'Every posting day already has a post.');
     } catch (err) { msg.textContent = 'Couldn’t generate: ' + err.message; go.disabled = false; }
     finally { dlg.busy = false; }
   };
 }
-async function generateMonth(m, chosen, notes, replace, bizFor, progress){
-  bizFor = bizFor || brandForIso;
-  const c = client(), a = account();
-  // drafts being replaced stay until their date has its new post (a failed run loses nothing)
-  const replacing = new Map(replace.map(p => [p.iso, p]));
-  const taken = new Set(m.data.posts.filter(p => !replace.includes(p)).map(p => p.iso));
-  const dates = [];
-  chosen.slice().sort().forEach(iso => { if (iso.slice(0, 7) === m.key && !taken.has(iso)) dates.push(dateOf(iso)); });
-  if (!dates.length) { touch(null, m); render(); return 0; }
+// `slots` are the posts to write: a date, and for a client with two businesses which one it's for
+// (a date can have one for each)
+async function generateMonth(m, slots, notes, replace, progress){
+  const c = client(), a = account(), two = brands().length > 1;
+  const key = (iso, brand) => iso + '|' + (two ? brand || '' : '');
+  // drafts being replaced stay until their date has a new post (a failed run loses nothing)
+  const replacing = new Map(); replace.forEach(p => replacing.set(p.iso, (replacing.get(p.iso) || []).concat([p])));
+  const staying = () => m.data.posts.filter(p => !replace.includes(p));
+  const taken = new Set(staying().map(p => key(p.iso, p.brand)));
+  const todo = slots.filter(x => x.iso.slice(0, 7) === m.key && !taken.has(key(x.iso, x.brand))).sort((x, y) => x.iso < y.iso ? -1 : 1);
+  if (!todo.length) { touch(null, m); render(); return 0; }
   progress('Reading recent posts for the voice…');
   const examples = await pastExamples(m.key);
   const base = { client: c.name, clientFull: c.full || c.name, month: MONTHS[ST.m] + ' ' + ST.y, monthKey: m.key,
     buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms, strategy: a.strategy, examples, notes };
   const weeks = []; const off = (new Date(ST.y, ST.m, 1).getDay() + 6) % 7;
-  dates.forEach(d => { const k = Math.floor((d.getDate() + off - 1) / 7); (weeks[k] = weeks[k] || []).push(d); });
+  todo.forEach(x => { const k = Math.floor((dateOf(x.iso).getDate() + off - 1) / 7); (weeks[k] = weeks[k] || []).push(x); });
   const live = weeks.filter(Boolean); let made = 0;
   for (let i = 0; i < live.length; i++) {
     progress('Writing week ' + (i + 1) + ' of ' + live.length + '…');
     const j = await api('ai.draft', Object.assign({}, base, {
-      dates: live[i].map(d => ({ iso: isoOf(d), day: d.toLocaleDateString('en-US', { weekday:'long' }).toUpperCase(), brand: brandName({ brand: bizFor(isoOf(d)) }) })),
-      already: m.data.posts.filter(p => !replace.includes(p)).map(p => ({ iso: p.iso, bucket: p.bucket, format: p.format, title: p.title, hook: p.hook, post: p.post })) }));
-    const want = new Set(live[i].map(isoOf));
+      dates: live[i].map(x => ({ iso: x.iso, day: dateOf(x.iso).toLocaleDateString('en-US', { weekday:'long' }).toUpperCase(), brand: brandName({ brand: x.brand }) })),
+      already: staying().map(p => ({ iso: p.iso, bucket: p.bucket, format: p.format, title: p.title, hook: p.hook, post: p.post })) }));
+    const open = live[i].slice();
     (j.posts || []).forEach(x => {
-      if (!want.has(x.iso) || m.data.posts.some(p => p.iso === x.iso && !replace.includes(p))) return;     // only the open dates asked for
-      const old = replacing.get(x.iso);
-      if (old) { m.data.posts = m.data.posts.filter(p => p !== old); m.deleted.add(old.id); replacing.delete(x.iso); }
+      // only the open slots asked for: on a day with two, the one for the business it names
+      const same = open.filter(sl => sl.iso === x.iso);
+      const sl = same.find(z => brandName({ brand: z.brand }) === x.business) || (same.length === 1 ? same[0] : null);
+      if (!sl || staying().some(p => key(p.iso, p.brand) === key(sl.iso, sl.brand))) return;
+      open.splice(open.indexOf(sl), 1);
+      (replacing.get(sl.iso) || []).forEach(old => { m.data.posts = m.data.posts.filter(p => p !== old); m.deleted.add(old.id); });
+      replacing.delete(sl.iso);
+      delete x.business;
       const p = norm(Object.assign({ id: newId(), status:'review', source:'ai', createdAt: new Date().toISOString() }, x,
-        { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [], brand: bizFor(x.iso) }));
+        { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [], brand: sl.brand }));
       p.platforms = brandPlatforms(p, p.platforms);
       m.data.posts.push(p); m.dirty.add(p.id); made++;
     });

@@ -266,6 +266,7 @@ const ACTIONS = {
     const user =
       'Plan and write posts for ' + b.month + ', one for each of these dates:\n' +
       b.dates.map(d => '- ' + d.iso + ' (' + d.day + ')' + (d.brand ? ' for ' + d.brand : '')).join('\n') + '\n\n' +
+      (new Set(b.dates.map(d => d.iso)).size < b.dates.length ? 'A date listed twice gets two separate posts that day, one for each business named, each on its own topic.\n\n' : '') +
       (b.dates.some(d => d.brand) ? ONE_BRAND + '\n\n' : '') +
       (evText ? 'EVENT CALENDAR for this month (the only events you may mention; use their names and dates exactly):\n' + evText + '\n' +
         'Build posts around the meaningful ones (performances, banquets, fairs, celebrations, special activities, community events), ' +
@@ -616,7 +617,9 @@ const FORMAT_HINTS = {
 function postSchema(b) {
   const cats = (b.buckets || []).filter(Boolean), formats = (b.formats || ['static']).filter(Boolean);
   const platforms = (b.platforms || []).filter(Boolean);
-  return {
+  // a client with two businesses can have a post for each on the same date, so each post says whose it is
+  const biz = [...new Set((b.dates || []).map(d => d.brand).filter(Boolean))];
+  const schema = {
     type: 'object',
     properties: {
       posts: {
@@ -648,6 +651,12 @@ function postSchema(b) {
     required: ['posts'],
     additionalProperties: false,
   };
+  if (biz.length) {
+    const item = schema.properties.posts.items;
+    item.properties.business = { type: 'string', enum: biz, description: 'The business this post is for, exactly as given with its date' };
+    item.required.push('business');
+  }
+  return schema;
 }
 
 // The layouts a studio can build, described for the art director
@@ -719,7 +728,7 @@ function fakePosts(b) {
   return b.dates.map((d, i) => {
     const n = (b.already || []).length + i, format = pick(b.formats || ['static'], n);
     const ev = (b.events || []).find(e => e.date.slice(0, 7) === d.iso.slice(0, 7));
-    return { iso: d.iso, title: 'Sample topic for ' + d.iso.slice(5), description: 'What this sample post is about.',
+    return { iso: d.iso, business: d.brand, title: 'Sample topic for ' + d.iso.slice(5), description: 'What this sample post is about.',
       bucket: pick(b.buckets || ['Post'], n), format, platforms: (b.platforms || []).slice(), event: i === 0 && ev ? ev.title : '',
       hook: 'Sample hook for ' + d.iso.slice(5), post: 'Sample post for ' + d.iso + (b.notes ? '. ' + b.notes : '') + '.\n\nCall to action.',
       slides: format === 'carousel' ? [{ title: 'Slide one', text: 'Opening idea' }, { title: 'Slide two', text: 'The detail' }, { title: 'Slide three', text: 'The invitation' }] : [],

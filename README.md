@@ -73,7 +73,7 @@ look), Reveal and Gallery.
 
 A client with `brands` in `clients.js` posts for one business per post, with only that business's
 logo. When generating a month, each day on the calendar is red (Integrity) or yellow (Larry's):
-tapping a day adds it, again switches its business, and again takes it off. The defaults come from
+tapping a day adds it, again switches its business, again gives the day a post for each (Both), and again takes it off. A day that already has one business's post can get the other's (+ Larry's). The AI is told which business each post is for, and when a date has two, each post it returns names its business. The defaults come from
 Business by day in the account settings. The style chooser asks which business the post is for
 (picking the other one can also have AI rewrite the caption), and once a graphic exists, a yellow
 Switch business button offers Switch to or Rewrite for the other business. A switched post remembers whose caption it still has
