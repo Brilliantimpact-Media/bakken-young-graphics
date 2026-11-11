@@ -77,7 +77,9 @@ tapping a day adds it, again switches its business, again gives the day a post f
 Business by day in the account settings. The style chooser asks which business the post is for
 (picking the other one can also have AI rewrite the caption), and once a graphic exists, a yellow
 Switch business button offers Switch to or Rewrite for the other business. A switched post remembers whose caption it still has
-(`wordsFor`) and offers the rewrite until it's done. When the two merge, remove `brands` and
+(`wordsFor`) and offers the rewrite until it's done. On the calendar a post's box is outlined in its business's `color` (red or yellow), and every
+client's posts carry a tag in their topic's colour, so Integrity's topic colours avoid red and
+yellow. When the two merge, remove `brands` and
 `brandDays` from the client and all of this disappears.
 
 ## Designed layouts (Spring Forth)

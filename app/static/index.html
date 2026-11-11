@@ -133,7 +133,6 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .fbk .facts dd{margin:0;font-weight:700}
 .tile .cfb{display:flex;align-items:flex-start;gap:4px;font-size:11px;line-height:1.35;font-weight:700;color:var(--warn);min-width:0;overflow-wrap:anywhere}
 .tile .cfb .i{width:12px;height:12px;margin-top:1px}
-.tile .brandtag{align-self:flex-start;font-size:10.5px;font-weight:700;letter-spacing:.02em;line-height:1.3;padding:1px 6px;border-radius:5px;border:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
 /* the status stays on one line in a narrow day; it shortens with … before it would wrap */
 .tile .pill{display:block;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 7px;font-size:10.5px}
 .tile .pill .dot{display:inline-block;margin-right:4px;vertical-align:1px}
@@ -160,6 +159,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .spacer{flex:1}
 .cats{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
 .cats i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+.cats .bizkey i{width:12px;height:10px;border:2px solid;box-sizing:border-box;background:none}
+.cats .bizkey{color:var(--ink);font-weight:600}
 
 /* notices */
 .note{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--accent-soft);color:var(--ink);font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -195,13 +196,14 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tdel:hover{color:var(--no);border-color:var(--no)}
 @media (hover:none){.tdel{opacity:.8}}
 .tile{all:unset;box-sizing:border-box;display:block;width:100%;max-width:100%;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--surface);min-width:0;overflow:hidden;position:relative}
-.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cat,var(--line-2))}
 .tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.tile.biz,.tile.biz:hover{border:2px solid var(--biz)}
+.ttag{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:700;line-height:1.35;padding:1px 6px;border-radius:5px;background:var(--cat);color:var(--catInk)}
+.ttag.none{background:var(--pend-soft);color:var(--muted)}
 .tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tile .thumb{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--pend-soft);border-bottom:1px solid var(--line)}
-.tile .body{display:flex;flex-direction:column;gap:4px;padding:7px 8px 8px 11px;min-width:0}
+.tile .body{display:flex;flex-direction:column;gap:4px;padding:7px 8px 8px;min-width:0}
 .tile .meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted);font-weight:700;min-width:0}
-.tile .meta .cat{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--catText,var(--muted))}
 .fmt{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--muted);font-weight:700}
 .fmt svg{width:13px;height:13px}
 .tile .ttl{font-size:13px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
@@ -215,7 +217,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .list{margin-top:14px;display:flex;flex-direction:column;gap:12px}
 .week{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 -2px;font-weight:700}
 .row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;position:relative;overflow:hidden}
-.row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--cat,var(--line-2))}
+.row.biz,.row.biz:hover{border:2px solid var(--biz)}
+.when .ttag{font-size:11px;padding:2px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em}
 .row:hover{border-color:var(--accent)}
 .row .media{aspect-ratio:4/5;border-radius:10px;background:var(--pend-soft);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:6px}
 .row .media img{width:100%;height:100%;object-fit:cover;display:block}
@@ -463,12 +466,12 @@ details.sec.small .in{padding:12px 14px}
 .gt-day:disabled{opacity:.4}
 .gt-day.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .gt-day.on small{color:inherit}
-.gt-day.on.bz0{background:#8f0000;border-color:#8f0000;color:#fff}
+.gt-day.on.bz0{background:#b3121b;border-color:#b3121b;color:#fff}
 .gt-day.on.bz1{background:#f5c542;border-color:#f5c542;color:#2a2000}
-.gt-day.on.both{background:linear-gradient(135deg,#8f0000 0 50%,#f5c542 50% 100%);border-color:#f5c542;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.gt-day.on.both{background:linear-gradient(135deg,#b3121b 0 50%,#f5c542 50% 100%);border-color:#f5c542;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .gt-key{display:flex;gap:12px;font-size:13px;color:var(--muted);margin-left:auto}
 .gt-key span{display:flex;align-items:center;gap:5px}
-.gt-key i{width:11px;height:11px;border-radius:3px;background:#8f0000} .gt-key i.bz1{background:#f5c542} .gt-key i.both{background:linear-gradient(135deg,#8f0000 0 50%,#f5c542 50% 100%)}
+.gt-key i{width:11px;height:11px;border-radius:3px;background:#b3121b} .gt-key i.bz1{background:#f5c542} .gt-key i.both{background:linear-gradient(135deg,#b3121b 0 50%,#f5c542 50% 100%)}
 .gt-day small.gt-ev{color:var(--warn)}
 .gt-keep{display:flex;gap:6px;align-items:center}
 .bday select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:3px 6px}
@@ -689,6 +692,16 @@ function brandForIso(iso){
 const brandPlatforms = (p, fallback) => { const b = brandById(p.brand); return b && b.platforms ? b.platforms.slice() : fallback; };
 const DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const categories = () => client().categories || [];
+// a topic's tag: its colour, with white or dark words, whichever reads on it
+function topicTag(p, cls){
+  const k = catOf(p.bucket); if (!p.bucket) return el('span', { class:(cls || 'ttag') + ' none' }, 'No category');
+  const hex = (k && /^#[0-9a-f]{6}$/i.test(k.color)) ? k.color : '#6b7880';
+  const lum = [1, 3, 5].map(i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); })
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  return el('span', { class: cls || 'ttag', style:'--cat:' + hex + ';--catInk:' + (1.05 / (lum + 0.05) >= (lum + 0.05) / 0.06 ? '#fff' : '#1d1a10') }, p.bucket);
+}
+// with two businesses on one calendar, a post's box is outlined in its business's colour
+const bizColor = p => { const b = brandById(p.brand); return b && b.color ? b.color : null; };
 const catOf = name => { const s = String(name || '').toLowerCase(); return categories().find(c => s.startsWith(c.prefix)) || null; };
 const events = () => ((ST.settings[ST.slug] || {}).events || []);
 function eventsOn(iso){ return events().filter(e => e.date === iso || (e.end && e.date <= iso && e.end >= iso)); }
@@ -1043,7 +1056,8 @@ function render(){
   $('#planNext').hidden = !isNow;
   $('#today').hidden = isNow;
   $('#vCal').setAttribute('aria-pressed', String(ST.view === 'cal')); $('#vList').setAttribute('aria-pressed', String(ST.view === 'list'));
-  $('#cats').replaceChildren(...categories().map(k => el('span', {}, el('i', { style:'background:' + k.color }), k.label)));
+  $('#cats').replaceChildren(...brands().filter(b => b.color).map(b => el('span', { class:'bizkey' }, el('i', { style:'border-color:' + b.color }), b.label)),
+    ...categories().map(k => el('span', {}, el('i', { style:'background:' + k.color }), k.label)));
   const m = cur(), posts = m ? m.data.posts.slice().sort((a, b) => a.iso < b.iso ? -1 : 1) : [];
   const n = counts(posts), total = posts.length || 1;
   $('#bar').replaceChildren(...STATUS_ORDER.filter(s => s !== 'rejected').map(s => el('i', { class:'s-' + s, style:'width:' + (100 * n[s] / total) + '%' })));
@@ -1089,12 +1103,12 @@ function tile(p){
     el('button', { class:'tdel', title:'Delete this post', 'aria-label':'Delete post: ' + titleOf(p), onclick: e => { e.stopPropagation(); deletePost(p); } }, icon('trash')));
 }
 function tileBtn(p, k, st, cover){
-  return el('button', { class:'tile', style: k ? '--cat:' + k.color : null, onclick: () => openPost(p.id),
-      'aria-label': 'Topic: ' + titleOf(p) + ', ' + STATUS[st].label },
+  const bc = bizColor(p);
+  return el('button', { class:'tile' + (bc ? ' biz' : ''), style: bc ? '--biz:' + bc : null, onclick: () => openPost(p.id),
+      'aria-label': 'Topic: ' + titleOf(p) + ', ' + (brandById(p.brand) ? brandById(p.brand).label + ', ' : '') + STATUS[st].label },
     cover ? el('img', { class:'thumb', src: cover, alt:'', loading:'lazy' }) : null,
     el('span', { class:'body' },
-      el('span', { class:'meta' }, el('span', { class:'cat', style: k ? '--catText:' + k.color : null }, p.bucket || 'No category'), fmtBadge(p)),
-      brandById(p.brand) ? el('span', { class:'brandtag' }, brandById(p.brand).label) : null,
+      el('span', { class:'meta' }, topicTag(p), fmtBadge(p)),
       el('span', { class:'ttl' + (p.title || p.hook || p.post ? '' : ' muted') }, titleOf(p)),
       // a day box is narrow, so the tile says it in a word or two (the full name shows on hover)
       el('span', { class:'pill s-' + st, title: STATUS[st].label }, el('span', { class:'dot' }), STATUS[st].short || STATUS[st].label),
@@ -1145,10 +1159,10 @@ function listView(list){
     const d = dateOf(p.iso), mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     if (mon.toDateString() !== wk) { wk = mon.toDateString(); out.push(el('div', { class:'week' }, 'Week of ' + mon.toLocaleDateString('en-US', { month:'long', day:'numeric' }))); }
     const k = catOf(p.bucket), st = shown(p), cover = coverOf(p);
-    out.push(el('button', { class:'row', style: k ? '--cat:' + k.color : null, onclick: () => openPost(p.id) },
+    out.push(el('button', { class:'row' + (bizColor(p) ? ' biz' : ''), style: bizColor(p) ? '--biz:' + bizColor(p) : null, onclick: () => openPost(p.id) },
       el('div', { class:'media' }, cover ? el('img', { src: cover, alt:'', loading:'lazy' }) : 'No graphic yet'),
       el('div', {},
-        el('div', { class:'when' }, el('b', {}, longDay(p.iso)), p.bucket ? el('span', { class:'chip', style: k ? '--catText:' + k.color : null }, p.bucket) : null,
+        el('div', { class:'when' }, el('b', {}, longDay(p.iso)), brandById(p.brand) ? el('span', { class:'chip' }, brandById(p.brand).label) : null, p.bucket ? topicTag(p) : null,
           el('span', { class:'chip' }, (FORMAT_LABEL[p.format] || p.format) + (p.format === 'carousel' ? ' · ' + p.slides.length : '')),
           el('span', { class:'pill s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
           p.event ? el('span', { class:'chip' }, p.event) : null),

@@ -71,8 +71,8 @@ window.BI_CLIENTS = [
     review: true,
     // two businesses on one calendar until they merge in March 2027: every post is one of them
     brands: [
-      { id: 'integrity', label: 'Integrity', full: 'Integrity Flooring', platforms: ['Facebook', 'Instagram'] },
-      { id: 'larrys', label: 'Larry\u2019s', full: 'Larry\u2019s Floor Covering', platforms: ['Facebook'] }
+      { id: 'integrity', label: 'Integrity', full: 'Integrity Flooring', platforms: ['Facebook', 'Instagram'], color: '#b3121b' },
+      { id: 'larrys', label: 'Larry\u2019s', full: 'Larry\u2019s Floor Covering', platforms: ['Facebook'], color: '#f5c542' }
     ],
     // the looks offered when generating a graphic, with an example of each from their own posts
     // ("all" gives one of each to compare)

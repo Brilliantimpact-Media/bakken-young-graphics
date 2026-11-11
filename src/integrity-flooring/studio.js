@@ -13,12 +13,13 @@ const STUDIO = {
     ({ band:'photo + line', headline:'photo + line', photo:'big word', stage:'labelled photo', beforeafter:'before + after', quote:'review', list:'checklist', collage:'grid', note:'card', logo:'photo only' })[o.template],
   photoTemplates: ['band', 'stage', 'beforeafter', 'quote', 'list'],
   buckets: [
-    ['transform', 'Transformations',     '#8f0000'],
-    ['product',   'Products & Showroom', '#c08a3e'],
+    // none red or yellow: on the calendar those mean Integrity and Larry's
+    ['transform', 'Transformations',     '#2f5f9a'],
+    ['product',   'Products & Showroom', '#9a6a2f'],
     ['expert',    'Expert Tips',         '#5c4b55'],
-    ['review',    'Reviews & Trust',     '#f4b400'],
-    ['estimate',  'Free Estimates',      '#d8574f'],
-    ['commun',    'Team & Community',    '#6b4a2f'],
+    ['review',    'Reviews & Trust',     '#3f7d4e'],
+    ['estimate',  'Free Estimates',      '#6a4fa3'],
+    ['commun',    'Team & Community',    '#2c7a74'],
   ],
   bucketTopics: { 'transformations':'transform', 'products & showroom':'showroom', 'expert tips':'tips', 'reviews & trust':'promise', 'free estimates':'estimate', 'team & community':'thanks' },
   // a headline needs a layout that has room for one
