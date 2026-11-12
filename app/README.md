@@ -11,6 +11,12 @@ The studios plus everything around them, on Cloudflare:
   can match it to posts), and removes or puts back any photo, the studio's own included. Uploads
   are in R2 under `library/<client>/`; the studios load them through `<slug>/library/manifest.json`
   (`functions/[client]/library/`, `lib/library.js`). A removed photo stays on graphics already made.
+- **Gallery** — More → Gallery shows every graphic for the client by quarter: the calendar's, plus
+  one-offs saved from the studio (Save to gallery, any download, or the window that asks before
+  leaving). A graphic's layout plus its library photos is its fingerprint (`lib/gallery.js`); the
+  studio puts unused pairs first when generating or picking a new background, and notes on the
+  canvas when the graphic matches one already made that quarter. Start fresh restarts the count
+  without removing anything.
 - **Client review** — one private link per month. The client sees each post with its graphic and
   approves it or asks for changes; their answers show on each post in the calendar.
 

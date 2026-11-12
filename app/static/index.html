@@ -273,6 +273,32 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .lib-t.off img{opacity:.45}
 .lib-t .edit{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:7px;border:0;background:rgba(0,0,0,.55);color:#fff;display:none;align-items:center;justify-content:center;padding:0}
 .lib-t:hover .edit,.lib-t:focus-within .edit{display:flex}
+/* the gallery */
+.gal-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
+.gal-bar .grow{flex:1;min-width:220px;font-size:13px;color:var(--muted)}
+.gal-bar b{color:var(--ink)}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gal-t{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.gal-t .pic{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
+.gal-t .pic img{width:100%;height:100%;object-fit:contain;display:block}
+.gal-t:hover .pic,.gal-t:focus-visible .pic{border-color:var(--accent,#2b7a78)}
+.gal-t .cap{font-size:12.5px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal-t .meta{font-size:11.5px;color:var(--muted);margin-top:-4px}
+.gal-t .tag{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff}
+.gal-t .tag.rep{background:#b45309}
+.gal-t .tag{left:auto;right:6px}
+.gal-t .tick{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:#fff;padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.gal-t .tick:hover{background:rgba(0,0,0,.5)}
+.gal-t.on .tick{background:var(--accent,#2b7a78)}
+.gal-t .tick .i{width:13px;height:13px;stroke-width:3}
+.gal-t.on .pic{border:2px solid var(--accent,#2b7a78)}
+.gal-ed{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.gal-ed img{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--surface-2)}
+.gal-ed dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}
+.gal-ed dt{color:var(--muted)}
+.gal-ed dd{margin:0}
+.gal-warn{padding:8px 10px;border-radius:8px;background:#fff7e0;color:#6b4a00;font-size:12.5px;margin-top:12px}
+@media (max-width:640px){.gal-ed{grid-template-columns:1fr}.gal-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
 .lib-t .edit .i{width:14px;height:14px}
 .lib-ed{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:16px;align-items:start}
 .lib-ed img{width:100%;border-radius:10px}
@@ -534,6 +560,7 @@ details.sec.small .in{padding:12px 14px}
           <hr>
           <button id="mEvents" role="menuitem"><svg class="i"><use href="#i-cal"/></svg>Event calendar</button>
           <button id="mPhotos" role="menuitem"><svg class="i"><use href="#i-image"/></svg>Photo library</button>
+          <button id="mGallery" role="menuitem" title="Every graphic made for this account, by quarter"><svg class="i"><use href="#i-static"/></svg>Gallery</button>
           <button id="mSettings" role="menuitem"><svg class="i"><use href="#i-gear"/></svg>Account settings &amp; guide</button>
           <button id="mStudio" role="menuitem" title="For a flyer or graphic that isn’t on the calendar. Download it when it’s done."><svg class="i"><use href="#i-open"/></svg>Make a one-off graphic</button>
           <hr>
@@ -899,7 +926,7 @@ async function boot(){
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
   menu.addEventListener('click', () => { menu.hidden = true; });
   $('#mReview').onclick = reviewLink; $('#mPrint').onclick = printReport;
-  $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings; $('#mPhotos').onclick = openPhotos;
+  $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings; $('#mPhotos').onclick = openPhotos; $('#mGallery').onclick = openGallery;
   $('#mStudio').onclick = () => window.open('/' + ST.slug + '/', '_blank', 'noopener');
   $('#mReset').onclick = resetMonth;
   $('#mSignOut').onclick = signOut;
@@ -1073,7 +1100,7 @@ function render(){
   $('#approveAllBtn').hidden = !waiting;
   $('#approveAllBtn').lastChild.textContent = 'Approve all (' + waiting + ')';
   const ready = n.approved;
-  $('#genGfx').hidden = !hasStudio(); $('#mStudio').hidden = !hasStudio(); $('#mPhotos').hidden = !hasStudio();
+  $('#genGfx').hidden = !hasStudio(); $('#mStudio').hidden = !hasStudio(); $('#mPhotos').hidden = !hasStudio(); $('#mGallery').hidden = !hasStudio();
   // client review links are on only for clients marked review: true in clients.js
   $('#mReview').hidden = !c.review;
   $('#genGfx').disabled = !ready;
@@ -3096,6 +3123,143 @@ function openSettings(){
     try { await api('settings.save', { client: c.name, key:'account', data }); ST.settings[c.slug].account = data; dlg.close(); render(); toast('Settings saved'); }
     catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; save.disabled = false; }
   };
+}
+
+// ---------- the gallery ----------
+// Every graphic made for the account, by quarter: the ones on calendar posts and the ones saved
+// from the studio on their own. A graphic's layout and photos together make its fingerprint, and
+// the studio avoids repeating one within a quarter; Start fresh begins that count again (nothing
+// is removed). See app/lib/gallery.js.
+const quarterKey = iso => { const [y, m] = String(iso).split('-').map(Number); return y + '-Q' + (Math.floor((m - 1) / 3) + 1); };
+const QUARTER_NAMES = ['January to March', 'April to June', 'July to September', 'October to December'];
+const galDay = iso => dateOf(iso).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+function openGallery(){
+  const c = client();
+  const G = { items: [], resetAt: '', resetBy: '', show: 'all', sel: new Set() };
+  const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const thisQ = quarterKey(todayIso);
+  const sections = el('div', { style:'display:flex;flex-direction:column;gap:18px' });
+  const summary = el('span', { class:'grow' }, 'Loading…');
+  const resetBtn = el('button', { class:'btn sm', title:'Layouts and photos used so far stop counting as used. Nothing is removed.' }, icon('redo'), 'Start fresh');
+  const seg = el('div', { class:'seg', role:'group', 'aria-label':'Show' });
+  const selInfo = el('span', { class:'grow' });
+  const clearSel = el('button', { class:'btn sm ghost', onclick: () => { G.sel.clear(); draw(); } }, 'Clear selection');
+  const delSel = el('button', { class:'btn sm no' }, icon('trash'), 'Delete');
+  const selBar = el('div', { class:'lib-bar', hidden:true }, selInfo, clearSel, delSel);
+  const done = el('button', { class:'btn primary' }, 'Done');
+  const oneOff = el('button', { class:'btn', title:'For a flyer or graphic that isn’t on the calendar' }, icon('open'), 'Make a one-off graphic');
+  const dlg = dialog('Gallery: ' + (c.full || c.name), 'Every graphic made for this account. The calendar won’t repeat a layout with the same photo in one quarter.',
+    [el('div', { class:'gal-bar' }, summary, seg, resetBtn), selBar, sections], [el('span', { class:'grow' }), oneOff, done], 'wide');
+  done.onclick = () => dlg.close();
+  oneOff.onclick = () => window.open('/' + c.slug + '/', '_blank', 'noopener');
+
+  // what counts towards repeats: graphics in the quarter made since the count last started over
+  const counts = it => !!it.key && (!G.resetAt || (it.at || it.date) >= G.resetAt);
+  function repeatsIn(list){
+    const seen = {}, rep = new Set();
+    list.filter(counts).sort((a, b) => a.date < b.date ? -1 : 1).forEach(it => { if (seen[it.key]) { rep.add(it.id); rep.add(seen[it.key].id); } else seen[it.key] = it; });
+    return rep;
+  }
+  const firstOf = (it, list) => list.filter(x => x !== it && counts(x) && x.key === it.key).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  // the tick in a tile's corner selects it (for deleting several at once); the rest opens it
+  function tile(it, rep, list){
+    const on = G.sel.has(it.id);
+    return el('div', { class:'gal-t' + (on ? ' on' : ''), role:'button', tabindex:'0', title: it.label,
+      onclick: () => detail(it, rep.has(it.id) ? firstOf(it, list) : null),
+      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); detail(it, rep.has(it.id) ? firstOf(it, list) : null); } } },
+      el('span', { class:'pic' }, el('img', { src: it.url, alt: it.label, loading:'lazy' }),
+        el('button', { class:'tick', 'aria-pressed': String(on), 'aria-label': (on ? 'Deselect ' : 'Select ') + it.label, title: on ? 'Deselect' : 'Select',
+          onclick: e => { e.stopPropagation(); on ? G.sel.delete(it.id) : G.sel.add(it.id); draw(); } }, on ? icon('check') : null),
+        rep.has(it.id) ? el('span', { class:'tag rep' }, 'Repeat') : it.kind === 'saved' ? el('span', { class:'tag' }, 'Saved') : null),
+      el('span', { class:'cap' }, it.label + (it.slide != null ? ' (slide ' + (it.slide + 1) + ')' : '')),
+      el('span', { class:'meta' }, galDay(it.date) + (it.kind === 'saved' ? ' · one-off' : '')));
+  }
+  function draw(){
+    const shown = G.items.filter(it => G.show === 'all' || (G.show === 'post' ? it.kind === 'post' : it.kind === 'saved'));
+    const byQ = {};
+    shown.forEach(it => (byQ[quarterKey(it.date)] = byQ[quarterKey(it.date)] || []).push(it));
+    const qs = Object.keys(byQ).sort().reverse();
+    sections.replaceChildren(...(qs.length ? qs.map(q => {
+      const list = byQ[q].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+      const rep = repeatsIn(list);
+      const [y, n] = q.split('-Q').map(Number);
+      const all = list.every(it => G.sel.has(it.id));
+      return el('div', { class:'lib-sec' },
+        el('h3', {}, QUARTER_NAMES[n - 1] + ' ' + y, el('span', { class:'hint' }, (q === thisQ ? 'This quarter. ' : q > thisQ ? 'Coming up. ' : '') + list.length + ' graphic' + (list.length === 1 ? '' : 's') + (rep.size ? ', ' + rep.size + ' sharing a layout and photo' : '')),
+          el('span', { style:'flex:1' }),
+          el('button', { class:'btn sm ghost', onclick: () => { list.forEach(it => all ? G.sel.delete(it.id) : G.sel.add(it.id)); draw(); } }, all ? 'Deselect all' : 'Select all')),
+        el('div', { class:'gal-grid' }, ...list.map(it => tile(it, rep, list))));
+    }) : [el('p', { class:'hint' }, G.items.length ? 'Nothing here with this filter.' : 'No graphics yet. Graphics made for calendar posts show up here, and so do one-offs saved from the studio.')]));
+    const inQ = G.items.filter(it => quarterKey(it.date) === thisQ);
+    const since = G.resetAt && quarterKey(G.resetAt.slice(0, 10)) === thisQ ? 'since ' + when(G.resetAt) + (G.resetBy && G.resetBy !== 'local' ? ' (started fresh by ' + G.resetBy + ')' : ' (started fresh)') : 'since ' + QUARTER_NAMES[Number(thisQ.slice(-1)) - 1].split(' ')[0] + ' 1';
+    summary.replaceChildren(el('b', {}, inQ.length + ' graphic' + (inQ.length === 1 ? '' : 's') + ' this quarter. '), 'Repeats are counted ' + since + '.');
+    const n = G.sel.size;
+    selBar.hidden = !n;
+    selInfo.textContent = n + ' selected. Click a graphic to open it, or its corner box to select it.';
+    delSel.lastChild.textContent = 'Delete ' + n;
+    seg.replaceChildren(...[['all', 'All'], ['post', 'Calendar'], ['saved', 'One-offs']].map(([k, t]) =>
+      el('button', { 'aria-pressed': String(G.show === k), onclick: () => { G.show = k; draw(); } }, t)));
+  }
+  async function load(){
+    try { const j = await api('gallery.list', { client: c.name }); G.items = j.items; G.resetAt = j.resetAt; G.resetBy = j.resetBy; draw(); }
+    catch (err) { summary.textContent = 'Couldn’t load the gallery: ' + err.message; }
+  }
+  // One-offs are deleted for good; calendar graphics only leave the gallery and stay on their posts
+  async function remove(list){
+    const own = list.filter(it => it.kind === 'saved').length, cal = list.length - own;
+    const what = list.length === 1 ? 'this graphic' : list.length + ' graphics';
+    const sub = [own ? (own === 1 && list.length === 1 ? 'It\u2019s a one-off, so its file is deleted and can\u2019t be brought back.' : own + ' one-off' + (own === 1 ? ' is' : 's are') + ' deleted for good and can\u2019t be brought back.') : '',
+      cal ? (cal === 1 && list.length === 1 ? 'It stays on its calendar post; it just leaves the gallery and no longer counts as a repeat.' : cal + ' calendar graphic' + (cal === 1 ? ' stays' : 's stay') + ' on ' + (cal === 1 ? 'its post' : 'their posts') + ' and just leave' + (cal === 1 ? 's' : '') + ' the gallery and the repeat count.') : ''].filter(Boolean).join(' ');
+    if (!await ask('Delete ' + what + ' from the gallery?', sub + ' Download anything you might need first.', 'Delete', true)) return false;
+    try {
+      await api('gallery.remove', { client: c.name, ids: list.map(it => ({ id: it.id, url: it.url })) });
+      const gone = new Set(list.map(it => it.id));
+      G.items = G.items.filter(it => !gone.has(it.id)); gone.forEach(id => G.sel.delete(id)); draw();
+      if (WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'gallery' }, location.origin);
+      toast((list.length === 1 ? 'Deleted' : list.length + ' graphics deleted') + ' from the gallery');
+      return true;
+    } catch (err) { toast('Couldn\u2019t delete: ' + err.message); return false; }
+  }
+  delSel.onclick = async () => { delSel.disabled = true; try { await remove(G.items.filter(it => G.sel.has(it.id))); } finally { delSel.disabled = false; } };
+  resetBtn.onclick = async () => {
+    if (!await ask('Start the repeat count fresh?', 'Layouts and photos used so far stop counting as used, so the calendar can pick them again. Every graphic stays in the gallery.', 'Start fresh')) return;
+    resetBtn.disabled = true;
+    try {
+      const j = await api('gallery.reset', { client: c.name });
+      G.resetAt = j.resetAt; G.resetBy = j.resetBy; draw();
+      if (WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'gallery' }, location.origin);
+      toast('Started fresh. Earlier graphics no longer count as repeats.');
+    } catch (err) { toast('Couldn’t start fresh: ' + err.message); }
+    finally { resetBtn.disabled = false; }
+  };
+
+  function detail(it, first){
+    const name = (c.slug + '-' + it.date + '-' + it.label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) + '.png';
+    const acts = [el('span', { class:'grow' })];
+    acts.push(el('button', { class:'btn no', onclick: async () => { if (await remove([it])) d.close(); } }, icon('trash'), 'Delete'));
+    if (it.kind === 'saved') {
+      acts.push(el('button', { class:'btn', onclick: () => window.open('/' + c.slug + '/?gallery=' + encodeURIComponent(it.id), '_blank', 'noopener') }, icon('open'), 'Open in the studio'));
+    } else {
+      acts.push(el('button', { class:'btn', onclick: async () => {
+        d.close(); dlg.close();
+        const [y, m] = it.month.split('-').map(Number);
+        if (ST.y !== y || ST.m !== m - 1) { ST.y = y; ST.m = m - 1; await go(); }
+        openPost(it.postId);
+      } }, icon('open'), 'Open the post'));
+    }
+    acts.push(el('a', { class:'btn primary', href: it.url, download: name }, icon('down'), 'Download'));
+    const d = dialog(it.label, it.kind === 'saved' ? 'A one-off saved from the studio' : 'On the calendar', [
+      el('div', { class:'gal-ed' }, el('img', { src: it.url, alt: it.label }),
+        el('div', {},
+          el('dl', {},
+            el('dt', {}, it.kind === 'saved' ? 'Saved' : 'Post date'), el('dd', {}, it.kind === 'saved' ? when(it.at) : galDay(it.date)),
+            it.kind === 'saved' && it.by && it.by !== 'local' ? el('dt', {}, 'By') : null, it.kind === 'saved' && it.by && it.by !== 'local' ? el('dd', {}, it.by) : null,
+            it.slide != null ? el('dt', {}, 'Slide') : null, it.slide != null ? el('dd', {}, String(it.slide + 1)) : null,
+            el('dt', {}, 'Quarter'), el('dd', {}, (() => { const [y, n] = quarterKey(it.date).split('-Q').map(Number); return QUARTER_NAMES[n - 1] + ' ' + y; })())),
+          first ? el('div', { class:'gal-warn' }, 'Same layout and photo as “' + first.label + '” (' + galDay(first.date) + ').') : null,
+          !it.key ? el('p', { class:'hint', style:'margin-top:12px' }, 'No library photo in this one, so it never counts as a repeat.') : null))], acts, 'wide');
+  }
+  load();
 }
 
 // ---------- the photo library ----------

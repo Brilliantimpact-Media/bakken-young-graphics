@@ -73,3 +73,17 @@ CREATE TABLE IF NOT EXISTS photos (
   removed_by TEXT,
   PRIMARY KEY (client, file)
 );
+
+-- Graphics saved from the studio on their own (a flyer or one-off that isn't on a calendar post).
+-- The PNG is in R2 at graphics/<client>/gallery/; `data` is { file, name, size, key, design }, key
+-- being the layout + photos fingerprint the repeat check uses (lib/gallery.js). The API also
+-- creates this table on first use. When the repeat count last started over is the 'gallery' setting.
+CREATE TABLE IF NOT EXISTS gallery (
+  client     TEXT NOT NULL,
+  id         TEXT NOT NULL,
+  data       TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  created_by TEXT,
+  updated_at TEXT,
+  PRIMARY KEY (client, id)
+);

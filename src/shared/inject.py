@@ -17,7 +17,7 @@ has one.
 import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SHARED = ROOT / 'src/shared'
-MODULES = ['clientmode.js', 'embed.js', 'calendar.js', 'options.js', 'month.js', 'calstore.js', 'clear.js', 'zoom.js', 'editing.js']
+MODULES = ['clientmode.js', 'embed.js', 'gallery.js', 'calendar.js', 'options.js', 'month.js', 'calstore.js', 'clear.js', 'zoom.js', 'editing.js']
 
 CAL_SECTION = """    <div class="sec" id="calSec" hidden>
       <h2>Calendar <button class="btn link" id="calSync" title="Re-read the sheet now">Refresh</button> <button class="btn link" id="calOpen" title="Open the schedule in Google Sheets">Open calendar</button></h2>
@@ -74,12 +74,13 @@ def apply(html, slug):
                 '    <button class="btn sm" id="clearBtn" title="Start over on a blank page (Undo brings it back)">Clear</button>')
     html = _rep(html, '<button class="btn primary" id="dlBtn">Download PNG</button>',
                 '<button class="btn sm" id="driveBtn" hidden title="File this graphic in the Drive folder and show it in the calendar sheet">Save to Drive</button>\n'
+                '    <button class="btn" id="galleryBtn" hidden title="Keep this graphic in the client\u2019s gallery, to open again later">Save to gallery</button>\n'
                 '    <button class="btn primary" id="dlBtn">Download PNG</button>')
     # a graphic made for a calendar post is named after it, so a month's files sort by date
     html = _rep(html, 'function filename(size){\n',
                 'function filename(size){\n  { const cal = (size == null) && calFilename(); if (cal) return cal; }\n')
     html = _rep(html, 'saveBlob(blob, filename()); markUsed();',
-                'saveBlob(blob, filename()); markUsed(); markPostDone(selectedPost());')
+                'saveBlob(blob, filename()); markUsed(); markPostDone(selectedPost()); galleryAfterDownload();')
     html = _rep(html, '// ---------- misc ----------', js + '\n// ---------- misc ----------')
     # a signal that start-up has finished, for anything that must run after it (client editing)
     html = _rep(html, '  await fontsReady(); render();\n  try { document.fonts.ready.then(render); } catch {}\n})();',

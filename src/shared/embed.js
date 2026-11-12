@@ -54,7 +54,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     Object.assign(S, clone(d.state)); S.sel = null;
     IMG.bg = null; IMG.src = d.src ? clone(d.src) : null;
     try {
-      if (d.src && d.src.kind === 'lib') IMG.bg = await libImage(d.src.url);
+      // a library photo's own kind (outdoor, classroom…) replaces 'lib' on it, so any photo with an address counts
+      if (d.src && d.src.url && !['own', 'ground', 'collage'].includes(d.src.kind)) IMG.bg = await libImage(d.src.url);
       await Promise.all(S.els.filter(e => e.type === 'image').map(e => libImage(e.src).catch(() => null)));
       if (S.bg.cells) await Promise.all(S.bg.cells.map(c => libImage(c.url).catch(() => null)));
     } finally {}
@@ -350,7 +351,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     }
     const fromAI = plan ? (plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean) : [];
     const own = STUDIO.specsFor(postLike(post), offered);
-    const all = fromAI.length ? fromAI.concat(own) : own.slice(i % Math.min(3, own.length || 1)).concat(own);
+    // anything already made this quarter (same layout and photo) goes to the back
+    const all = preferFresh(fromAI.length ? fromAI.concat(own) : own.slice(i % Math.min(3, own.length || 1)).concat(own), post.iso, post.id);
     if (!all.length) throw new Error('No layout fits this post yet');
     const first = Object.assign({}, all[0]);
     if (!first.frame && order.length) first.frame = order[i % order.length];
@@ -434,7 +436,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
           if (CTX.iso !== post.iso) { CTX.iso = post.iso; CTX.offered = new Set(); }
           // the art director's options first, then the studio's own to make three
           const fromAI = plan ? (plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean) : [];
-          const all = fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered));
+          const all = preferFresh(fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered)), post.iso, post.id);
           const specs = all.slice(0, 3);
           assignFrames(specs);
           // "all": one option in each look, to compare them on the same post
@@ -522,6 +524,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
     const msg = e.data;
     // the team changed the photo library: load it again, whatever else is going on
     if (msg.type === 'library') { if (typeof loadLibrary === 'function') loadLibrary(); return; }
+    // the gallery's repeat count started over (gallery.js loads it again)
+    if (msg.type === 'gallery') return;
     if (msg.type === 'open') { const mine = ++openSeq; queue = queue.then(() => mine === openSeq ? run(msg) : null); }
     else { if (msg.type === 'generate' || msg.type === 'batch' || msg.type === 'slides') openSeq++; queue = queue.then(() => run(msg)); }
   });

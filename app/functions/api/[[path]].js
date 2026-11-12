@@ -14,6 +14,7 @@
 // the PNGs and the guide files.
 import Anthropic from '@anthropic-ai/sdk';
 import { ensureTable, photoRows, uploadEntry, staticManifest } from '../../lib/library.js';
+import { ensureGallery, designKey, calendarItems, savedItem } from '../../lib/gallery.js';
 
 const MODEL = 'claude-opus-5-5';
 export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Integrity Flooring': 'integrity-flooring', 'Brilliant Impact': 'brilliant-impact' };
@@ -105,6 +106,81 @@ const ACTIONS = {
     const prefix = ['graphics', b.client, b.month].join('/') + '/';
     const list = await env.FILES.list({ prefix });
     return { ok: true, files: list.objects.map(o => o.key.slice(prefix.length)) };
+  },
+
+  // ---------- the gallery (lib/gallery.js) ----------
+  // Every graphic the client has: the calendar's and the ones saved from the studio, with when the
+  // repeat count last started over
+  'gallery.list': async (env, b) => {
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    await ensureGallery(env);
+    const months = (await env.DB.prepare('SELECT month, data FROM months WHERE client = ?').bind(b.client).all()).results;
+    const saved = (await env.DB.prepare('SELECT * FROM gallery WHERE client = ?').bind(b.client).all()).results.map(savedItem);
+    const reset = (await settingsGet(env, b.client, 'gallery')) || {}, hidden = reset.hidden || {};
+    // a calendar graphic taken out of the gallery stays out until its post gets a new one
+    const items = calendarItems(months).filter(it => hidden[it.id] !== it.url).concat(saved);
+    return { ok: true, items, resetAt: reset.resetAt || '', resetBy: reset.resetBy || '' };
+  },
+  // One saved graphic with its editable design, to open it in the studio again
+  'gallery.get': async (env, b) => {
+    await ensureGallery(env);
+    const r = await env.DB.prepare('SELECT * FROM gallery WHERE client = ? AND id = ?').bind(b.client, String(b.id || '')).first();
+    if (!r) return { ok: false, error: 'That graphic isn’t in the gallery any more' };
+    return { ok: true, item: savedItem(r), design: JSON.parse(r.data).design || null };
+  },
+  // A graphic from the studio. With an id, the same graphic saved again (its file and design are
+  // replaced); without one, a new graphic.
+  'gallery.save': async (env, b, ctx) => {
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    const bytes = b64ToBytes(String(b.png || ''));
+    if (!bytes.length || !looksLike(bytes, 'png')) return { ok: false, error: 'That graphic didn’t come through' };
+    if (bytes.length > UPLOAD_MAX) return { ok: false, error: 'That graphic is larger than 15 MB' };
+    await ensureGallery(env);
+    const at = now();
+    let id = /^[\w-]{4,40}$/.test(b.id || '') ? b.id : '';
+    const was = id ? await env.DB.prepare('SELECT * FROM gallery WHERE client = ? AND id = ?').bind(b.client, id).first() : null;
+    if (!was) id = Date.now().toString(36) + '-' + randomToken().slice(0, 6).replace(/[^\w]/g, 'x');
+    // a new file on every save, so a browser never shows the old picture from its cache
+    const file = ['graphics', b.client, 'gallery', id + '-' + Date.now().toString(36) + '.png'].join('/');
+    await env.FILES.put(file, bytes, { httpMetadata: { contentType: 'image/png' } });
+    const design = b.design && b.design.state ? b.design : null;
+    const data = JSON.stringify({ file, name: String(b.name || '').slice(0, 120), size: String(b.size || '').slice(0, 20), key: designKey(design), design });
+    if (was) {
+      await env.DB.prepare('UPDATE gallery SET data = ?, updated_at = ? WHERE client = ? AND id = ?').bind(data, at, b.client, id).run();
+      const old = JSON.parse(was.data).file; if (old && old !== file) await env.FILES.delete(old);
+    } else {
+      await env.DB.prepare('INSERT INTO gallery (client, id, data, created_at, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(b.client, id, data, at, ctx.user, at).run();
+    }
+    const row = await env.DB.prepare('SELECT * FROM gallery WHERE client = ? AND id = ?').bind(b.client, id).first();
+    return { ok: true, item: savedItem(row) };
+  },
+  // Graphics out of the gallery: a saved one is deleted for good; a calendar one only leaves the
+  // gallery (and the repeat count) and stays on its post. { ids:[{ id, url }] }
+  'gallery.remove': async (env, b) => {
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    await ensureGallery(env);
+    const list = (Array.isArray(b.ids) ? b.ids : []).filter(x => x && typeof x.id === 'string').slice(0, 500);
+    const set = (await settingsGet(env, b.client, 'gallery')) || {};
+    set.hidden = set.hidden || {};
+    let deleted = 0, hidden = 0;
+    for (const x of list) {
+      if (x.id.startsWith('post:')) { set.hidden[x.id] = String(x.url || ''); hidden++; continue; }
+      const r = await env.DB.prepare('SELECT data FROM gallery WHERE client = ? AND id = ?').bind(b.client, x.id).first();
+      if (!r) continue;
+      const f = JSON.parse(r.data).file; if (f) await env.FILES.delete(f);
+      await env.DB.prepare('DELETE FROM gallery WHERE client = ? AND id = ?').bind(b.client, x.id).run();
+      deleted++;
+    }
+    if (hidden) await saveGallerySetting(env, b.client, set);
+    return { ok: true, deleted, hidden };
+  },
+  // Start the repeat count over: graphics saved before now no longer count as used. Nothing is removed.
+  'gallery.reset': async (env, b, ctx) => {
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    const set = Object.assign((await settingsGet(env, b.client, 'gallery')) || {}, { resetAt: now(), resetBy: ctx.user });
+    await saveGallerySetting(env, b.client, set);
+    return { ok: true, resetAt: set.resetAt, resetBy: set.resetBy };
   },
 
   // ---------- the shared calendar ----------
@@ -825,6 +901,11 @@ async function callClaude(env, { system, content, schema, maxTokens, effort }) {
 async function monthEvents(env, client, month) {
   const all = (await settingsGet(env, client, 'events')) || [];
   return (Array.isArray(all) ? all : []).filter(e => e && e.date && (e.date.slice(0, 7) === month || (e.end && e.date.slice(0, 7) <= month && e.end.slice(0, 7) >= month)));
+}
+// the gallery's own setting: when the repeat count last started over, and calendar graphics taken out
+function saveGallerySetting(env, client, data) {
+  return env.DB.prepare(`INSERT INTO settings (client, key, data, updated_at) VALUES (?, 'gallery', ?, ?)
+    ON CONFLICT (client, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`).bind(client, JSON.stringify(data), now()).run();
 }
 async function settingsGet(env, client, key) {
   const r = await env.DB.prepare('SELECT data FROM settings WHERE client = ? AND key = ?').bind(client, key).first();
