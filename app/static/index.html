@@ -3166,10 +3166,15 @@ function openGallery(){
   const counts = it => !!it.key && (!G.resetAt || (it.at || it.date) >= G.resetAt);
   function repeatsIn(list){
     const seen = {}, rep = new Set();
-    list.filter(counts).sort((a, b) => a.date < b.date ? -1 : 1).forEach(it => { if (seen[it.key]) { rep.add(it.id); rep.add(seen[it.key].id); } else seen[it.key] = it; });
+    // a carousel's own slides never count against each other
+    list.filter(counts).sort((a, b) => a.date < b.date ? -1 : 1).forEach(it => {
+      const was = seen[it.key];
+      if (!was) seen[it.key] = it;
+      else if (!(it.postId && it.postId === was.postId)) { rep.add(it.id); rep.add(was.id); }
+    });
     return rep;
   }
-  const firstOf = (it, list) => list.filter(x => x !== it && counts(x) && x.key === it.key).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const firstOf = (it, list) => list.filter(x => x !== it && counts(x) && x.key === it.key && !(it.postId && x.postId === it.postId)).sort((a, b) => a.date < b.date ? -1 : 1)[0];
   // A gallery card: one graphic, or a carousel's slides stacked as one (`it.slides`). The tick in
   // its corner selects it (for deleting several at once); the rest opens it.
   function tile(it, rep, list){
