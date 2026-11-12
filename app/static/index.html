@@ -291,6 +291,10 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .gal-t.stack .pic img{border-radius:8px}
 .gal-t .count{position:absolute;bottom:6px;left:6px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:2px 7px 2px 5px;border-radius:5px;background:rgba(0,0,0,.65);color:#fff}
 .gal-t .count .i{width:12px;height:12px}
+.gal-more{position:relative}
+.gal-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:220px;padding:6px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.gal-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:none;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.gal-menu button:hover,.gal-menu button:focus-visible{background:var(--surface-2)}
 .gal-month{display:flex;flex-direction:column;gap:10px}
 .gal-month+.gal-month{margin-top:6px}
 .gal-month h4{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700}
@@ -3137,19 +3141,29 @@ function openSettings(){
 // ---------- the gallery ----------
 // Every graphic made for the account, by quarter: the ones on calendar posts and the ones saved
 // from the studio on their own. A graphic's layout and photos together make its fingerprint, and
-// the studio avoids repeating one within a quarter; Start fresh begins that count again (nothing
-// is removed). See app/lib/gallery.js.
+// the studio avoids repeating one within a quarter. The gallery opens on the current quarter;
+// Start a new quarter begins the count again and moves what's there to Past quarters (the ⋯
+// menu), and quarters that have ended go there on their own. Nothing is removed. See app/lib/gallery.js.
 const quarterKey = iso => { const [y, m] = String(iso).split('-').map(Number); return y + '-Q' + (Math.floor((m - 1) / 3) + 1); };
 const QUARTER_NAMES = ['January to March', 'April to June', 'July to September', 'October to December'];
 const galDay = iso => dateOf(iso).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
 function openGallery(){
   const c = client();
-  const G = { items: [], resetAt: '', resetBy: '', show: 'all', sel: new Set() };
+  const G = { items: [], resetAt: '', resetBy: '', show: 'all', sel: new Set(), past: false };
   const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
   const thisQ = quarterKey(todayIso);
   const sections = el('div', { style:'display:flex;flex-direction:column;gap:18px' });
   const summary = el('span', { class:'grow' }, 'Loading…');
-  const resetBtn = el('button', { class:'btn sm', title:'Layouts and photos used so far stop counting as used. Nothing is removed.' }, icon('redo'), 'Start fresh');
+  const resetBtn = el('button', { class:'btn sm', title:'Moves the graphics so far to Past quarters and starts the repeat count again. Nothing is removed.' }, icon('redo'), 'Start a new quarter');
+  // the ⋯ menu: past quarters (ended ones, and whatever was there before a new quarter was started)
+  const pastItem = el('button', { role:'menuitem' });
+  const menu = el('div', { class:'gal-menu', role:'menu', hidden:true }, pastItem);
+  const moreBtn = el('button', { class:'btn sm icon', title:'More', 'aria-label':'More', 'aria-haspopup':'menu', 'aria-expanded':'false',
+    onclick: e => { e.stopPropagation(); menu.hidden = !menu.hidden; moreBtn.setAttribute('aria-expanded', String(!menu.hidden)); } }, icon('more'));
+  const moreWrap = el('span', { class:'gal-more' }, moreBtn, menu);
+  const closeMenu = e => { if (!moreWrap.contains(e.target)) { menu.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); } };
+  document.addEventListener('click', closeMenu);
+  pastItem.onclick = () => { G.past = !G.past; G.sel.clear(); menu.hidden = true; draw(); };
   const seg = el('div', { class:'seg', role:'group', 'aria-label':'Show' });
   const selInfo = el('span', { class:'grow' });
   const clearSel = el('button', { class:'btn sm ghost', onclick: () => { G.sel.clear(); draw(); } }, 'Clear selection');
@@ -3158,7 +3172,8 @@ function openGallery(){
   const done = el('button', { class:'btn primary' }, 'Done');
   const oneOff = el('button', { class:'btn', title:'For a flyer or graphic that isn’t on the calendar' }, icon('open'), 'Make a one-off graphic');
   const dlg = dialog('Generator gallery: ' + (c.full || c.name), 'Every graphic made for this account. The calendar won’t repeat a layout with the same photo in one quarter.',
-    [el('div', { class:'gal-bar' }, summary, seg, resetBtn), selBar, sections], [el('span', { class:'grow' }), oneOff, done], 'wide');
+    [el('div', { class:'gal-bar' }, summary, seg, resetBtn, moreWrap), selBar, sections], [el('span', { class:'grow' }), oneOff, done], 'wide');
+  { const close = dlg.close; dlg.close = () => { document.removeEventListener('click', closeMenu); close(); }; }
   done.onclick = () => dlg.close();
   oneOff.onclick = () => window.open('/' + c.slug + '/', '_blank', 'noopener');
 
@@ -3202,9 +3217,17 @@ function openGallery(){
     out.forEach(g => { if (g.slides) g.slides.sort((a, b) => a.slide - b.slide); });
     return out;
   }
+  // On the main view: this quarter (and any coming up), made since a new quarter was last started.
+  // A carousel goes by its newest slide, so it's never split between the two views.
+  function currentIds(){
+    const newest = {};
+    G.items.forEach(it => { if (it.slide != null) newest[it.postId] = [newest[it.postId] || '', it.at || it.date].sort()[1]; });
+    return new Set(G.items.filter(it => quarterKey(it.date) >= thisQ && (!G.resetAt || (it.slide != null ? newest[it.postId] : it.at || it.date) >= G.resetAt)).map(it => it.id));
+  }
   const monthName = ym => { const [y, m] = ym.split('-').map(Number); return MONTHS[m - 1] + ' ' + y; };
   function draw(){
-    const shown = G.items.filter(it => G.show === 'all' || (G.show === 'post' ? it.kind === 'post' : it.kind === 'saved'));
+    const cur = currentIds(), nPast = cards(G.items.filter(it => !cur.has(it.id))).length;
+    const shown = G.items.filter(it => (G.past ? !cur.has(it.id) : cur.has(it.id)) && (G.show === 'all' || (G.show === 'post' ? it.kind === 'post' : it.kind === 'saved')));
     const byQ = {};
     shown.forEach(it => (byQ[quarterKey(it.date)] = byQ[quarterKey(it.date)] || []).push(it));
     const qs = Object.keys(byQ).sort().reverse();
@@ -3226,14 +3249,19 @@ function openGallery(){
       });
       const nCards = cards(list).length;
       return el('div', { class:'lib-sec' },
-        el('h3', {}, QUARTER_NAMES[n - 1] + ' ' + y, el('span', { class:'hint' }, (q === thisQ ? 'This quarter. ' : q > thisQ ? 'Coming up. ' : '') + nCards + ' graphic' + (nCards === 1 ? '' : 's') + (rep.size ? ', ' + rep.size + ' sharing a layout and photo' : '')),
+        el('h3', {}, QUARTER_NAMES[n - 1] + ' ' + y, el('span', { class:'hint' }, (G.past ? (q >= thisQ ? 'Before the new quarter was started ' + when(G.resetAt) + '. ' : '') : q === thisQ ? 'This quarter. ' : q > thisQ ? 'Coming up. ' : '') + nCards + ' graphic' + (nCards === 1 ? '' : 's') + (rep.size ? ', ' + rep.size + ' sharing a layout and photo' : '')),
           el('span', { style:'flex:1' }),
           el('button', { class:'btn sm ghost', onclick: () => { list.forEach(it => all ? G.sel.delete(it.id) : G.sel.add(it.id)); draw(); } }, all ? 'Deselect quarter' : 'Select quarter')),
         ...months);
-    }) : [el('p', { class:'hint' }, G.items.length ? 'Nothing here with this filter.' : 'No graphics yet. Graphics made for calendar posts show up here, and so do one-offs saved from the studio.')]));
-    const inQ = cards(G.items.filter(it => quarterKey(it.date) === thisQ));
-    const since = G.resetAt && quarterKey(G.resetAt.slice(0, 10)) === thisQ ? 'since ' + when(G.resetAt) + (G.resetBy && G.resetBy !== 'local' ? ' (started fresh by ' + G.resetBy + ')' : ' (started fresh)') : 'since ' + QUARTER_NAMES[Number(thisQ.slice(-1)) - 1].split(' ')[0] + ' 1';
-    summary.replaceChildren(el('b', {}, inQ.length + ' graphic' + (inQ.length === 1 ? '' : 's') + ' this quarter. '), 'Repeats are counted ' + since + '.');
+    }) : [el('p', { class:'hint' }, G.past ? 'No past quarters yet.' : shown.length || !G.items.length && !nPast ? 'No graphics yet. Graphics made for calendar posts show up here, and so do one-offs saved from the studio.'
+      : G.items.some(it => cur.has(it.id)) ? 'Nothing here with this filter.' : 'Nothing yet this quarter. Earlier graphics are in Past quarters, in the \u22ef menu.')]));
+    const inQ = cards(G.items.filter(it => cur.has(it.id) && quarterKey(it.date) === thisQ));
+    const since = G.resetAt && quarterKey(G.resetAt.slice(0, 10)) === thisQ ? 'since ' + when(G.resetAt) + (G.resetBy && G.resetBy !== 'local' ? ' (new quarter started by ' + G.resetBy + ')' : ' (new quarter started)') : 'since ' + QUARTER_NAMES[Number(thisQ.slice(-1)) - 1].split(' ')[0] + ' 1';
+    if (G.past) summary.replaceChildren(el('b', {}, 'Past quarters. '), nPast + ' graphic' + (nPast === 1 ? '' : 's') + ', kept for reference. They don\u2019t count as repeats. ',
+      el('button', { class:'btn sm ghost', onclick: () => { G.past = false; G.sel.clear(); draw(); } }, icon('left'), 'Back to this quarter'));
+    else summary.replaceChildren(el('b', {}, inQ.length + ' graphic' + (inQ.length === 1 ? '' : 's') + ' this quarter. '), 'Repeats are counted ' + since + '.');
+    resetBtn.hidden = G.past;
+    pastItem.replaceChildren(G.past ? icon('left') : icon('cal'), G.past ? 'Back to this quarter' : 'View past quarters (' + nPast + ')');
     // a carousel counts once, however many slides it has
     const n = cards(G.items.filter(it => G.sel.has(it.id))).length;
     selBar.hidden = !n;
@@ -3264,14 +3292,14 @@ function openGallery(){
   }
   delSel.onclick = async () => { delSel.disabled = true; try { await remove(G.items.filter(it => G.sel.has(it.id))); } finally { delSel.disabled = false; } };
   resetBtn.onclick = async () => {
-    if (!await ask('Start the repeat count fresh?', 'Layouts and photos used so far stop counting as used, so the calendar can pick them again. Every graphic stays in the generator gallery.', 'Start fresh')) return;
+    if (!await ask('Start a new quarter?', 'The graphics here move to Past quarters (in the \u22ef menu), and their layouts and photos stop counting as used, so the calendar can pick them again. Nothing is deleted.', 'Start a new quarter')) return;
     resetBtn.disabled = true;
     try {
       const j = await api('gallery.reset', { client: c.name });
       G.resetAt = j.resetAt; G.resetBy = j.resetBy; draw();
       if (WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'gallery' }, location.origin);
-      toast('Started fresh. Earlier graphics no longer count as repeats.');
-    } catch (err) { toast('Couldn’t start fresh: ' + err.message); }
+      toast('New quarter started. Earlier graphics are in Past quarters.');
+    } catch (err) { toast('Couldn’t start a new quarter: ' + err.message); }
     finally { resetBtn.disabled = false; }
   };
 
