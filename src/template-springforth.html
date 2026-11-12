@@ -728,7 +728,10 @@ function designKit(){
   };
   const label = (id, def, o = {}) => t(id, def, Object.assign({ font:'sans', weight:700, upper:true, ls:0.14, lh:1.1 }, o));
   const body = (id, def, o = {}) => t(id, def, Object.assign({ font:'sans', weight:400, lh:1.38 }, o));
-  const shape = (kind, o = {}) => { const z = o.z; delete o.z; return add(Object.assign({ id:'shape-' + (++n), type:'shape', kind, lock:true }, o), z ?? 5); };
+  // tape is its own piece, so the team can move, resize or turn it like a sticker
+  const shape = (kind, o = {}) => { const z = o.z; delete o.z;
+    if (kind === 'tape') return add(Object.assign({ id:'tape-' + (++n), type:'tape', art:null }, o), z ?? 5);
+    return add(Object.assign({ id:'shape-' + (++n), type:'shape', kind, lock:true }, o), z ?? 5); };
   const photo = (slot, box, o = {}) => {
     const id = 'photo-' + slot, el = had(id);
     if (!el || el.type !== 'image') return add({ id, type:'shape', kind:'slot', x:box.x, y:box.y, w:box.w, h:box.h, r:o.r || 0, rot:o.rot || 0, fill:'#e3eef1' }, o.z ?? 2);
@@ -1589,6 +1592,43 @@ function drawNote(ctx, el){
   }
   ctx.restore();
 }
+// The tape is its own piece on the page, so it can be moved, resized, turned or taken off
+// apart from its card (moving the card still carries it along). A note that asks for tape
+// gets one made the first time it is drawn: the torn strip off their sheet where the card
+// has one, a plain strip where it doesn't, in the same spot the card used to paint it.
+function tapeFor(note){
+  const card = cardFor(note), rot = note.rot || 0;
+  let w, h, lx, ly, art = null, r = rot;
+  if (card && card.tape) { const t = card.meta.tape; w = t.wf*note.w; h = w*(t.h/t.w); lx = t.cx*note.w; ly = t.top*note.w + h/2; art = card.meta.name; }
+  else { w = note.w*0.30; h = w*0.31; lx = note.w/2; ly = 0; r = rot*0.3; }
+  // from the card's own tilted frame to the page
+  const dx = lx - note.w/2, dy = ly - note.h/2, c = Math.cos(rot), s = Math.sin(rot);
+  const cx = note.x + note.w/2 + dx*c - dy*s, cy = note.y + note.h/2 + dx*s + dy*c;
+  return { id:note.id + '-tape', type:'tape', art, fill:note.tapeFill || TAPE_FILLS[0], x:cx - w/2, y:cy - h/2, w, h, rot:r };
+}
+function detachTapes(){
+  for (let i = 0; i < S.els.length; i++) {
+    const n = S.els[i];
+    if (n.type !== 'note' || n.tape === false) continue;
+    const t = tapeFor(n);
+    n.tape = false; n.kids = [...(n.kids || []).filter(id => id !== t.id), t.id];
+    if (!byId(t.id)) S.els.splice(i + 1, 0, t);        // over the card, under its writing
+  }
+}
+// a fresh tape for a card in place of whatever tape it had, or (on = false) none at all
+function retape(note, on = true){
+  const old = new Set((note.kids || []).filter(id => byId(id)?.type === 'tape'));
+  S.els = S.els.filter(e => !old.has(e.id));
+  note.kids = (note.kids || []).filter(id => !old.has(id));
+  note.tape = on; detachTapes();
+}
+function drawTapeEl(ctx, el){
+  const im = el.art && IMG.notes[el.art] && IMG.notes[el.art].tapeImg;
+  ctx.save(); ctx.translate(el.x + el.w/2, el.y + el.h/2); ctx.rotate(el.rot || 0);
+  if (im) ctx.drawImage(im, -el.w/2, -el.h/2, el.w, el.h);
+  else { ctx.globalAlpha = 0.92; ctx.fillStyle = el.fill || TAPE_FILLS[0]; ctx.fillRect(-el.w/2, -el.h/2, el.w, el.h); }
+  ctx.restore();
+}
 // crop: { zoom, px, py } — how far the photo is zoomed inside its frame and nudged off centre
 function coverFit(img, cw, ch, zoom){
   const iw = img.naturalWidth, ih = img.naturalHeight, s = Math.max(cw/iw, ch/ih) * Math.max(1, zoom || 1);
@@ -1750,6 +1790,7 @@ function drawBox(ctx, el){
 function drawScene(ctx, w, h, forExport){
   ctx.clearRect(0,0,w,h);
   drawBackground(ctx, w, h);
+  detachTapes();
   for (const el of S.els) {
     if (el.type === 'box') drawBox(ctx, el);
     else if (el.type === 'text') drawText(ctx, el);
@@ -1759,6 +1800,7 @@ function drawScene(ctx, w, h, forExport){
     else if (el.type === 'sticker') drawSticker(ctx, el);
     else if (el.type === 'wave') drawWave(ctx, el);
     else if (el.type === 'shape') drawShape(ctx, el);
+    else if (el.type === 'tape') drawTapeEl(ctx, el);
   }
   if (!forExport && S.sel) {
     const el = byId(S.sel); if (!el) return;
@@ -2140,11 +2182,20 @@ function renderInspector(){
     box.append(row('Size', h('input',{type:'range',min:Math.round(W()*0.04),max:Math.round(W()*0.45),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
     box.append(row('Tilt', h('input',{type:'range',min:-40,max:40,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;})})));
   }
+  else if (el.type === 'tape') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A piece of tape. Drag to move, corners to resize, Delete to take it off.'));
+    // resizing and recolouring keep it centred where it is
+    const keep = fn => { const cx = el.x + el.w/2, cy = el.y + el.h/2; fn(); el.x = cx - el.w/2; el.y = cy - el.h/2; };
+    box.append(row('Size', h('input',{type:'range',id:'insp-width',min:Math.round(W()*0.04),max:Math.round(W()*0.7),value:Math.round(el.w),oninput:change(e=>{guard();keep(()=>{ const f = +e.target.value/el.w; el.w *= f; el.h *= f; });})})));
+    box.append(row('Tilt', h('input',{type:'range',min:-90,max:90,value:Math.round((el.rot||0)*180/Math.PI),oninput:change(e=>{guard();el.rot=e.target.value*Math.PI/180;})})));
+    box.append(row('Colour', swatches([['#f8c97a','Honey'],['#bfe3f5','Blue'],['#cfe8cf','Green'],['#f3e3c4','Cream']], ()=>el.fill||TAPE_FILLS[0], v=>keep(()=>{ el.fill = v; if (el.art) { el.art = null; el.h = el.w*0.31; } }))));
+    if (el.art) box.append(h('p',{class:'hint'}, 'Picking a colour swaps the torn strip for a plain one. Undo brings it back.'));
+  }
   else if (el.type === 'note') {
     box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'The card behind the writing. Moving it moves the text with it.'));
-    box.append(row('Colour', swatches(NOTE_FILLS, ()=>el.fill, v=>{ el.fill = v; S.noteFill = v; })));
+    box.append(row('Colour', swatches(NOTE_FILLS, ()=>el.fill, v=>{ const taped = (el.kids||[]).some(id => byId(id)?.type === 'tape'); el.fill = v; S.noteFill = v; if (taped) retape(el); })));
     box.append(row('Tilt', h('input',{type:'range',min:-8,max:8,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;S.noteRot=el.rot;})})));
-    box.append(chk('Tape at the top', ()=>el.tape!==false, v=>el.tape=v));
+    box.append(chk('Tape at the top', ()=>el.tape!==false || (el.kids||[]).some(id => byId(id)?.type === 'tape'), v=>retape(el, v)));
     box.append(chk('Notebook lines', ()=>!!el.lines, v=>el.lines=v));
   }
   else if (el.type === 'box') {
@@ -2550,6 +2601,7 @@ function carryStyle(from, to){
     else if (el.type === 'logo') Object.assign(el, { shadow:src.shadow, variant:src.variant, shade:clone(src.shade) });
     else if (el.type === 'note') Object.assign(el, { fill:src.fill, rot:src.rot, tape:src.tape, lines:src.lines, pin:src.pin });
     else if (el.type === 'sticker') Object.assign(el, { name:src.name, rot:src.rot });
+    else if (el.type === 'tape') Object.assign(el, { art:src.art, fill:src.fill, rot:src.rot });
     else if (el.type === 'wave') Object.assign(el, { part:src.part, style:src.style, flip:src.flip });
     else if (el.type === 'box') Object.assign(el, { fill:src.fill, alpha:src.alpha, label:src.label, labelFill:src.labelFill, labelColor:src.labelColor });
   }

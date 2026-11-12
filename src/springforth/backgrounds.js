@@ -190,6 +190,43 @@ function drawNote(ctx, el){
   }
   ctx.restore();
 }
+// The tape is its own piece on the page, so it can be moved, resized, turned or taken off
+// apart from its card (moving the card still carries it along). A note that asks for tape
+// gets one made the first time it is drawn: the torn strip off their sheet where the card
+// has one, a plain strip where it doesn't, in the same spot the card used to paint it.
+function tapeFor(note){
+  const card = cardFor(note), rot = note.rot || 0;
+  let w, h, lx, ly, art = null, r = rot;
+  if (card && card.tape) { const t = card.meta.tape; w = t.wf*note.w; h = w*(t.h/t.w); lx = t.cx*note.w; ly = t.top*note.w + h/2; art = card.meta.name; }
+  else { w = note.w*0.30; h = w*0.31; lx = note.w/2; ly = 0; r = rot*0.3; }
+  // from the card's own tilted frame to the page
+  const dx = lx - note.w/2, dy = ly - note.h/2, c = Math.cos(rot), s = Math.sin(rot);
+  const cx = note.x + note.w/2 + dx*c - dy*s, cy = note.y + note.h/2 + dx*s + dy*c;
+  return { id:note.id + '-tape', type:'tape', art, fill:note.tapeFill || TAPE_FILLS[0], x:cx - w/2, y:cy - h/2, w, h, rot:r };
+}
+function detachTapes(){
+  for (let i = 0; i < S.els.length; i++) {
+    const n = S.els[i];
+    if (n.type !== 'note' || n.tape === false) continue;
+    const t = tapeFor(n);
+    n.tape = false; n.kids = [...(n.kids || []).filter(id => id !== t.id), t.id];
+    if (!byId(t.id)) S.els.splice(i + 1, 0, t);        // over the card, under its writing
+  }
+}
+// a fresh tape for a card in place of whatever tape it had, or (on = false) none at all
+function retape(note, on = true){
+  const old = new Set((note.kids || []).filter(id => byId(id)?.type === 'tape'));
+  S.els = S.els.filter(e => !old.has(e.id));
+  note.kids = (note.kids || []).filter(id => !old.has(id));
+  note.tape = on; detachTapes();
+}
+function drawTapeEl(ctx, el){
+  const im = el.art && IMG.notes[el.art] && IMG.notes[el.art].tapeImg;
+  ctx.save(); ctx.translate(el.x + el.w/2, el.y + el.h/2); ctx.rotate(el.rot || 0);
+  if (im) ctx.drawImage(im, -el.w/2, -el.h/2, el.w, el.h);
+  else { ctx.globalAlpha = 0.92; ctx.fillStyle = el.fill || TAPE_FILLS[0]; ctx.fillRect(-el.w/2, -el.h/2, el.w, el.h); }
+  ctx.restore();
+}
 // crop: { zoom, px, py } — how far the photo is zoomed inside its frame and nudged off centre
 function coverFit(img, cw, ch, zoom){
   const iw = img.naturalWidth, ih = img.naturalHeight, s = Math.max(cw/iw, ch/ih) * Math.max(1, zoom || 1);

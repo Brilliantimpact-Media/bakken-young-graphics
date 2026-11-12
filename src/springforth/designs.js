@@ -128,7 +128,10 @@ function designKit(){
   };
   const label = (id, def, o = {}) => t(id, def, Object.assign({ font:'sans', weight:700, upper:true, ls:0.14, lh:1.1 }, o));
   const body = (id, def, o = {}) => t(id, def, Object.assign({ font:'sans', weight:400, lh:1.38 }, o));
-  const shape = (kind, o = {}) => { const z = o.z; delete o.z; return add(Object.assign({ id:'shape-' + (++n), type:'shape', kind, lock:true }, o), z ?? 5); };
+  // tape is its own piece, so the team can move, resize or turn it like a sticker
+  const shape = (kind, o = {}) => { const z = o.z; delete o.z;
+    if (kind === 'tape') return add(Object.assign({ id:'tape-' + (++n), type:'tape', art:null }, o), z ?? 5);
+    return add(Object.assign({ id:'shape-' + (++n), type:'shape', kind, lock:true }, o), z ?? 5); };
   const photo = (slot, box, o = {}) => {
     const id = 'photo-' + slot, el = had(id);
     if (!el || el.type !== 'image') return add({ id, type:'shape', kind:'slot', x:box.x, y:box.y, w:box.w, h:box.h, r:o.r || 0, rot:o.rot || 0, fill:'#e3eef1' }, o.z ?? 2);

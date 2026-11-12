@@ -107,7 +107,8 @@ rep("function logoEl(o){ const L = LOOKS[S.look]; return Object.assign({ id:'log
 # ================= backgrounds, notes, framed photos =================
 rep_between("function drawBokeh(w, h){", "// Soft feathered rectangle", blk('backgrounds.js'))
 rep("    else if (el.type === 'logo') drawLogo(ctx, el);\n  }\n  if (!forExport && S.sel) {",
-    "    else if (el.type === 'logo') drawLogo(ctx, el);\n    else if (el.type === 'image') drawImageEl(ctx, el);\n    else if (el.type === 'note') drawNote(ctx, el);\n    else if (el.type === 'sticker') drawSticker(ctx, el);\n    else if (el.type === 'wave') drawWave(ctx, el);\n    else if (el.type === 'shape') drawShape(ctx, el);\n  }\n  if (!forExport && S.sel) {")
+    "    else if (el.type === 'logo') drawLogo(ctx, el);\n    else if (el.type === 'image') drawImageEl(ctx, el);\n    else if (el.type === 'note') drawNote(ctx, el);\n    else if (el.type === 'sticker') drawSticker(ctx, el);\n    else if (el.type === 'wave') drawWave(ctx, el);\n    else if (el.type === 'shape') drawShape(ctx, el);\n    else if (el.type === 'tape') drawTapeEl(ctx, el);\n  }\n  if (!forExport && S.sel) {")
+rep("  drawBackground(ctx, w, h);\n  for (const el of S.els) {", "  drawBackground(ctx, w, h);\n  detachTapes();\n  for (const el of S.els) {")
 rep("    else if (el.type === 'logo') el.w = drag.w0*f;\n    else { el.w = drag.w0*f; el.h = drag.h0*f; }",
     "    else if (el.type === 'logo' || el.type === 'image' || el.type === 'sticker' || el.type === 'wave') el.w = drag.w0*f;\n    else { el.w = drag.w0*f; el.h = drag.h0*f; }")
 
@@ -403,11 +404,20 @@ rep("  else if (el.type === 'box') {\n    box.append(h('div',{class:'field'}, h(
     box.append(row('Size', h('input',{type:'range',min:Math.round(W()*0.04),max:Math.round(W()*0.45),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
     box.append(row('Tilt', h('input',{type:'range',min:-40,max:40,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;})})));
   }
+  else if (el.type === 'tape') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A piece of tape. Drag to move, corners to resize, Delete to take it off.'));
+    // resizing and recolouring keep it centred where it is
+    const keep = fn => { const cx = el.x + el.w/2, cy = el.y + el.h/2; fn(); el.x = cx - el.w/2; el.y = cy - el.h/2; };
+    box.append(row('Size', h('input',{type:'range',id:'insp-width',min:Math.round(W()*0.04),max:Math.round(W()*0.7),value:Math.round(el.w),oninput:change(e=>{guard();keep(()=>{ const f = +e.target.value/el.w; el.w *= f; el.h *= f; });})})));
+    box.append(row('Tilt', h('input',{type:'range',min:-90,max:90,value:Math.round((el.rot||0)*180/Math.PI),oninput:change(e=>{guard();el.rot=e.target.value*Math.PI/180;})})));
+    box.append(row('Colour', swatches([['#f8c97a','Honey'],['#bfe3f5','Blue'],['#cfe8cf','Green'],['#f3e3c4','Cream']], ()=>el.fill||TAPE_FILLS[0], v=>keep(()=>{ el.fill = v; if (el.art) { el.art = null; el.h = el.w*0.31; } }))));
+    if (el.art) box.append(h('p',{class:'hint'}, 'Picking a colour swaps the torn strip for a plain one. Undo brings it back.'));
+  }
   else if (el.type === 'note') {
     box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'The card behind the writing. Moving it moves the text with it.'));
-    box.append(row('Colour', swatches(NOTE_FILLS, ()=>el.fill, v=>{ el.fill = v; S.noteFill = v; })));
+    box.append(row('Colour', swatches(NOTE_FILLS, ()=>el.fill, v=>{ const taped = (el.kids||[]).some(id => byId(id)?.type === 'tape'); el.fill = v; S.noteFill = v; if (taped) retape(el); })));
     box.append(row('Tilt', h('input',{type:'range',min:-8,max:8,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;S.noteRot=el.rot;})})));
-    box.append(chk('Tape at the top', ()=>el.tape!==false, v=>el.tape=v));
+    box.append(chk('Tape at the top', ()=>el.tape!==false || (el.kids||[]).some(id => byId(id)?.type === 'tape'), v=>retape(el, v)));
     box.append(chk('Notebook lines', ()=>!!el.lines, v=>el.lines=v));
   }
   else if (el.type === 'box') {
@@ -416,7 +426,7 @@ rep("    box.append(chk('ALL CAPS', ()=>el.upper, v=>el.upper=v));\n    if (el.a
     "    box.append(chk('ALL CAPS', ()=>el.upper, v=>el.upper=v));\n    box.append(row('Font', seg([['hand','Handwriting'],['sans','Clean sans']], ()=>el.font||'hand', v=>el.font=v)));\n    if (el.align === 'center')")
 rep("rules:!!src.rules, shade:clone(src.shade || NO_SHADE()) });", "rules:!!src.rules, font:src.font, ls:src.ls, shade:clone(src.shade || NO_SHADE()) });")
 rep("    else if (el.type === 'logo') Object.assign(el, { shadow:src.shadow, shade:clone(src.shade) });",
-    "    else if (el.type === 'logo') Object.assign(el, { shadow:src.shadow, variant:src.variant, shade:clone(src.shade) });\n    else if (el.type === 'note') Object.assign(el, { fill:src.fill, rot:src.rot, tape:src.tape, lines:src.lines, pin:src.pin });\n    else if (el.type === 'sticker') Object.assign(el, { name:src.name, rot:src.rot });\n    else if (el.type === 'wave') Object.assign(el, { part:src.part, style:src.style, flip:src.flip });")
+    "    else if (el.type === 'logo') Object.assign(el, { shadow:src.shadow, variant:src.variant, shade:clone(src.shade) });\n    else if (el.type === 'note') Object.assign(el, { fill:src.fill, rot:src.rot, tape:src.tape, lines:src.lines, pin:src.pin });\n    else if (el.type === 'sticker') Object.assign(el, { name:src.name, rot:src.rot });\n    else if (el.type === 'tape') Object.assign(el, { art:src.art, fill:src.fill, rot:src.rot });\n    else if (el.type === 'wave') Object.assign(el, { part:src.part, style:src.style, flip:src.flip });")
 rep("      for (const ex of extras) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));",
     "      for (const ex of extras) if (!byId(ex.id)) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));\n"
     "" +
