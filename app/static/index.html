@@ -569,7 +569,7 @@ details.sec.small .in{padding:12px 14px}
           <hr>
           <button id="mEvents" role="menuitem"><svg class="i"><use href="#i-cal"/></svg>Event calendar</button>
           <button id="mPhotos" role="menuitem"><svg class="i"><use href="#i-image"/></svg>Photo library</button>
-          <button id="mGallery" role="menuitem" title="Every graphic made for this account, by quarter"><svg class="i"><use href="#i-static"/></svg>Gallery</button>
+          <button id="mGallery" role="menuitem" title="Every graphic made for this account, by quarter"><svg class="i"><use href="#i-static"/></svg>Generator gallery</button>
           <button id="mSettings" role="menuitem"><svg class="i"><use href="#i-gear"/></svg>Account settings &amp; guide</button>
           <button id="mStudio" role="menuitem" title="For a flyer or graphic that isn’t on the calendar. Download it when it’s done."><svg class="i"><use href="#i-open"/></svg>Make a one-off graphic</button>
           <hr>
@@ -3157,7 +3157,7 @@ function openGallery(){
   const selBar = el('div', { class:'lib-bar', hidden:true }, selInfo, clearSel, delSel);
   const done = el('button', { class:'btn primary' }, 'Done');
   const oneOff = el('button', { class:'btn', title:'For a flyer or graphic that isn’t on the calendar' }, icon('open'), 'Make a one-off graphic');
-  const dlg = dialog('Gallery: ' + (c.full || c.name), 'Every graphic made for this account. The calendar won’t repeat a layout with the same photo in one quarter.',
+  const dlg = dialog('Generator gallery: ' + (c.full || c.name), 'Every graphic made for this account. The calendar won’t repeat a layout with the same photo in one quarter.',
     [el('div', { class:'gal-bar' }, summary, seg, resetBtn), selBar, sections], [el('span', { class:'grow' }), oneOff, done], 'wide');
   done.onclick = () => dlg.close();
   oneOff.onclick = () => window.open('/' + c.slug + '/', '_blank', 'noopener');
@@ -3239,27 +3239,27 @@ function openGallery(){
   }
   async function load(){
     try { const j = await api('gallery.list', { client: c.name }); G.items = j.items; G.resetAt = j.resetAt; G.resetBy = j.resetBy; draw(); }
-    catch (err) { summary.textContent = 'Couldn’t load the gallery: ' + err.message; }
+    catch (err) { summary.textContent = 'Couldn’t load the generator gallery: ' + err.message; }
   }
   // One-offs are deleted for good; calendar graphics only leave the gallery and stay on their posts
   async function remove(list){
     const own = list.filter(it => it.kind === 'saved').length, cal = list.length - own;
     const n = cards(list).length, what = n === 1 ? (list.length > 1 ? 'this carousel' : 'this graphic') : n + ' graphics';
     const sub = [own ? (own === 1 && list.length === 1 ? 'It\u2019s a one-off, so its file is deleted and can\u2019t be brought back.' : own + ' one-off' + (own === 1 ? ' is' : 's are') + ' deleted for good and can\u2019t be brought back.') : '',
-      cal ? (cal === 1 && list.length === 1 ? 'It stays on its calendar post; it just leaves the gallery and no longer counts as a repeat.' : cal + ' calendar graphic' + (cal === 1 ? ' stays' : 's stay') + ' on ' + (cal === 1 ? 'its post' : 'their posts') + ' and just leave' + (cal === 1 ? 's' : '') + ' the gallery and the repeat count.') : ''].filter(Boolean).join(' ');
-    if (!await ask('Delete ' + what + ' from the gallery?', sub + ' Download anything you might need first.', 'Delete', true)) return false;
+      cal ? (cal === 1 && list.length === 1 ? 'It stays on its calendar post; it just leaves the generator gallery and no longer counts as a repeat.' : cal + ' calendar graphic' + (cal === 1 ? ' stays' : 's stay') + ' on ' + (cal === 1 ? 'its post' : 'their posts') + ' and just leave' + (cal === 1 ? 's' : '') + ' the generator gallery and the repeat count.') : ''].filter(Boolean).join(' ');
+    if (!await ask('Delete ' + what + ' from the generator gallery?', sub + ' Download anything you might need first.', 'Delete', true)) return false;
     try {
       await api('gallery.remove', { client: c.name, ids: list.map(it => ({ id: it.id, url: it.url })) });
       const gone = new Set(list.map(it => it.id));
       G.items = G.items.filter(it => !gone.has(it.id)); gone.forEach(id => G.sel.delete(id)); draw();
       if (WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'gallery' }, location.origin);
-      toast((n === 1 ? 'Deleted' : n + ' graphics deleted') + ' from the gallery');
+      toast((n === 1 ? 'Deleted' : n + ' graphics deleted') + ' from the generator gallery');
       return true;
     } catch (err) { toast('Couldn\u2019t delete: ' + err.message); return false; }
   }
   delSel.onclick = async () => { delSel.disabled = true; try { await remove(G.items.filter(it => G.sel.has(it.id))); } finally { delSel.disabled = false; } };
   resetBtn.onclick = async () => {
-    if (!await ask('Start the repeat count fresh?', 'Layouts and photos used so far stop counting as used, so the calendar can pick them again. Every graphic stays in the gallery.', 'Start fresh')) return;
+    if (!await ask('Start the repeat count fresh?', 'Layouts and photos used so far stop counting as used, so the calendar can pick them again. Every graphic stays in the generator gallery.', 'Start fresh')) return;
     resetBtn.disabled = true;
     try {
       const j = await api('gallery.reset', { client: c.name });

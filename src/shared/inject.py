@@ -74,7 +74,7 @@ def apply(html, slug):
                 '    <button class="btn sm" id="clearBtn" title="Start over on a blank page (Undo brings it back)">Clear</button>')
     html = _rep(html, '<button class="btn primary" id="dlBtn">Download PNG</button>',
                 '<button class="btn sm" id="driveBtn" hidden title="File this graphic in the Drive folder and show it in the calendar sheet">Save to Drive</button>\n'
-                '    <button class="btn" id="galleryBtn" hidden title="Keep this graphic in the client\u2019s gallery, to open again later">Save to gallery</button>\n'
+                '    <button class="btn" id="galleryBtn" hidden title="Keep this graphic in the client\u2019s generator gallery, to open again later">Save to generator gallery</button>\n'
                 '    <button class="btn primary" id="dlBtn">Download PNG</button>')
     # a graphic made for a calendar post is named after it, so a month's files sort by date
     html = _rep(html, 'function filename(size){\n',

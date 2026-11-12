@@ -120,7 +120,7 @@ function drawGalleryBtn(){
   const b = document.getElementById('galleryBtn'); if (!b) return;
   b.hidden = !GALLERY.on;
   const saved = GALLERY.savedSnap != null && !galleryDirty();
-  b.textContent = saved ? 'Saved to gallery' : 'Save to gallery';
+  b.textContent = saved ? 'Saved to generator gallery' : 'Save to generator gallery';
   b.classList.toggle('done', saved);
 }
 async function saveToGallery(quiet){
@@ -138,19 +138,19 @@ async function saveToGallery(quiet){
   GALLERY.savedId = j.item.id; GALLERY.savedSnap = state; GALLERY.savedIdent = ident;
   GALLERY.items = GALLERY.items.filter(it => it.id !== j.item.id).concat(j.item);
   drawGalleryBtn();
-  if (!quiet) toast(same ? 'Updated in the gallery' : 'Saved to the gallery');
+  if (!quiet) toast(same ? 'Updated in the generator gallery' : 'Saved to the generator gallery');
   return j.item;
 }
 // a downloaded graphic is going to be used, so it goes in the gallery too
 function galleryAfterDownload(){
   if (!GALLERY.on || EMBED || !galleryDirty() && GALLERY.savedSnap != null) return;
-  saveToGallery(true).then(() => toast('Downloaded, and saved to the gallery')).catch(() => {});
+  saveToGallery(true).then(() => toast('Downloaded, and saved to the generator gallery')).catch(() => {});
 }
 
 // Leaving with a graphic that isn't in the gallery: the studio's own back link asks in a window;
 // closing the tab gets the browser's own "Leave site?" (browsers allow nothing else there).
 function askBeforeLeaving(go){
-  const box = h('div', { class:'gal-scrim', role:'dialog', 'aria-modal':'true', 'aria-label':'Save to the gallery?' });
+  const box = h('div', { class:'gal-scrim', role:'dialog', 'aria-modal':'true', 'aria-label':'Save to the generator gallery?' });
   const close = () => box.remove();
   const leave = () => { GALLERY.leaving = true; close(); go(); };
   const saveBtn = h('button', { class:'btn primary' }, 'Save and leave');
@@ -160,8 +160,8 @@ function askBeforeLeaving(go){
     catch (err) { saveBtn.disabled = false; saveBtn.textContent = 'Save and leave'; toast('Couldn’t save it: ' + err.message); }
   };
   box.append(h('div', { class:'gal-dlg' },
-    h('h2', {}, 'Save this graphic to the gallery?'),
-    h('p', {}, 'It isn’t in ' + STUDIO.name + '’s gallery yet. Saved graphics can be opened again later, and the calendar won’t repeat their layout and photo this quarter.'),
+    h('h2', {}, 'Save this graphic to the generator gallery?'),
+    h('p', {}, 'It isn’t in ' + STUDIO.name + '’s generator gallery yet. Saved graphics can be opened again later, and the calendar won’t repeat their layout and photo this quarter.'),
     h('div', { class:'gal-acts' },
       h('button', { class:'btn', onclick: close }, 'Stay'),
       h('button', { class:'btn', onclick: leave }, 'Leave without saving'),
@@ -187,7 +187,7 @@ async function openFromGallery(id){
     hideWelcome(); currentDraftId = null;
     syncControls(); renderInspector(); renderResults(); renderQuickFields(); fitCanvas(); render();
     GALLERY.savedId = id; GALLERY.savedSnap = galleryState(); GALLERY.savedIdent = galleryIdent();
-    toast('Opened from the gallery. Saving updates it there.');
+    toast('Opened from the generator gallery. Saving updates it there.');
   } catch (err) { toast('Couldn’t open that graphic: ' + (err.message || err)); }
 }
 
