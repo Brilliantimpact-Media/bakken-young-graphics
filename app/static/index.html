@@ -286,6 +286,15 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .gal-t .meta{font-size:11.5px;color:var(--muted);margin-top:-4px}
 .gal-t .tag{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff}
 .gal-t .tag.rep{background:#b45309}
+/* a carousel: its first slide with the next ones peeking out behind, like a stack of prints */
+.gal-t.stack .pic{overflow:visible;margin:8px 8px 0 0;box-shadow:4px -4px 0 -1px var(--surface-2),4px -4px 0 0 var(--line-2),8px -8px 0 -1px var(--surface-2),8px -8px 0 0 var(--line-2)}
+.gal-t.stack .pic img{border-radius:8px}
+.gal-t .count{position:absolute;bottom:6px;left:6px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:2px 7px 2px 5px;border-radius:5px;background:rgba(0,0,0,.65);color:#fff}
+.gal-t .count .i{width:12px;height:12px}
+.gal-month{display:flex;flex-direction:column;gap:10px}
+.gal-month+.gal-month{margin-top:6px}
+.gal-month h4{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700}
+.gal-month h4 .hint{font-weight:400}
 .gal-t .tag{left:auto;right:6px}
 .gal-t .tick{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:#fff;padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .gal-t .tick:hover{background:rgba(0,0,0,.5)}
@@ -3161,19 +3170,34 @@ function openGallery(){
     return rep;
   }
   const firstOf = (it, list) => list.filter(x => x !== it && counts(x) && x.key === it.key).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-  // the tick in a tile's corner selects it (for deleting several at once); the rest opens it
+  // A gallery card: one graphic, or a carousel's slides stacked as one (`it.slides`). The tick in
+  // its corner selects it (for deleting several at once); the rest opens it.
   function tile(it, rep, list){
-    const on = G.sel.has(it.id);
-    return el('div', { class:'gal-t' + (on ? ' on' : ''), role:'button', tabindex:'0', title: it.label,
-      onclick: () => detail(it, rep.has(it.id) ? firstOf(it, list) : null),
-      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); detail(it, rep.has(it.id) ? firstOf(it, list) : null); } } },
-      el('span', { class:'pic' }, el('img', { src: it.url, alt: it.label, loading:'lazy' }),
+    const parts = it.slides || [it], on = parts.every(x => G.sel.has(x.id)), isRep = parts.some(x => rep.has(x.id));
+    const open = () => it.slides ? carousel(it, rep, list) : detail(it, rep.has(it.id) ? firstOf(it, list) : null);
+    return el('div', { class:'gal-t' + (on ? ' on' : '') + (it.slides ? ' stack' : ''), role:'button', tabindex:'0', title: it.label,
+      onclick: open, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); open(); } } },
+      el('span', { class:'pic' }, el('img', { src: parts[0].url, alt: it.label, loading:'lazy' }),
         el('button', { class:'tick', 'aria-pressed': String(on), 'aria-label': (on ? 'Deselect ' : 'Select ') + it.label, title: on ? 'Deselect' : 'Select',
-          onclick: e => { e.stopPropagation(); on ? G.sel.delete(it.id) : G.sel.add(it.id); draw(); } }, on ? icon('check') : null),
-        rep.has(it.id) ? el('span', { class:'tag rep' }, 'Repeat') : it.kind === 'saved' ? el('span', { class:'tag' }, 'Saved') : null),
-      el('span', { class:'cap' }, it.label + (it.slide != null ? ' (slide ' + (it.slide + 1) + ')' : '')),
-      el('span', { class:'meta' }, galDay(it.date) + (it.kind === 'saved' ? ' · one-off' : '')));
+          onclick: e => { e.stopPropagation(); parts.forEach(x => on ? G.sel.delete(x.id) : G.sel.add(x.id)); draw(); } }, on ? icon('check') : null),
+        isRep ? el('span', { class:'tag rep' }, 'Repeat') : it.kind === 'saved' ? el('span', { class:'tag' }, 'Saved') : null,
+        it.slides ? el('span', { class:'count' }, icon('carousel'), it.slides.length + ' slides') : null),
+      el('span', { class:'cap' }, it.label + (!it.slides && it.slide != null ? ' (slide ' + (it.slide + 1) + ')' : '')),
+      el('span', { class:'meta' }, galDay(it.date) + (it.kind === 'saved' ? ' · one-off' : it.slides ? ' · carousel' : '')));
   }
+  // a carousel's slides become one card; everything else stays as it is
+  function cards(list){
+    const out = [], byPost = {};
+    list.forEach(it => {
+      if (it.kind !== 'post' || it.slide == null) { out.push(it); return; }
+      let g = byPost[it.postId];
+      if (!g) { g = byPost[it.postId] = Object.assign({}, it, { id: 'carousel:' + it.postId, slides: [] }); out.push(g); }
+      g.slides.push(it);
+    });
+    out.forEach(g => { if (g.slides) g.slides.sort((a, b) => a.slide - b.slide); });
+    return out;
+  }
+  const monthName = ym => { const [y, m] = ym.split('-').map(Number); return MONTHS[m - 1] + ' ' + y; };
   function draw(){
     const shown = G.items.filter(it => G.show === 'all' || (G.show === 'post' ? it.kind === 'post' : it.kind === 'saved'));
     const byQ = {};
@@ -3184,16 +3208,29 @@ function openGallery(){
       const rep = repeatsIn(list);
       const [y, n] = q.split('-Q').map(Number);
       const all = list.every(it => G.sel.has(it.id));
+      // each quarter by month, newest first
+      const byM = {};
+      list.forEach(it => (byM[it.date.slice(0, 7)] = byM[it.date.slice(0, 7)] || []).push(it));
+      const months = Object.keys(byM).sort().reverse().map(m => {
+        const mine = byM[m], every = mine.every(it => G.sel.has(it.id)), cs = cards(mine);
+        return el('div', { class:'gal-month' },
+          el('h4', {}, monthName(m), el('span', { class:'hint' }, cs.length + (cs.length === 1 ? ' graphic' : ' graphics')),
+            el('span', { style:'flex:1' }),
+            el('button', { class:'btn sm ghost', onclick: () => { mine.forEach(it => every ? G.sel.delete(it.id) : G.sel.add(it.id)); draw(); } }, every ? 'Deselect month' : 'Select month')),
+          el('div', { class:'gal-grid' }, ...cs.map(it => tile(it, rep, list))));
+      });
+      const nCards = cards(list).length;
       return el('div', { class:'lib-sec' },
-        el('h3', {}, QUARTER_NAMES[n - 1] + ' ' + y, el('span', { class:'hint' }, (q === thisQ ? 'This quarter. ' : q > thisQ ? 'Coming up. ' : '') + list.length + ' graphic' + (list.length === 1 ? '' : 's') + (rep.size ? ', ' + rep.size + ' sharing a layout and photo' : '')),
+        el('h3', {}, QUARTER_NAMES[n - 1] + ' ' + y, el('span', { class:'hint' }, (q === thisQ ? 'This quarter. ' : q > thisQ ? 'Coming up. ' : '') + nCards + ' graphic' + (nCards === 1 ? '' : 's') + (rep.size ? ', ' + rep.size + ' sharing a layout and photo' : '')),
           el('span', { style:'flex:1' }),
-          el('button', { class:'btn sm ghost', onclick: () => { list.forEach(it => all ? G.sel.delete(it.id) : G.sel.add(it.id)); draw(); } }, all ? 'Deselect all' : 'Select all')),
-        el('div', { class:'gal-grid' }, ...list.map(it => tile(it, rep, list))));
+          el('button', { class:'btn sm ghost', onclick: () => { list.forEach(it => all ? G.sel.delete(it.id) : G.sel.add(it.id)); draw(); } }, all ? 'Deselect quarter' : 'Select quarter')),
+        ...months);
     }) : [el('p', { class:'hint' }, G.items.length ? 'Nothing here with this filter.' : 'No graphics yet. Graphics made for calendar posts show up here, and so do one-offs saved from the studio.')]));
-    const inQ = G.items.filter(it => quarterKey(it.date) === thisQ);
+    const inQ = cards(G.items.filter(it => quarterKey(it.date) === thisQ));
     const since = G.resetAt && quarterKey(G.resetAt.slice(0, 10)) === thisQ ? 'since ' + when(G.resetAt) + (G.resetBy && G.resetBy !== 'local' ? ' (started fresh by ' + G.resetBy + ')' : ' (started fresh)') : 'since ' + QUARTER_NAMES[Number(thisQ.slice(-1)) - 1].split(' ')[0] + ' 1';
     summary.replaceChildren(el('b', {}, inQ.length + ' graphic' + (inQ.length === 1 ? '' : 's') + ' this quarter. '), 'Repeats are counted ' + since + '.');
-    const n = G.sel.size;
+    // a carousel counts once, however many slides it has
+    const n = cards(G.items.filter(it => G.sel.has(it.id))).length;
     selBar.hidden = !n;
     selInfo.textContent = n + ' selected. Click a graphic to open it, or its corner box to select it.';
     delSel.lastChild.textContent = 'Delete ' + n;
@@ -3207,7 +3244,7 @@ function openGallery(){
   // One-offs are deleted for good; calendar graphics only leave the gallery and stay on their posts
   async function remove(list){
     const own = list.filter(it => it.kind === 'saved').length, cal = list.length - own;
-    const what = list.length === 1 ? 'this graphic' : list.length + ' graphics';
+    const n = cards(list).length, what = n === 1 ? (list.length > 1 ? 'this carousel' : 'this graphic') : n + ' graphics';
     const sub = [own ? (own === 1 && list.length === 1 ? 'It\u2019s a one-off, so its file is deleted and can\u2019t be brought back.' : own + ' one-off' + (own === 1 ? ' is' : 's are') + ' deleted for good and can\u2019t be brought back.') : '',
       cal ? (cal === 1 && list.length === 1 ? 'It stays on its calendar post; it just leaves the gallery and no longer counts as a repeat.' : cal + ' calendar graphic' + (cal === 1 ? ' stays' : 's stay') + ' on ' + (cal === 1 ? 'its post' : 'their posts') + ' and just leave' + (cal === 1 ? 's' : '') + ' the gallery and the repeat count.') : ''].filter(Boolean).join(' ');
     if (!await ask('Delete ' + what + ' from the gallery?', sub + ' Download anything you might need first.', 'Delete', true)) return false;
@@ -3216,7 +3253,7 @@ function openGallery(){
       const gone = new Set(list.map(it => it.id));
       G.items = G.items.filter(it => !gone.has(it.id)); gone.forEach(id => G.sel.delete(id)); draw();
       if (WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'gallery' }, location.origin);
-      toast((list.length === 1 ? 'Deleted' : list.length + ' graphics deleted') + ' from the gallery');
+      toast((n === 1 ? 'Deleted' : n + ' graphics deleted') + ' from the gallery');
       return true;
     } catch (err) { toast('Couldn\u2019t delete: ' + err.message); return false; }
   }
@@ -3233,6 +3270,37 @@ function openGallery(){
     finally { resetBtn.disabled = false; }
   };
 
+  // A carousel: its slides in order, each opening on its own, and the whole set to download
+  function carousel(g, rep, list){
+    const acts = [el('span', { class:'grow' }),
+      el('button', { class:'btn no', onclick: async () => { if (await remove(g.slides)) d.close(); } }, icon('trash'), 'Delete carousel'),
+      el('button', { class:'btn', onclick: async () => {
+        d.close(); dlg.close();
+        const [y, m] = g.month.split('-').map(Number);
+        if (ST.y !== y || ST.m !== m - 1) { ST.y = y; ST.m = m - 1; await go(); }
+        openPost(g.postId);
+      } }, icon('open'), 'Open the post')];
+    const dl = el('button', { class:'btn primary' }, icon('down'), 'Download all');
+    dl.onclick = async () => {
+      dl.disabled = true;
+      try {
+        const base = (c.slug + '-' + g.date + '-' + g.label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+        const JSZip = await loadZip(), zip = new JSZip();
+        for (const s of g.slides) zip.file(base + '-slide-' + (s.slide + 1) + extOf({ id: s.url }), await fileBlob(s));
+        saveFile(await zip.generateAsync({ type:'blob' }), base + '.zip');
+      } catch (err) { toast('Couldn\u2019t download it: ' + err.message); }
+      finally { dl.disabled = false; }
+    };
+    acts.push(dl);
+    const reps = g.slides.filter(s => rep.has(s.id)).length;
+    const d = dialog(g.label, 'A carousel on the calendar, ' + galDay(g.date) + '. Click a slide to see it on its own.', [
+      reps ? el('div', { class:'gal-warn', style:'margin:0 0 12px' }, reps === 1 ? 'One slide has the same layout and photo as another graphic this quarter.' : reps + ' slides have the same layout and photo as other graphics this quarter.') : null,
+      el('div', { class:'gal-grid' }, ...g.slides.map(s => el('div', { class:'gal-t', role:'button', tabindex:'0', title:'Slide ' + (s.slide + 1),
+        onclick: () => detail(s, rep.has(s.id) ? firstOf(s, list) : null),
+        onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); detail(s, rep.has(s.id) ? firstOf(s, list) : null); } } },
+        el('span', { class:'pic' }, el('img', { src: s.url, alt:'Slide ' + (s.slide + 1), loading:'lazy' }), rep.has(s.id) ? el('span', { class:'tag rep' }, 'Repeat') : null),
+        el('span', { class:'cap' }, 'Slide ' + (s.slide + 1)))))].filter(Boolean), acts, 'wide');
+  }
   function detail(it, first){
     const name = (c.slug + '-' + it.date + '-' + it.label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) + '.png';
     const acts = [el('span', { class:'grow' })];
