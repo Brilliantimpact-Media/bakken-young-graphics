@@ -81,7 +81,7 @@ function layout(){
       els.push({ id:'note-'+(i+1), type:'note', x:nx, y:ny, w:nw, h:nh, fill:NOTE_FILLS[i%NOTE_FILLS.length][0],
                  rot:(i-1)*0.016, tape:false, kids:[id] });
       els.push(text(id, byId(id)?.text ?? defaults[i], { x:nx+nw*0.09, y:ny+nh*0.20, w:nw*0.82, size:29*u,
-        align:'center', lh:1.30, font:'sans', color:DARK_CARDS.includes(NOTE_FILLS[i%NOTE_FILLS.length][0]) ? '#ffffff' : '#2f3a40', shadow:false }));
+        align:'center', lh:1.30, font:'sans', color:DARK_CARDS.includes(NOTE_FILLS[i%NOTE_FILLS.length][0]) ? '#ffffff' : DEEP, shadow:false }));
     }
   }
   else if (S.template === 'quote') {
@@ -100,7 +100,7 @@ function layout(){
     probe.y = ny + nh*0.17;
     els.push(probe);
     els.push(text('attr', a, { x:nx+nw*0.10, y:ny + nh*0.17 + qh + qs*0.75, w:nw*0.80, size:26*u, align:'right', lh:1.2,
-      font:'sans', color:'#6d7f88', shadow:false }));
+      font:'sans', color:BRONZE, shadow:false }));
   }
   else if (S.template === 'collage') {
     const hl = byId('headline')?.text ?? '';
@@ -151,7 +151,7 @@ function layout(){
     const col = onPhoto ? '#ffffff' : DEEP;
     els.push(text('headline', hl, { x:m, y:y0, w:tw, size:handSize, align, lh:1.22, color:col, shadow:onPhoto }));
     if (sb) els.push(text('sub', sb, { x:m, y:y0 + handSize*1.26*hLines, w:tw, size:34*u, align, lh:1.32,
-      font:'sans', color:onPhoto ? '#ffffff' : '#6d7f88', shadow:onPhoto }));
+      font:'sans', color:onPhoto ? '#ffffff' : DEEP, shadow:onPhoto }));
   }
 
   // a framed photo belongs to the headline layout only — it never rides along under a card

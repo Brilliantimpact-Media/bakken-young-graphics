@@ -78,8 +78,8 @@ rep("""const LOOKS = {
   gold:    { label:'Gold accent',    accent:'#f0ad54', text:'#ffffff', shadow:true,  dim:null, fade:null,   shade:{style:'none',color:'#000000',alpha:0.35}, swatch:['#3b4a3e','#f0ad54'] },
 };""",
 """const LOOKS = {
-  blue: { label:'Blue writing', accent:'#03a2c6', text:'#6d7f88', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#03a2c6'] },
-  gold: { label:'Gold writing', accent:'#bb8a2d', text:'#8a7a55', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#bb8a2d'] },
+  blue: { label:'Blue writing', accent:'#03a2c6', text:'#03a2c6', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#03a2c6'] },
+  gold: { label:'Gold writing', accent:'#bb8a2d', text:'#bb8a2d', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#bb8a2d'] },
 };""")
 rep("let S = { template:'headline', size:'square', textPos:'tc', look:'classic',\n          bg:{zoom:1, ox:0, oy:0, dim:0.35, fadePos:'none', fade:0.45, fadeSize:0.55, fadeColor:'#000000'}, els:[], sel:null };",
     "let S = { template:'note', size:'portrait', textPos:'tc', look:'blue', wave:'both', waveStyle:'a', noteFill:'#e5f4ee', noteRot:-0.015,\n          bg:{kind:'paper', ground:'paper', seed:11, zoom:1, ox:0, oy:0, dim:0, fadePos:'none', fade:0.45, fadeSize:0.5, fadeColor:'#000000'}, els:[], sel:null };")

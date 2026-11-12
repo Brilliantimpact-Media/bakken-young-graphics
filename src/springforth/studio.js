@@ -556,7 +556,7 @@ const DESIGN_HINTS = {
   'e-open': 'Event: bold blue open house invitation with a framed photo and the date and time as pills; for open houses and visits (1 photo)',
   'e-date': 'Event: a big calendar page with the date next to a polaroid; only when the post gives a date (1 photo)',
   'e-enroll': 'Event: full photo over a blue wave with the Now Enrolling badge and a Schedule a tour button; for enrollment posts (1 photo)',
-  'e-gold': 'Event: gold invitation page with a photo and the details; for exhibitions, showcases and celebrations (1 photo)',
+  'e-gold': 'Event: deep blue invitation with a fine gold frame, white words and gold details; for exhibitions, showcases and celebrations (1 photo)',
   'e-count': 'Event: countdown, a huge number of days in a gold circle; only when the post gives a date within two weeks (3 photos)',
   'e-tour': 'Event: three photos across the top and a Book a tour button; for tours and visits (3 photos)',
   'e-qa': 'Event: parent Q&A or information night with three question bubbles; put three questions parents ask in items (no photos)',

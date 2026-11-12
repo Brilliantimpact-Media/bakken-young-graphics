@@ -387,8 +387,8 @@ const NO_SHADE = () => ({ style:'none', color:'#000000', alpha:0.35, size:0.5 })
 
 // Looks: text colors + photo treatment. `dark` = dark text meant for light photos.
 const LOOKS = {
-  blue: { label:'Blue writing', accent:'#03a2c6', text:'#6d7f88', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#03a2c6'] },
-  gold: { label:'Gold writing', accent:'#bb8a2d', text:'#8a7a55', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#bb8a2d'] },
+  blue: { label:'Blue writing', accent:'#03a2c6', text:'#03a2c6', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#03a2c6'] },
+  gold: { label:'Gold writing', accent:'#bb8a2d', text:'#bb8a2d', shadow:false, dim:null, fade:null, swatch:['#fbfaf6','#bb8a2d'] },
 };
 
 // ---------- state ----------
@@ -498,7 +498,7 @@ function layout(){
       els.push({ id:'note-'+(i+1), type:'note', x:nx, y:ny, w:nw, h:nh, fill:NOTE_FILLS[i%NOTE_FILLS.length][0],
                  rot:(i-1)*0.016, tape:false, kids:[id] });
       els.push(text(id, byId(id)?.text ?? defaults[i], { x:nx+nw*0.09, y:ny+nh*0.20, w:nw*0.82, size:29*u,
-        align:'center', lh:1.30, font:'sans', color:DARK_CARDS.includes(NOTE_FILLS[i%NOTE_FILLS.length][0]) ? '#ffffff' : '#2f3a40', shadow:false }));
+        align:'center', lh:1.30, font:'sans', color:DARK_CARDS.includes(NOTE_FILLS[i%NOTE_FILLS.length][0]) ? '#ffffff' : DEEP, shadow:false }));
     }
   }
   else if (S.template === 'quote') {
@@ -517,7 +517,7 @@ function layout(){
     probe.y = ny + nh*0.17;
     els.push(probe);
     els.push(text('attr', a, { x:nx+nw*0.10, y:ny + nh*0.17 + qh + qs*0.75, w:nw*0.80, size:26*u, align:'right', lh:1.2,
-      font:'sans', color:'#6d7f88', shadow:false }));
+      font:'sans', color:BRONZE, shadow:false }));
   }
   else if (S.template === 'collage') {
     const hl = byId('headline')?.text ?? '';
@@ -568,7 +568,7 @@ function layout(){
     const col = onPhoto ? '#ffffff' : DEEP;
     els.push(text('headline', hl, { x:m, y:y0, w:tw, size:handSize, align, lh:1.22, color:col, shadow:onPhoto }));
     if (sb) els.push(text('sub', sb, { x:m, y:y0 + handSize*1.26*hLines, w:tw, size:34*u, align, lh:1.32,
-      font:'sans', color:onPhoto ? '#ffffff' : '#6d7f88', shadow:onPhoto }));
+      font:'sans', color:onPhoto ? '#ffffff' : DEEP, shadow:onPhoto }));
   }
 
   // a framed photo belongs to the headline layout only — it never rides along under a card
@@ -604,7 +604,8 @@ function templateDefaults(){
 // bold blue pages around one to three photos; the Question layouts are the paper-and-card look.
 // Each one is an ordinary set of elements (text, photos, shapes, stickers), so everything on it
 // can still be edited by hand. A post's topic decides which family its options come from.
-const INK = '#0b3c4d', MIST = '#e9fbff';
+// writing on gold is their black (from their summer posts): blue or white on gold is too faint to read
+const ON_GOLD = '#151515';
 const DESIGN_FAMILIES = { spotlight:'Learner Spotlight', question:'Question of the Day', event:'Events and Enrollment' };
 const DESIGNS = {};
 let DESIGN_FRESH = false;            // true while a layout is first put on the page: photos are placed, decorations added
@@ -622,6 +623,7 @@ function drawShape(c, el){
   const plain = () => { c.shadowColor = 'transparent'; };
   if (k === 'rect' || k === 'slot' || k === 'ruled' || k === 'calendar') {
     shadow(); c.fillStyle = el.fill || '#e3eef1'; c.beginPath(); c.roundRect(x, y, sw, sh, el.r || 0); c.fill(); plain();
+    if (el.stroke) { c.strokeStyle = el.stroke; c.lineWidth = el.lw || 4; c.stroke(); }
     if (k === 'slot') {
       c.strokeStyle = 'rgba(3,162,198,0.55)'; c.lineWidth = 3; c.setLineDash([12, 8]); c.stroke(); c.setLineDash([]);
       c.fillStyle = '#6d7f88'; c.font = `500 ${Math.max(16, Math.min(sw, sh)*0.07)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -769,8 +771,8 @@ function designKit(){
   return { w, h, u, X, Y, Z, t, label, body, shape, photo, sticker, mark, hOf, wOf, end, fit, lines, row, done };
 }
 // the brand's gold pill label ("LEARNER SPOTLIGHT")
-const goldPill = (k, id, def, x, y, size, o = {}) => k.label(id, def, Object.assign({ x: x + size*0.75, y, w: k.w*0.8, size, color: INK, pill: GOLD }, o));
-const centredPill = (k, id, def, y, size, o = {}) => k.label(id, def, Object.assign({ x: 0, y, w: k.w, size, align:'center', color: INK, pill: GOLD }, o));
+const goldPill = (k, id, def, x, y, size, o = {}) => k.label(id, def, Object.assign({ x: x + size*0.75, y, w: k.w*0.8, size, color: ON_GOLD, pill: GOLD }, o));
+const centredPill = (k, id, def, y, size, o = {}) => k.label(id, def, Object.assign({ x: 0, y, w: k.w, size, align:'center', color: ON_GOLD, pill: GOLD }, o));
 
 // ================= Template 1: Learner Spotlight =================
 design('spot-wave', { family:'spotlight', name:'Wave panel', photos:1, ground:'deep',
@@ -778,7 +780,7 @@ design('spot-wave', { family:'spotlight', name:'Wave panel', photos:1, ground:'d
   build(k){
     const { X, Y, Z, w } = k;
     const head = k.lines(k.t('headline', 'Made it herself.', { x:X(72), w:X(800), size:Z(100) }), 2);
-    const sub = k.fit(k.body('sub', 'No worksheet told her how. She planned it, shaped it and showed it off.', { x:X(76), w:X(720), size:Z(29), color:MIST }), Z(29)*1.38*3);
+    const sub = k.fit(k.body('sub', 'No worksheet told her how. She planned it, shaped it and showed it off.', { x:X(76), w:X(720), size:Z(29), color:'#ffffff' }), Z(29)*1.38*3);
     sub.y = Y(1300) - k.hOf(sub); head.y = sub.y - Y(16) - k.hOf(head);
     const top = head.y - Y(118);
     k.photo(1, { x:0, y:0, w, h: top + Y(150) });
@@ -814,7 +816,7 @@ design('spot-side', { family:'spotlight', name:'Side panel', photos:1, ground:'d
     goldPill(k, 'kicker', 'Spotlight', X(720), Y(90), Z(22));
     const head = k.fit(k.t('headline', 'Kitchen chemistry.', { x:X(720), y:Y(160), w:X(318), size:Z(88), lh:1 }), Y(520));
     const rule = k.shape('rect', { x:X(722), y:k.end(head) + Y(28), w:X(80), h:Z(6), r:Z(3), fill:GOLD, z:21 });
-    const sub = k.body('sub', 'Measure it. Mix it. Watch what happens. Then try it again a little differently.', { x:X(720), y:rule.y + Y(40), w:X(318), size:Z(27), color:MIST });
+    const sub = k.body('sub', 'Measure it. Mix it. Watch what happens. Then try it again a little differently.', { x:X(720), y:rule.y + Y(40), w:X(318), size:Z(27), color:'#ffffff' });
     k.fit(sub, Y(1120) - sub.y);
     k.mark('mark', X(722), Y(1150), X(92));
     k.body('site', 'springforthsv.org', { x:X(720), y:Y(1268), w:X(330), size:Z(21) });
@@ -832,7 +834,7 @@ design('spot-circle', { family:'spotlight', name:'Circle portrait', photos:1, gr
     k.photo(1, { x:(w - pd)/2, y:cy - pd/2, w:pd, h:pd }, { style:'circle', z:6 });
     k.sticker('sun', 'sun', X(820), Y(170), X(170), 0.17);
     const head = k.lines(k.t('headline', 'Cut, glue,\ncreate.', { x:X(60), y:Y(944), w:X(960), size:Z(100), align:'center', color2:GOLD }), 2);
-    const sub = k.lines(k.body('sub', 'Every card in this stack was his idea, start to finish.', { x:X(170), y:k.end(head) + Y(14), w:X(740), size:Z(29), align:'center', color:MIST }), 2);
+    const sub = k.lines(k.body('sub', 'Every card in this stack was his idea, start to finish.', { x:X(170), y:k.end(head) + Y(14), w:X(740), size:Z(29), align:'center', color:'#ffffff' }), 2);
     if (k.end(sub) > Y(1318)) { head.size *= 0.86; sub.y = k.end(head) + Y(14); }
     k.mark('mark', X(962), Y(1226), X(72));
   } });
@@ -847,7 +849,7 @@ design('spot-duo', { family:'spotlight', name:'Two photos on a slant', photos:2,
     k.sticker('arrow', 'arrow', X(830), Y(110), X(130), 0.35);
     goldPill(k, 'kicker', 'In the Studio', X(72), Y(892), Z(26));
     const head = k.lines(k.t('headline', 'Quiet focus. Big ideas.', { x:X(72), y:Y(968), w:X(840), size:Z(100) }), 2);
-    const sub = k.body('sub', 'Some days are puzzles on the map rug. Some days are a good book and a balloon.', { x:X(72), y:k.end(head) + Y(16), w:X(760), size:Z(29), color:MIST });
+    const sub = k.body('sub', 'Some days are puzzles on the map rug. Some days are a good book and a balloon.', { x:X(72), y:k.end(head) + Y(16), w:X(760), size:Z(29), color:'#ffffff' });
     k.fit(sub, Y(1310) - sub.y);
     k.mark('mark', X(946), Y(1196), X(90));
   } });
@@ -861,9 +863,9 @@ design('spot-polaroid', { family:'spotlight', name:'Polaroid on blue', photos:1,
     const pw = X(768), top = k.end(head) + Y(56), ph = Math.max(Y(380), Y(1080) - top - pw*0.16);
     const p = k.photo(1, { x:(w - pw)/2, y:top, w:pw, h:ph }, { style:'polaroid', rot:-0.05 });
     k.shape('tape', { x:w/2 - X(80), y:top - Y(44), w:X(160), h:X(50), fill:'#f3e3c4', rot:0.05, z:8 });
-    k.t('caption', 'best studio ever', { x:(w - pw)/2, y:top + ph + pw*0.045, w:pw, size:Z(44), align:'center', color:INK, tilt:-0.05, z:9 });
+    k.t('caption', 'best studio ever', { x:(w - pw)/2, y:top + ph + pw*0.045, w:pw, size:Z(44), align:'center', color:DEEP, tilt:-0.05, z:9 });
     k.sticker('heart', 'heart-outline-1', X(890), top + ph - Y(40), X(120), 0.24);
-    const sub = k.lines(k.body('sub', 'Mixed ages, one team. The big kids help the little ones, and everyone grows.', { x:X(110), y:Y(1176), w:X(860), size:Z(29), align:'center', color:MIST }), 3);
+    const sub = k.lines(k.body('sub', 'Mixed ages, one team. The big kids help the little ones, and everyone grows.', { x:X(110), y:Y(1176), w:X(860), size:Z(29), align:'center', color:'#ffffff' }), 3);
     sub.y = Math.max(Y(1160), Math.min(Y(1310) - k.hOf(sub), top + ph + pw*0.16 + Y(40)));
     k.shape('rect', { x:0, y:k.h - Z(12), w, h:Z(12), fill:GOLD });
     void p;
@@ -877,12 +879,12 @@ design('spot-week', { family:'spotlight', name:'Week in photos', photos:3, groun
     k.photo(1, { x:gx, y:gy, w:gw, h:half }, { style:'rounded' });
     k.photo(2, { x:gx, y:gy + half + gap, w:col, h:half }, { style:'rounded' });
     k.photo(3, { x:gx + col + gap, y:gy + half + gap, w:col, h:half }, { style:'rounded' });
-    const chip = (id, def, x, y, gold) => k.label(id, def, { x: x + Z(24)*0.75, y, w:X(460), size:Z(24), color: gold ? INK : DEEP, pill: gold ? GOLD : '#ffffff' });
+    const chip = (id, def, x, y, gold) => k.label(id, def, { x: x + Z(24)*0.75, y, w:X(460), size:Z(24), color: gold ? ON_GOLD : DEEP, pill: gold ? GOLD : '#ffffff' });
     chip('chip-1', 'Monday', gx + X(32), gy + half - Y(66), true);
     chip('chip-2', 'Wednesday', gx + X(32), gy + gh - Y(66));
     chip('chip-3', 'Friday', gx + col + gap + X(32), gy + gh - Y(66));
     const head = k.lines(k.t('headline', 'This week in the studio', { x:X(72), y:Y(986), w:X(800), size:Z(100) }), 2);
-    const sub = k.body('sub', 'A few favorite moments from this week.', { x:X(76), y:k.end(head) + Y(16), w:X(780), size:Z(28), color:MIST });
+    const sub = k.body('sub', 'A few favorite moments from this week.', { x:X(76), y:k.end(head) + Y(16), w:X(780), size:Z(28), color:'#ffffff' });
     k.fit(sub, Y(1310) - sub.y);
     k.mark('mark', X(940), Y(1180), X(100));
   } });
@@ -895,9 +897,9 @@ design('spot-hero', { family:'spotlight', name:'Hero of the week', photos:1, gro
     k.shape('fade', { x:0, y:0, w, h, stops:[[0.38, 'rgba(11,60,77,0)'], [0.66, 'rgba(11,60,77,0.75)'], [1, 'rgba(3,162,198,0.98)']] });
     const d = Z(290), bx = w - X(60) - d, by = Y(60);
     k.shape('burst', { x:bx, y:by, w:d, h:d, fill:GOLD, rot:-0.14 });
-    k.label('badge-1', 'Hero of', { x:bx, y:by + d*0.3, w:d, size:Z(22), align:'center', color:INK, ls:0.16, tilt:-0.14 });
-    k.t('badge-2', 'the Week', { x:bx, y:by + d*0.41, w:d, size:Z(62), align:'center', color:INK, tilt:-0.14 });
-    const sub = k.lines(k.body('sub', 'Chosen by the studio for showing grit on this week’s writing quest.', { x:X(72), w:X(820), size:Z(30), color:MIST }), 3);
+    k.label('badge-1', 'Hero of', { x:bx, y:by + d*0.3, w:d, size:Z(22), align:'center', color:ON_GOLD, ls:0.16, tilt:-0.14 });
+    k.t('badge-2', 'the Week', { x:bx, y:by + d*0.41, w:d, size:Z(62), align:'center', color:ON_GOLD, tilt:-0.14 });
+    const sub = k.lines(k.body('sub', 'Chosen by the studio for showing grit on this week’s writing quest.', { x:X(72), w:X(820), size:Z(30), color:'#ffffff' }), 3);
     const head = k.lines(k.t('headline', 'Kept going when it got hard.', { x:X(72), w:X(936), size:Z(106) }), 3);
     const kick = k.label('kicker', 'Learner name here', { x:X(72), w:X(936), size:Z(28), color:GOLD, ls:0.16 });
     sub.y = Y(1268) - k.hOf(sub); head.y = sub.y - Y(20) - k.hOf(head); kick.y = head.y - Y(20) - k.hOf(kick);
@@ -912,7 +914,7 @@ design('spot-gallery', { family:'spotlight', name:'Gallery frame', photos:1, gro
     k.photo(1, { x:X(64), y:Y(64), w:X(952), h:Y(860) }, { style:'rounded' });
     goldPill(k, 'kicker', 'Field Trip', X(100), Y(100), Z(24));
     const head = k.lines(k.t('headline', 'Growing things.', { x:X(72), y:Y(968), w:X(740), size:Z(96), color:DEEP }), 2);
-    const sub = k.body('sub', 'A morning in the greenhouse turned into a week of questions about seeds, soil and sunlight.', { x:X(72), y:k.end(head) + Y(14), w:X(740), size:Z(28), color:INK });
+    const sub = k.body('sub', 'A morning in the greenhouse turned into a week of questions about seeds, soil and sunlight.', { x:X(72), y:k.end(head) + Y(14), w:X(740), size:Z(28), color:DEEP });
     k.fit(sub, Y(1300) - sub.y);
     k.mark('logo', X(866), Y(972), X(150), 'lockup');
     k.shape('rect', { x:0, y:h - Z(20), w, h:Z(6), fill:GOLD });
@@ -927,7 +929,7 @@ design('spot-word', { family:'spotlight', name:'Word of the week', photos:1, gro
     k.shape('fade', { x:0, y:Y(700), w, h:Y(262), stops:[[0, 'rgba(3,162,198,0)'], [1, 'rgba(3,162,198,1)']] });
     goldPill(k, 'kicker', 'Word of the Week', X(72), Y(64), Z(26));
     const word = k.lines(k.t('headline', 'Curious', { x:X(40), y:Y(812), w:X(1000), size:Z(250), align:'center', color:GOLD, lh:1 }), 1, Z(80));
-    const say = k.body('say', 'cur·i·ous  (adjective)', { x:0, y:k.end(word) + Y(8), w, size:Z(26), align:'center', color:MIST, ls:0.1 });
+    const say = k.body('say', 'cur·i·ous  (adjective)', { x:0, y:k.end(word) + Y(8), w, size:Z(26), align:'center', color:'#ffffff', ls:0.1 });
     const sub = k.body('sub', 'Eager to know or learn something. Also: every kid in this picture.', { x:X(140), y:(say.text.trim() ? k.end(say) : k.end(word)) + Y(18), w:X(800), size:Z(31), align:'center' });
     k.fit(sub, Y(1250) - sub.y);
     k.mark('mark', X(500), Y(1262), X(80));
@@ -961,7 +963,7 @@ design('q-blank', { family:'question', name:'Fill in the blank', photos:1, groun
     const head = k.lines(k.t('headline', 'Today I learned', { x:x0, y:k.end(kick) + Y(26), w:cw, size:Z(92), color:DEEP, tilt:rot }), 2);
     const l1 = k.shape('rect', { x:x0, y:k.end(head) + Y(70), w:cw - X(20), h:Z(6), r:Z(3), fill:DEEP, rot, z:21 });
     k.shape('rect', { x:x0, y:l1.y + Y(110), w:cw - X(20), h:Z(6), r:Z(3), fill:DEEP, alpha:0.5, rot, z:21 });
-    const sub = k.body('sub', 'Ask your learner at pickup. Then tell us their answer in the comments.', { x:x0, y:l1.y + Y(170), w:X(470), size:Z(30), color:INK, tilt:rot });
+    const sub = k.body('sub', 'Ask your learner at pickup. Then tell us their answer in the comments.', { x:x0, y:l1.y + Y(170), w:X(470), size:Z(30), color:DEEP, tilt:rot });
     k.fit(sub, card.y + card.h - Y(40) - sub.y);
     k.photo(1, { x:X(650), y:Y(830), w:X(320), h:Y(220) }, { style:'plain', rot:0.1, z:9 });
     k.sticker('heart', 'heart-outline-1', X(560), Y(700), X(110), 0.17);
@@ -978,12 +980,12 @@ design('q-thisthat', { family:'question', name:'This or that', photos:2, ground:
     k.photo(2, { x:X(578), y:Y(378), w:pw, h:ph }, { style:'polaroid', rot:0.07 });
     k.shape('tape', { x:X(215), y:Y(304), w:X(150), h:X(47), fill:'#f8c97a', rot:-0.05, z:8 });
     k.shape('tape', { x:X(715), y:Y(344), w:X(150), h:X(47), fill:'#bfe3f5', rot:0.06, z:8 });
-    k.lines(k.t('item-1', 'Make it', { x:X(78), y:Y(338) + ph + pw*0.035, w:pw, size:Z(52), align:'center', color:INK, tilt:-0.07, z:9 }), 1);
-    k.lines(k.t('item-2', 'Read it', { x:X(578), y:Y(378) + ph + pw*0.035, w:pw, size:Z(52), align:'center', color:INK, tilt:0.07, z:9 }), 1);
+    k.lines(k.t('item-1', 'Make it', { x:X(78), y:Y(338) + ph + pw*0.035, w:pw, size:Z(52), align:'center', color:DEEP, tilt:-0.07, z:9 }), 1);
+    k.lines(k.t('item-2', 'Read it', { x:X(578), y:Y(378) + ph + pw*0.035, w:pw, size:Z(52), align:'center', color:DEEP, tilt:0.07, z:9 }), 1);
     const d = Z(136);
     k.shape('circle', { x:w/2 - d/2, y:Y(612), w:d, h:d, fill:GOLD, shadow:'rgba(40,40,40,0.25)', z:10 });
-    k.t('or', 'or', { x:w/2 - d/2, y:Y(612) + d*0.2, w:d, size:Z(62), align:'center', color:INK, z:22 });
-    k.lines(k.body('sub', 'Which one would your kid pick? Tell us below!', { x:X(100), y:Y(1004), w:X(880), size:Z(31), align:'center', color:INK, weight:500 }), 2);
+    k.t('or', 'or', { x:w/2 - d/2, y:Y(612) + d*0.2, w:d, size:Z(62), align:'center', color:ON_GOLD, z:22 });
+    k.lines(k.body('sub', 'Which one would your kid pick? Tell us below!', { x:X(100), y:Y(1004), w:X(880), size:Z(31), align:'center', color:DEEP, weight:500 }), 2);
   } });
 
 design('q-torn', { family:'question', name:'Torn page scene', ground:'torn', frame:WHITE_FOOT,
@@ -1007,7 +1009,7 @@ design('q-tips', { family:'question', name:'Three tips', ground:'paper', frame:B
     const head = k.lines(k.t('headline', 'Try these instead of “How was school?”', { x:X(80), y:Y(124), w:X(800), size:Z(88), color:DEEP }), 3);
     k.sticker('bulb', 'lightbulb', X(900), Y(60), X(120), 0.24);
     const fills = ['#e5f4ee', '#f4ede0', '#faece2'], defs = ['What made you laugh today?', 'What was hard, and what did you try?', 'Who did you help today?'];
-    const items = [1, 2, 3].map(i => k.t('item-' + i, defs[i - 1], { x:X(238), w:X(722), size:Z(60), color:INK, lh:1.05, tilt:i === 2 ? 0.017 : -0.017 }));
+    const items = [1, 2, 3].map(i => k.t('item-' + i, defs[i - 1], { x:X(238), w:X(722), size:Z(60), color:DEEP, lh:1.05, tilt:i === 2 ? 0.017 : -0.017 }));
     const top = k.end(head) + Y(44), floor = Y(1060), gap = Y(30), padY = Y(42);
     let g = 0;
     const total = () => items.reduce((s, e) => s + k.hOf(e) + padY*2, 0) + gap*2;
@@ -1031,7 +1033,7 @@ design('q-verse', { family:'question', name:'Verse card', ground:'paper', frame:
     k.shape('tape', { x:X(840), y:Y(960), w:X(180), h:X(56), fill:'#f8c97a', rot:-0.6, z:8 });
     const kick = k.label('kicker', 'Verse of the Week', { x:card.x, w:card.w, size:Z(28), align:'center', color:BRONZE, ls:0.22, tilt:rot });
     const head = k.fit(k.t('headline', 'I can do all things through Christ which strengtheneth me.', { x:card.x + X(90), w:card.w - X(180), size:Z(90), align:'center', color:DEEP, lh:1.08, tilt:rot }), Y(560), Z(40));
-    const ref = k.body('ref', 'Philippians 4:13', { x:card.x + X(170), w:card.w - X(340), size:Z(32), align:'center', color:INK, weight:500, rules:true, tilt:rot });
+    const ref = k.body('ref', 'Philippians 4:13', { x:card.x + X(170), w:card.w - X(340), size:Z(32), align:'center', color:DEEP, weight:500, rules:true, tilt:rot });
     const total = k.hOf(kick) + Y(40) + k.hOf(head) + Y(40) + k.hOf(ref);
     kick.y = card.y + (card.h - total)/2; head.y = k.end(kick) + Y(40); ref.y = k.end(head) + Y(40);
     k.sticker('sun', 'sun', X(850), Y(66), X(150), 0.14);
@@ -1046,7 +1048,7 @@ design('q-tip', { family:'question', name:'Parent tip', photos:1, ground:'paper'
     const x0 = X(180), cw = X(720);
     const kick = goldPill(k, 'kicker', 'Parent Tip', x0, 0, Z(24), { tilt:rot });
     const head = k.lines(k.t('headline', 'Let them struggle a little.', { x:x0, w:cw, size:Z(90), color:DEEP, tilt:rot }), 3);
-    const sub = k.body('sub', 'When your learner gets stuck, count to ten before you jump in. That pause is where grit grows.', { x:x0, w:cw, size:Z(30), color:INK, tilt:rot });
+    const sub = k.body('sub', 'When your learner gets stuck, count to ten before you jump in. That pause is where grit grows.', { x:x0, w:cw, size:Z(30), color:DEEP, tilt:rot });
     k.fit(sub, Y(260));
     const pad = Y(56), cy = Y(516), ch = Y(1050) - cy;
     let content = () => k.hOf(kick) + Y(26) + k.hOf(head) + Y(20) + k.hOf(sub), g = 0;
@@ -1072,7 +1074,7 @@ design('q-words', { family:'question', name:'Sticky wall', ground:'paper', frame
       k.shape('rect', { x:cx, y:cy, w:cw, h:ch, r:Z(22), fill:fills[i], rot:rots[i], shadow:'rgba(40,40,40,0.2)' });
       k.shape('tape', { x:cx + cw/2 - X(65), y:cy - X(20), w:X(130), h:X(40), fill:tapes[i], rot:rots[i]*1.5, z:8 });
       const word = k.lines(k.t('item-' + (i + 1), words[i], { x:cx + X(20), w:cw - X(40), size:Z(92), align:'center', color:inks[i], lh:1, tilt:rots[i] }), 1, Z(40));
-      const why = k.lines(k.body('why-' + (i + 1), whys[i], { x:cx + X(30), w:cw - X(60), size:Z(23), align:'center', color:i === 3 ? '#ffffff' : INK, lh:1.25, tilt:rots[i] }), 2);
+      const why = k.lines(k.body('why-' + (i + 1), whys[i], { x:cx + X(30), w:cw - X(60), size:Z(23), align:'center', color:i === 3 ? '#ffffff' : DEEP, lh:1.25, tilt:rots[i] }), 2);
       const blk = k.hOf(word) + Y(10) + (why.text.trim() ? k.hOf(why) : 0);
       word.y = cy + (ch - blk)/2; why.y = k.end(word) + Y(10);
     }
@@ -1093,8 +1095,8 @@ design('e-open', { family:'event', name:'Open house', photos:1, ground:'deep',
     k.photo(1, { x:X(114), y:Y(208), w:X(852), h:Y(564) }, { style:'round', rot:-0.035, z:6 });
     const d = Z(230), bx = w - X(52) - d, by = Y(140);
     k.shape('circle', { x:bx, y:by, w:d, h:d, fill:GOLD, shadow:'rgba(0,40,60,0.3)', z:8 });
-    k.lines(k.t('badge-1', 'Join us!', { x:bx + d*0.08, y:by + d*0.3, w:d*0.84, size:Z(52), align:'center', color:INK, tilt:0.17, z:22 }), 1, Z(24));
-    k.label('badge-2', 'Ages 4 to 14', { x:bx + d*0.1, y:by + d*0.58, w:d*0.8, size:Z(19), align:'center', color:INK, ls:0.08, tilt:0.17, z:22 });
+    k.lines(k.t('badge-1', 'Join us!', { x:bx + d*0.08, y:by + d*0.3, w:d*0.84, size:Z(52), align:'center', color:ON_GOLD, tilt:0.17, z:22 }), 1, Z(24));
+    k.label('badge-2', 'Ages 4 to 14', { x:bx + d*0.1, y:by + d*0.58, w:d*0.8, size:Z(19), align:'center', color:ON_GOLD, ls:0.08, tilt:0.17, z:22 });
     k.sticker('sun', 'sun', X(40), Y(740), X(150), -0.21);
     const head = k.lines(k.t('headline', 'Come see it live!', { x:X(60), y:Y(846), w:X(960), size:Z(124), align:'center', shadow:false }), 2);
     const chips = [outlineChip(k, 'chip-1', 'Open House', Z(34)), outlineChip(k, 'chip-2', 'Sat, Jan 9', Z(34)), outlineChip(k, 'chip-3', '10 AM', Z(34))];
@@ -1103,7 +1105,7 @@ design('e-open', { family:'event', name:'Open house', photos:1, ground:'deep',
     let after, g = 0;
     while ((after = k.row(chips, k.end(head) + Y(36), X(22))) + Y(48) + c.size*2.4 > Y(1236) && g++ < 12) head.size *= 0.92;
     c.y = after + Y(48);
-    k.body('tagline', 'Learner driven · Christ centered · Spring Valley, WI', { x:0, y:Y(1262), w, size:Z(27), align:'center', color:MIST, ls:0.06 });
+    k.body('tagline', 'Learner driven · Christ centered · Spring Valley, WI', { x:0, y:Y(1262), w, size:Z(27), align:'center', color:'#ffffff', ls:0.06 });
   } });
 
 design('e-date', { family:'event', name:'Big date', photos:1, ground:'deep',
@@ -1115,12 +1117,12 @@ design('e-date', { family:'event', name:'Big date', photos:1, ground:'deep',
     k.lines(k.t('headline', 'Open House', { x:X(72), y:Y(128), w:X(936), size:Z(128) }), 1, Z(56));
     const cx = X(80), cy = Y(320), cw = X(500), chh = Y(620);
     k.shape('calendar', { x:cx, y:cy, w:cw, h:chh, r:Z(28), fill:'#ffffff', band:GOLD, bandH:Y(140), rot, shadow:'rgba(0,40,60,0.35)' });
-    k.label('month', 'JAN', { x:cx, y:cy + Y(36), w:cw, size:Z(64), align:'center', color:INK, ls:0.2, tilt:rot });
+    k.label('month', 'JAN', { x:cx, y:cy + Y(36), w:cw, size:Z(64), align:'center', color:ON_GOLD, ls:0.2, tilt:rot });
     k.lines(k.t('day', '9', { x:cx, y:cy + Y(150), w:cw, size:Z(320), align:'center', color:DEEP, lh:1, tilt:rot }), 1, Z(120));
-    k.body('weekday', 'Saturday', { x:cx, y:cy + chh - Y(110), w:cw, size:Z(40), align:'center', color:INK, weight:500, tilt:rot });
+    k.body('weekday', 'Saturday', { x:cx, y:cy + chh - Y(110), w:cw, size:Z(40), align:'center', color:DEEP, weight:500, tilt:rot });
     const pw = X(438), ph = Y(420), px = w - X(70) - pw, py = Y(430);
     k.photo(1, { x:px, y:py, w:pw, h:ph }, { style:'polaroid', rot:0.07, z:6 });
-    k.t('caption', 'meet our learners', { x:px, y:py + ph + pw*0.035, w:pw, size:Z(38), align:'center', color:INK, tilt:0.07, z:9 });
+    k.t('caption', 'meet our learners', { x:px, y:py + ph + pw*0.035, w:pw, size:Z(38), align:'center', color:DEEP, tilt:0.07, z:9 });
     k.shape('tape', { x:px + pw/2 - X(75), y:py - Y(40), w:X(150), h:X(47), fill:'#cfe8cf', rot:0.14, z:8 });
     k.row([whiteChip(k, 'chip-1', '10 AM to Noon', Z(32)), outlineChip(k, 'chip-2', 'Tour the studios', Z(32)), outlineChip(k, 'chip-3', 'Meet the guides', Z(32))], Y(1020), X(18), { left:X(72), max:X(936) });
     k.mark('mark', X(72), Y(1196), X(72));
@@ -1143,21 +1145,24 @@ design('e-enroll', { family:'event', name:'Now enrolling', photos:1, ground:'dee
     k.mark('mark', X(66), Y(56), X(100));
   } });
 
-design('e-gold', { family:'event', name:'Gold invitation', photos:1, ground:'gold',
+design('e-gold', { family:'event', name:'Gold invitation', photos:1, ground:'deep',
   fields:[['headline','Event','textarea'],['sub','What happens','textarea'],['chip-1','First detail','input'],['chip-2','Second detail','input'],['chip-3','Third detail','input'],['kicker','Label','input']],
+  // an invitation: their deep blue with a fine gold frame and gold touches, the words in white
   build(k){
-    const { X, Y, Z, w } = k;
-    eventLines(k, [Y(140), Y(1250)]).alpha = 0.35;
-    k.label('kicker', 'You are invited', { x:X(72), y:Y(70), w:X(900), size:Z(30), color:INK, ls:0.2 });
-    const head = k.lines(k.t('headline', 'Exhibition Night', { x:X(72), y:Y(128), w:X(936), size:Z(132), color:DEEP, lh:0.96 }), 2);
+    const { X, Y, Z, w, h } = k;
+    eventLines(k, [Y(140), Y(1250)]).alpha = 0.1;
+    k.shape('rect', { x:X(30), y:Y(30), w:w - X(60), h:h - Y(60), r:Z(24), fill:'rgba(0,0,0,0)', stroke:GOLD, lw:Z(4) });
+    k.label('kicker', 'You are invited', { x:X(72), y:Y(76), w:X(900), size:Z(30), color:GOLD, ls:0.2 });
+    const head = k.lines(k.t('headline', 'Exhibition Night', { x:X(72), y:Y(132), w:X(936), size:Z(132), lh:0.96 }), 2);
     const top = k.end(head) + Y(28);
     k.photo(1, { x:X(72), y:top, w:X(936), h:Math.max(Y(380), Y(930) - top) }, { style:'round' });
     k.sticker('star', 'star-sketch-1', X(900), top - Y(60), X(130), 0.24);
-    const sub = k.lines(k.body('sub', 'Our learners present what they built this session. You ask the questions.', { x:X(72), y:Y(962), w:X(936), size:Z(34), color:INK, weight:500, lh:1.32 }), 3);
-    k.row([k.body('chip-1', 'Thu, Feb 18', { size:Z(32), weight:700, pill:DEEP, pillR:0.5, padX:0.85, padY:0.5, lh:1.1 }),
-           k.body('chip-2', '6 to 7:30 PM', { size:Z(32), weight:700, pill:DEEP, pillR:0.5, padX:0.85, padY:0.5, lh:1.1 }),
-           whiteChip(k, 'chip-3', 'All families welcome', Z(32))], Math.max(Y(1100), k.end(sub) + Y(40)), X(18), { left:X(72), max:X(936) });
-    k.mark('foot', X(720), Y(1236), X(300), 'footer');
+    const sub = k.lines(k.body('sub', 'Our learners present what they built this session. You ask the questions.', { x:X(72), y:Y(962), w:X(936), size:Z(34), lh:1.32 }), 3);
+    const goldLine = (id, def) => k.body(id, def, { size:Z(32), weight:700, pill:'rgba(255,192,0,0.12)', pillLine:GOLD, pillR:0.5, padX:0.85, padY:0.5, lh:1.1 });
+    k.row([goldLine('chip-1', 'Thu, Feb 18'), goldLine('chip-2', '6 to 7:30 PM'),
+           k.body('chip-3', 'All families welcome', { size:Z(32), weight:700, color:ON_GOLD, pill:GOLD, pillR:0.5, padX:0.85, padY:0.5, lh:1.1 })],
+           Math.max(Y(1100), k.end(sub) + Y(40)), X(18), { left:X(72), max:X(936) });
+    k.mark('foot', X(706), Y(1222), X(300), 'footer-white');
   } });
 
 design('e-count', { family:'event', name:'Countdown', photos:3, ground:'deep',
@@ -1186,8 +1191,8 @@ design('e-tour', { family:'event', name:'Book a tour', photos:3, ground:'deep',
     k.shape('wave', { x:0, y:Y(590), w, h:h - Y(590), fill:DEEP, crestFill:SKY, amp:Y(56), crest:Y(30) });
     const kick = k.label('kicker', 'Read · Make · Explore', { x:X(72), y:Y(706), w:X(900), size:Z(28), color:GOLD, ls:0.18 });
     const head = k.lines(k.t('headline', 'See a real day in the studio.', { x:X(72), y:k.end(kick) + Y(20), w:X(936), size:Z(108) }), 2);
-    const sub = k.lines(k.body('sub', 'Walk through while learners work, meet a guide and ask anything. Tours take about 30 minutes.', { x:X(72), y:k.end(head) + Y(20), w:X(820), size:Z(29), color:MIST }), 3);
-    const c = cta(k, 'cta', 'Book a tour', Z(33), { x:X(72) + Z(33)*1.1, w:X(500), color:INK, pill:GOLD, pillShadow:null });
+    const sub = k.lines(k.body('sub', 'Walk through while learners work, meet a guide and ask anything. Tours take about 30 minutes.', { x:X(72), y:k.end(head) + Y(20), w:X(820), size:Z(29), color:'#ffffff' }), 3);
+    const c = cta(k, 'cta', 'Book a tour', Z(33), { x:X(72) + Z(33)*1.1, w:X(500), color:ON_GOLD, pill:GOLD, pillShadow:null });
     c.y = Math.min(Y(1236), k.end(sub) + Y(48));
     k.body('site', 'springforthsv.org', { x:X(72) + Z(33)*2.2 + k.wOf(c) + X(28), y:c.y + Z(4), w:X(400), size:Z(27) });
     k.mark('mark', X(946), Y(1190), X(96));
@@ -1202,7 +1207,7 @@ design('e-qa', { family:'event', name:'Ask us anything', ground:'deep',
     const head = k.lines(k.t('headline', 'Ask us anything.', { x:X(72), y:Y(128), w:X(936), size:Z(124) }), 1, Z(60));
     const bubble = (id, def, fill, ink) => k.t(id, def, { w:X(620), size:Z(58), color:ink, pill:fill, pillR:0.75, padX:0.85, padY:0.62, lh:1.05, pillShadow:'rgba(0,60,80,0.18)', pillDrop:0.2 });
     const b1 = bubble('item-1', 'What does a guide actually do?', '#ffffff', DEEP);
-    const b2 = bubble('item-2', 'How do they learn math?', GOLD, INK);
+    const b2 = bubble('item-2', 'How do they learn math?', GOLD, ON_GOLD);
     const b3 = bubble('item-3', 'Where does faith fit in the day?', '#e5f4ee', DEEP);
     b1.x = X(72) + b1.size*0.85; b1.y = k.end(head) + Y(60);
     b2.align = 'right'; b2.x = w - X(72) - b2.size*0.85 - b2.w; b2.y = k.end(b1) + Y(76);
@@ -1211,7 +1216,7 @@ design('e-qa', { family:'event', name:'Ask us anything', ground:'deep',
     const line = Math.max(Y(960), k.end(b3) + Y(50));
     k.shape('rect', { x:X(72), y:line, w:X(936), h:Z(3), fill:'#ffffff', alpha:0.35 });
     const after = k.row([whiteChip(k, 'chip-1', 'Tue, Jan 26', Z(32)), whiteChip(k, 'chip-2', '6:30 PM', Z(32)), outlineChip(k, 'chip-3', 'Childcare provided', Z(32))], line + Y(40), X(18), { left:X(72), max:X(936) });
-    const sub = k.lines(k.body('sub', 'Bring your questions. Leave with a clear picture of how learner-driven school works.', { x:X(72), y:after + Y(28), w:X(780), size:Z(29), color:MIST }), 2);
+    const sub = k.lines(k.body('sub', 'Bring your questions. Leave with a clear picture of how learner-driven school works.', { x:X(72), y:after + Y(28), w:X(780), size:Z(29), color:'#ffffff' }), 2);
     void sub;
     k.shape('rect', { x:0, y:h - Z(12), w, h:Z(12), fill:GOLD });
     k.mark('mark', X(950), Y(1196), X(90));
@@ -1228,7 +1233,7 @@ design('e-save', { family:'event', name:'Save the date', photos:1, ground:'ivory
     k.photo(1, { x:w/2 - d/2 + Z(10), y:top + Z(10), w:d - Z(20), h:d - Z(20) }, { style:'circle', z:6 });
     k.sticker('star', 'star', w/2 - d/2 - X(110), top, X(100), -0.24);
     k.sticker('heart', 'heart-outline-1', w/2 + d/2, top + d - Y(110), X(110), 0.21);
-    const items = [1, 2, 3].map(i => k.body('chip-' + i, ['May 14', '4 to 7 PM', 'Games + food'][i - 1], { size:Z(42), weight:700, color:INK, padX:0.9 }));
+    const items = [1, 2, 3].map(i => k.body('chip-' + i, ['May 14', '4 to 7 PM', 'Games + food'][i - 1], { size:Z(42), weight:700, color:DEEP, padX:0.9 }));
     const y = top + d + Y(44);
     k.row(items, y, X(30));
     const live = items.filter(e => e.text.trim());
@@ -1245,7 +1250,7 @@ design('e-last', { family:'event', name:'Last call', photos:1, ground:'deep',
     const head = k.lines(k.t('headline', 'Enrollment closes soon.', { x:X(72), y:Y(932), w:X(936), size:Z(92) }), 2);
     const c = cta(k, 'cta', 'Apply at springforthsv.org', Z(32), { x:X(72) + Z(32)*1.1, w:X(700) });
     c.y = Math.min(Y(1230), k.end(head) + Y(46));
-    k.body('note', 'Ages 4 to 14', { x:X(72) + Z(32)*2.2 + k.wOf(c) + X(28), y:c.y + Z(4), w:X(360), size:Z(28), color:MIST });
+    k.body('note', 'Ages 4 to 14', { x:X(72) + Z(32)*2.2 + k.wOf(c) + X(28), y:c.y + Z(4), w:X(360), size:Z(28), color:'#ffffff' });
     k.shape('rect', { x:0, y:h - Z(12), w, h:Z(12), fill:GOLD });
     k.mark('mark', X(66), Y(56), X(100));
   } });
@@ -1257,13 +1262,13 @@ design('e-thanks', { family:'event', name:'Thank you recap', photos:1, ground:'d
     const head = k.lines(k.t('headline', 'Thank you\nfor coming!', { x:X(72), y:Y(80), w:X(936), size:Z(136), align:'center', lh:0.95, color2:GOLD }), 2);
     const pw = X(816), top = Math.max(Y(400), k.end(head) + Y(56)), ph = Math.max(Y(400), Y(1070) - top - pw*0.16);
     k.photo(1, { x:(w - pw)/2, y:top, w:pw, h:ph }, { style:'polaroid', rot:-0.035 });
-    k.t('caption', 'what a night, Spring Forth families', { x:(w - pw)/2, y:top + ph + pw*0.04, w:pw, size:Z(44), align:'center', color:INK, tilt:-0.035, z:9 });
+    k.t('caption', 'what a night, Spring Forth families', { x:(w - pw)/2, y:top + ph + pw*0.04, w:pw, size:Z(44), align:'center', color:DEEP, tilt:-0.035, z:9 });
     k.shape('tape', { x:X(100), y:top - Y(30), w:X(160), h:X(50), fill:'#f3e3c4', rot:-0.52, z:8 });
     k.shape('tape', { x:X(820), y:top - Y(40), w:X(160), h:X(50), fill:'#f3e3c4', rot:0.49, z:8 });
     k.sticker('star', 'star', X(50), Y(120), X(90), -0.24);
     k.sticker('heart', 'heart-outline-1', X(930), Y(160), X(100), 0.24);
     k.sticker('star2', 'star-sketch-1', X(850), top + ph + Y(60), X(110), 0.17);
-    k.lines(k.body('sub', 'More photos are on our page. Tag yourself and share with a friend who should see this school.', { x:X(120), y:Math.max(Y(1110), top + ph + pw*0.16 + Y(36)), w:X(840), size:Z(30), align:'center', color:MIST }), 2);
+    k.lines(k.body('sub', 'More photos are on our page. Tag yourself and share with a friend who should see this school.', { x:X(120), y:Math.max(Y(1110), top + ph + pw*0.16 + Y(36)), w:X(840), size:Z(30), align:'center', color:'#ffffff' }), 2);
     k.shape('rect', { x:0, y:h - Z(12), w, h:Z(12), fill:GOLD });
   } });
 
@@ -2654,7 +2659,7 @@ function bump(kind, key){ if (!key) return; if (!learn[kind]) learn[kind] = {}; 
 function learnFromCurrent(){
   bump('look', S.look); bump('bgKind', S.bg.kind || 'paper'); bump('ground', S.bg.ground || 'paper');
   if (S.template === 'headline') bump('textPos', S.textPos);
-  if (S.template === 'note') bump('note', S.noteFill || '#dff1ee');
+  if (S.template === 'note') bump('note', S.noteFill || '#e5f4ee');
   const hl0 = byId('headline'), sb0 = byId('sub');
   if (sb0 && sb0.text) { bump('sub', sb0.text.trim()); learn.subTopic = learn.subTopic || {}; learn.subTopic[sb0.text.trim()] = detectTopic((hl0?.text || '') + ' ' + sb0.text) || 'philosophy'; }
 }

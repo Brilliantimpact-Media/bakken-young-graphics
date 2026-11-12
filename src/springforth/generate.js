@@ -7,7 +7,7 @@ function bump(kind, key){ if (!key) return; if (!learn[kind]) learn[kind] = {}; 
 function learnFromCurrent(){
   bump('look', S.look); bump('bgKind', S.bg.kind || 'paper'); bump('ground', S.bg.ground || 'paper');
   if (S.template === 'headline') bump('textPos', S.textPos);
-  if (S.template === 'note') bump('note', S.noteFill || '#dff1ee');
+  if (S.template === 'note') bump('note', S.noteFill || '#e5f4ee');
   const hl0 = byId('headline'), sb0 = byId('sub');
   if (sb0 && sb0.text) { bump('sub', sb0.text.trim()); learn.subTopic = learn.subTopic || {}; learn.subTopic[sb0.text.trim()] = detectTopic((hl0?.text || '') + ' ' + sb0.text) || 'philosophy'; }
 }
