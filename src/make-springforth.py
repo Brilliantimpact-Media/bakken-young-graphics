@@ -404,6 +404,14 @@ rep("  else if (el.type === 'box') {\n    box.append(h('div',{class:'field'}, h(
     box.append(row('Size', h('input',{type:'range',min:Math.round(W()*0.04),max:Math.round(W()*0.45),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
     box.append(row('Tilt', h('input',{type:'range',min:-40,max:40,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;})})));
   }
+  else if (el.type === 'shape') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, (el.kids||[]).length ? 'A card. Drag to move it (its words come along), corners to resize, Delete to take it off.' : 'A shape. Drag to move, corners to resize, Delete to take it off.'));
+    const fills = [], seen = new Set();
+    for (const [hex,name] of [...(typeof NOTE_FILLS !== 'undefined' ? NOTE_FILLS : []), ...COLORS]) if (!seen.has(hex.toLowerCase())) { seen.add(hex.toLowerCase()); fills.push([hex,name]); }
+    box.append(row('Colour', swatches(fills, ()=>el.fill||'#ffffff', v=>el.fill=v)));
+    box.append(row('Tilt', h('input',{type:'range',min:-30,max:30,value:Math.round((el.rot||0)*180/Math.PI),oninput:change(e=>{guard();el.rot=e.target.value*Math.PI/180;})})));
+    if (el.shadow !== undefined) box.append(chk('Soft shadow', ()=>!!el.shadow, v=>el.shadow = v ? 'rgba(40,40,40,0.18)' : null));
+  }
   else if (el.type === 'tape') {
     box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A piece of tape. Drag to move, corners to resize, Delete to take it off.'));
     // resizing and recolouring keep it centred where it is

@@ -89,6 +89,20 @@ input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line-s
 .swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sw{width:24px;height:24px;border-radius:50%;border:1px solid var(--line-strong);cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px var(--panel)}
 .sw[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--panel),0 0 0 2px var(--accent)}
+/* any colour, past the brand swatches: a rainbow + opens a square, a hue bar, a hex box and an eyedropper */
+.sw.cp-plus{background:conic-gradient(#ff4d4d,#ffd23d,#4fdc6a,#3dd5ff,#3d6bff,#d34dff,#ff4d4d);box-shadow:none;display:inline-flex;align-items:center;justify-content:center;border:0}
+.sw.cp-plus::after{content:'+';width:16px;height:16px;border-radius:50%;background:var(--panel);color:var(--ink);font:700 14px/16px sans-serif;text-align:center}
+.sw.cp-plus[aria-expanded="true"]{box-shadow:0 0 0 2px var(--accent)}
+.cp{position:fixed;z-index:1000;width:240px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:12px;display:flex;flex-direction:column;gap:12px}
+.cp-sv{position:relative;height:150px;border-radius:10px;cursor:crosshair;touch-action:none}
+.cp-hue{position:relative;height:14px;border-radius:99px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);cursor:pointer;touch-action:none}
+.cp-k{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box}
+.cp-hue .cp-k{top:50%}
+.cp-row{display:flex;gap:8px;align-items:center}
+.cp-dot{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-strong);flex:none}
+.cp-hex{flex:1;min-width:0;height:32px;border:1px solid var(--line-strong);border-radius:8px;padding:0 10px;background:var(--panel-2);color:var(--ink);font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase}
+.cp-eye{flex:none;width:32px;height:32px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.cp-eye svg{width:16px;height:16px}
 .hint{color:var(--muted);font-size:12px;margin:0}
 .note{font-size:12px;color:var(--muted);background:var(--panel-2);border:1px dashed var(--line-strong);border-radius:6px;padding:8px 10px;margin-top:8px;line-height:1.5}
 .note b{color:var(--ink)}
@@ -1265,7 +1279,10 @@ cv.addEventListener('pointerdown', e => {
     const anchor = corners(b)[3-hi];
     drag = { kind:'scale', el, anchor, b0:{...b}, d0:Math.hypot(x-anchor[0], y-anchor[1]), size0:el.size, w0:el.w, h0:el.h };
   } else {
-    const el = hitEl(x,y);
+    let el = hitEl(x,y);
+    // the words on a designed card: the first click picks up the whole card, a second gets the words
+    const card = el && el.type === 'text' && S.els.find(c => c.type === 'shape' && !c.lock && (c.kids||[]).includes(el.id));
+    if (card && S.sel !== card.id && S.sel !== el.id) el = card;
     if (el) {
       S.sel = el.id;
       const kids = (el.kids||[]).map(byId).filter(Boolean);
@@ -1385,7 +1402,7 @@ $('#bgReset').addEventListener('click', () => { S.bg.ox = S.bg.oy = 0; S.bg.zoom
 function renderFadeColor(){
   const box = $('#fadeColor'); box.innerHTML = '';
   for (const [hex,name] of SHADE_COLORS) box.append(h('button',{class:'sw',title:name,style:`background:${hex}`,'aria-pressed':String((S.bg.fadeColor||'#000000').toLowerCase()===hex),onclick:()=>{ S.bg.fadeColor = hex; renderFadeColor(); render(); }}));
-  box.append(h('input',{type:'color',value:S.bg.fadeColor||'#000000',title:'Custom color',oninput:e=>{ S.bg.fadeColor = e.target.value; render(); }}));
+  box.append(colourButton(()=>S.bg.fadeColor||'#000000', v=>{ S.bg.fadeColor = v; render(); }, (v, changed)=>{ if (changed) renderFadeColor(); }));
 }
 function renderLooks(){
   const box = $('#looks'); box.innerHTML = '';
@@ -1451,6 +1468,88 @@ function renderQuickFields(){
 }
 
 // ---------- inspector ----------
+// ---------- colour picker: any colour, past the brand swatches ----------
+// The last few picked colours are kept on this device and shown beside the brand ones.
+const RECENT_COLOURS = 'studio-recent-colours';
+function recentColours(){ try { return (JSON.parse(localStorage.getItem(RECENT_COLOURS)) || []).filter(c => /^#[0-9a-f]{6}$/.test(c)); } catch { return []; } }
+function rememberColour(hex){ try { localStorage.setItem(RECENT_COLOURS, JSON.stringify([hex, ...recentColours().filter(c => c !== hex)].slice(0, 6))); } catch {} }
+function hexToHsv(hex){
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255)/255, g = (n >> 8 & 255)/255, b = (n & 255)/255;
+  const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  let hu = 0;
+  if (d) { hu = mx === r ? ((g - b)/d) % 6 : mx === g ? (b - r)/d + 2 : (r - g)/d + 4; hu *= 60; if (hu < 0) hu += 360; }
+  return [hu, mx ? d/mx : 0, mx];
+}
+function hsvToHex(hu, sa, va){
+  const f = n => { const k = (n + hu/60) % 6; return va - va*sa*Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x*255).toString(16).padStart(2, '0')).join('');
+}
+let CP = null;
+function closeColourPicker(){
+  if (!CP) return;
+  const c = CP; CP = null;
+  c.node.remove(); c.anchor.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('pointerdown', c.away, true); document.removeEventListener('keydown', c.key, true);
+  if (c.changed) rememberColour(c.hex);
+  if (c.done) c.done(c.hex, c.changed);
+}
+function openColourPicker(anchor, start, onPick, onDone){
+  closeColourPicker();
+  start = String(start || '').toLowerCase();
+  if (/^#[0-9a-f]{3}$/.test(start)) start = '#' + [...start.slice(1)].map(x => x + x).join('');
+  if (!/^#[0-9a-f]{6}$/.test(start)) start = '#000000';
+  let [hu, sa, va] = hexToHsv(start);
+  const svK = h('i',{class:'cp-k'}), sv = h('div',{class:'cp-sv','aria-label':'Shade'}, svK);
+  const hueK = h('i',{class:'cp-k'}), hue = h('div',{class:'cp-hue','aria-label':'Hue'}, hueK);
+  const dot = h('span',{class:'cp-dot'});
+  const hex = h('input',{class:'cp-hex',type:'text',maxlength:'7',spellcheck:false,autocomplete:'off','aria-label':'Hex colour'});
+  const row = h('div',{class:'cp-row'}, dot, hex);
+  const node = h('div',{class:'cp',role:'dialog','aria-label':'Pick any colour'}, sv, hue, row);
+  CP = { node, anchor, hex:start, changed:false, done:onDone };
+  const paint = typed => {
+    sv.style.background = `linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,hsl(${hu},100%,50%))`;
+    Object.assign(svK.style, { left: sa*100 + '%', top: (1 - va)*100 + '%', background: CP.hex });
+    Object.assign(hueK.style, { left: hu/3.6 + '%', background: `hsl(${hu},100%,50%)` });
+    dot.style.background = CP.hex;
+    if (!typed) hex.value = CP.hex.toUpperCase();
+  };
+  const pick = (c, typed) => { CP.hex = c; CP.changed = true; paint(typed); onPick(c); };
+  const dragOn = (box, fn) => box.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { box.setPointerCapture(e.pointerId); } catch {}
+    const mv = ev => { const r = box.getBoundingClientRect();
+      fn(Math.max(0, Math.min(1, (ev.clientX - r.left)/r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top)/r.height)));
+      pick(hsvToHex(hu, sa, va)); };
+    mv(e); box.onpointermove = mv; box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; };
+  });
+  dragOn(sv, (x, y) => { sa = x; va = 1 - y; });
+  dragOn(hue, x => { hu = Math.min(359.9, x*360); });
+  hex.addEventListener('input', () => {
+    let v = hex.value.trim().toLowerCase(); if (!v.startsWith('#')) v = '#' + v;
+    if (/^#[0-9a-f]{6}$/.test(v)) { [hu, sa, va] = hexToHsv(v); pick(v, true); }
+  });
+  hex.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeColourPicker(); } });
+  // the eyedropper picks a colour from anywhere on screen (Chrome and Edge have it; Safari doesn't yet)
+  if (window.EyeDropper) {
+    const eye = h('button',{class:'cp-eye',type:'button',title:'Pick a colour from the screen','aria-label':'Pick a colour from the screen'});
+    eye.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22l1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3L15 6"/></svg>';
+    eye.addEventListener('click', async () => { try { const r = await new EyeDropper().open(); if (CP) { const v = r.sRGBHex.toLowerCase(); [hu, sa, va] = hexToHsv(v); pick(v); } } catch {} });
+    row.append(eye);
+  }
+  document.body.append(node); paint();
+  const r = anchor.getBoundingClientRect(), nw = node.offsetWidth, nh = node.offsetHeight;
+  node.style.left = Math.max(8, Math.min(innerWidth - nw - 8, r.left)) + 'px';
+  node.style.top = (r.bottom + 8 + nh > innerHeight - 8 ? Math.max(8, r.top - nh - 8) : r.bottom + 8) + 'px';
+  anchor.setAttribute('aria-expanded', 'true');
+  CP.away = e => { if (!node.contains(e.target) && !anchor.contains(e.target)) closeColourPicker(); };
+  CP.key = e => { if (e.key === 'Escape') { e.stopPropagation(); closeColourPicker(); } };
+  document.addEventListener('pointerdown', CP.away, true); document.addEventListener('keydown', CP.key, true);
+}
+// the rainbow + that opens it
+function colourButton(get, onPick, onDone){
+  const b = h('button',{class:'sw cp-plus',type:'button',title:'Any colour','aria-label':'Pick any colour','aria-haspopup':'dialog','aria-expanded':'false'});
+  b.addEventListener('click', () => { if (CP && CP.anchor === b) closeColourPicker(); else openColourPicker(b, get(), onPick, onDone); });
+  return b;
+}
 function h(tag, attrs, ...kids){
   const n = document.createElement(tag);
   for (const [k,v] of Object.entries(attrs||{})) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n && k !== 'style') n[k] = v; else n.setAttribute(k, v); }
@@ -1470,7 +1569,8 @@ function removeSel(){
     S.wave = w === 'both' ? (el.part === 'top' ? 'bottom' : 'top') : 'none';
     syncControls();
   }
-  const ids = new Set([S.sel, ...(el?.kids||[])]);
+  // a note takes its writing with it; a designed card leaves its words on the page
+  const ids = new Set([S.sel, ...(el && el.type !== 'shape' ? el.kids||[] : [])]);
   S.els = S.els.filter(e => !ids.has(e.id));
   S.sel = null; renderQuickFields(); renderInspector(); render();
 }
@@ -1486,8 +1586,12 @@ function renderInspector(){
   const guard = () => { if (!commitOnce.done) { pushUndo(); commitOnce.done = true; setTimeout(() => commitOnce.done = false, 800); } };
   const swatches = (list, get, set) => {
     const wrap = h('div',{class:'swatches'});
-    for (const [hex,name] of list) wrap.append(h('button',{class:'sw',title:name,style:`background:${hex}`,'aria-pressed':String(get().toLowerCase()===hex),onclick:()=>{guard();set(hex);render();renderInspector();}}));
-    wrap.append(h('input',{type:'color',value:get(),title:'Custom color',oninput:change(e=>{guard();set(e.target.value);})}));
+    const cur = () => String(get() || '').toLowerCase(), brand = new Set(list.map(([hex]) => hex.toLowerCase()));
+    const sw = (hex, name) => wrap.append(h('button',{class:'sw',title:name,style:`background:${hex}`,'aria-pressed':String(cur()===hex.toLowerCase()),onclick:()=>{guard();set(hex);render();renderInspector();}}));
+    for (const [hex,name] of list) sw(hex, name);
+    // colours picked lately, after the brand ones
+    for (const hex of recentColours().filter(c => !brand.has(c)).slice(0, 4)) sw(hex, 'Recent colour ' + hex.toUpperCase());
+    wrap.append(colourButton(get, v=>{guard();set(v);render();}, (v, changed)=>{ if (changed) renderInspector(); }));
     return wrap;
   };
   const seg = (opts, get, set) => { const s = h('div',{class:'seg'}); for (const [v,l] of opts) s.append(h('button',{'aria-pressed':String(get()===v),onclick:()=>{guard();set(v);render();renderInspector();}}, l)); return s; };
@@ -1550,6 +1654,14 @@ function renderInspector(){
     box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A sticker. Drag to move, corners to resize.'));
     box.append(row('Size', h('input',{type:'range',min:Math.round(W()*0.04),max:Math.round(W()*0.45),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
     box.append(row('Tilt', h('input',{type:'range',min:-40,max:40,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;})})));
+  }
+  else if (el.type === 'shape') {
+    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, (el.kids||[]).length ? 'A card. Drag to move it (its words come along), corners to resize, Delete to take it off.' : 'A shape. Drag to move, corners to resize, Delete to take it off.'));
+    const fills = [], seen = new Set();
+    for (const [hex,name] of [...(typeof NOTE_FILLS !== 'undefined' ? NOTE_FILLS : []), ...COLORS]) if (!seen.has(hex.toLowerCase())) { seen.add(hex.toLowerCase()); fills.push([hex,name]); }
+    box.append(row('Colour', swatches(fills, ()=>el.fill||'#ffffff', v=>el.fill=v)));
+    box.append(row('Tilt', h('input',{type:'range',min:-30,max:30,value:Math.round((el.rot||0)*180/Math.PI),oninput:change(e=>{guard();el.rot=e.target.value*Math.PI/180;})})));
+    if (el.shadow !== undefined) box.append(chk('Soft shadow', ()=>!!el.shadow, v=>el.shadow = v ? 'rgba(40,40,40,0.18)' : null));
   }
   else if (el.type === 'tape') {
     box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A piece of tape. Drag to move, corners to resize, Delete to take it off.'));

@@ -11,6 +11,7 @@ const DESIGNS = {};
 let DESIGN_FRESH = false;            // true while a layout is first put on the page: photos are placed, decorations added
 function design(id, o){ DESIGNS[id] = Object.assign({ id, photos:0, ground:'paper', frame:null, fields:[['headline','Headline','textarea']] }, o); }
 const isDesign = t => !!DESIGNS[t || S.template];
+const MOVABLE_SHAPES = new Set(['rect', 'ruled', 'calendar', 'circle', 'burst', 'ring']);
 const BLUE_FOOT = { style:'a', wave:'bottom' }, WHITE_FOOT = { style:'c', wave:'bottom' };
 
 // ---------- drawing: shapes, styled photos, pill labels ----------
@@ -133,7 +134,10 @@ function designKit(){
   // tape is its own piece, so the team can move, resize or turn it like a sticker
   const shape = (kind, o = {}) => { const z = o.z; delete o.z;
     if (kind === 'tape') return add(Object.assign({ id:'tape-' + (++n), type:'tape', art:null }, o), z ?? 5);
-    return add(Object.assign({ id:'shape-' + (++n), type:'shape', kind, lock:true }, o), z ?? 5); };
+    // cards and badges can be picked up and moved; bands that run the width of the page stay put
+    const el = Object.assign({ id:'shape-' + (++n), type:'shape', kind }, o);
+    if (!MOVABLE_SHAPES.has(kind) || (el.w || 0) >= w*0.9) el.lock = true;
+    return add(el, z ?? 5); };
   const photo = (slot, box, o = {}) => {
     const id = 'photo-' + slot, el = had(id);
     if (!el || el.type !== 'image') return add({ id, type:'shape', kind:'slot', x:box.x, y:box.y, w:box.w, h:box.h, r:o.r || 0, rot:o.rot || 0, fill:'#e3eef1' }, o.z ?? 2);
@@ -167,7 +171,17 @@ function designKit(){
     for (const e of live) { e.x = cx + pad(e)/2; e.y = y; e.w = wOf(e) + 2; cx += wOf(e) + pad(e) + gap; }
     return y + Math.max(...live.map(e => e.size*(e.lh || 1.1) + e.size*(e.padY ?? 0.42)*2));
   };
-  const done = () => list.map((r, i) => [r, i]).sort((a, b) => a[0].z - b[0].z || a[1] - b[1]).map(([r]) => r.el);
+  const done = () => {
+    const out = list.map((r, i) => [r, i]).sort((a, b) => a[0].z - b[0].z || a[1] - b[1]).map(([r]) => r.el);
+    // a card carries the words sitting on it (a layout can also name them, like a step's number beside its card)
+    out.forEach((c, i) => {
+      if (c.type !== 'shape' || c.lock || c.kids) return;
+      c.kids = out.slice(i + 1).filter(e => { if (e.type !== 'text') return false;
+        const b = bbox(ctx, e), cx = b.x + b.w/2, cy = b.y + b.h/2;
+        return cx > c.x && cx < c.x + c.w && cy > c.y && cy < c.y + c.h; }).map(e => e.id);
+    });
+    return out;
+  };
   return { w, h, u, X, Y, Z, t, label, body, shape, photo, sticker, mark, hOf, wOf, end, fit, lines, row, done };
 }
 // the brand's gold pill label ("LEARNER SPOTLIGHT")
@@ -417,7 +431,7 @@ design('q-tips', { family:'question', name:'Three tips', ground:'paper', frame:B
     let y = top + Math.max(0, (floor - top - total())/2);
     items.forEach((e, i) => {
       const ch = k.hOf(e) + padY*2;
-      k.shape('rect', { x:X(198), y, w:X(802), h:ch, r:Z(22), fill:fills[i], rot:e.tilt, shadow:'rgba(40,40,40,0.18)' });
+      k.shape('rect', { x:X(198), y, w:X(802), h:ch, r:Z(22), fill:fills[i], rot:e.tilt, shadow:'rgba(40,40,40,0.18)', kids:['item-' + (i + 1), 'num-' + (i + 1)] });
       e.y = y + padY;
       k.t('num-' + (i + 1), String(i + 1), { x:X(76), y: y + ch/2 - Z(120)*0.5, w:X(100), size:Z(120), align:'center', color:GOLD, lh:1 });
       y += ch + gap;
