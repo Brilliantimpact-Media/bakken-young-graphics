@@ -970,7 +970,8 @@ async function boot(){
     .then(id => { if (id && id.email) {
       const name = String(id.name || (id.idp_claims && id.idp_claims.name) || '').trim();
       ST.me = { email: id.email, name: name && !name.includes('@') ? name : '' };
-      if (ST.me.name) api('team.hello', { name: ST.me.name }).then(() => loadTeam(true)).catch(() => {});
+      const hello = ST.me.name || store.get('cal-reviewer');
+      if (hello && !hello.includes('@')) api('team.hello', { name: hello }).then(() => loadTeam(true)).then(() => livePoll()).catch(() => {});
       if (ST.open && WS.mode === 'content') renderWorkspace(); const w = $('#mWho'); w.textContent = 'Signed in as ' + id.email; w.title = id.email; w.hidden = false; } }).catch(() => {});
   $('#mDownload').onclick = downloadMonth;
   const bell = $('#bellBtn'), panel = $('#bellPanel');
@@ -1054,14 +1055,24 @@ async function loadTeam(force){
 }
 const reEsc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const nameRe = m => new RegExp('@' + reEsc(m.name) + '(?![\\p{L}\\p{N}_])', 'iu');
-const mentionsIn = text => (TEAM.members || []).filter(m => nameRe(m).test(text || ''));
+// Everyone on the team list, then anyone who has written notes here but hasn't opened the calendar
+// since @mentions came in (known by their name only; a mention waits for them under it)
+function mentionable(){
+  const list = (TEAM.members || []).slice(), have = new Set(list.map(m => m.name.toLowerCase()));
+  for (const m of Object.values(ST.months)) for (const p of (m.data && m.data.posts) || []) for (const f of p.feedback || []) {
+    const n = String(f.name || '').trim();
+    if (n && !n.includes('@') && !/^(team|local)$/i.test(n) && !have.has(n.toLowerCase())) { have.add(n.toLowerCase()); list.push({ name: n, email: null, pending: true }); }
+  }
+  return list.sort((a, b) => a.name.localeCompare(b.name));
+}
+const mentionsIn = text => mentionable().filter(m => nameRe(m).test(text || ''));
 const teamNote = (note, decision) => {
-  const to = mentionsIn(note).map(m => m.email);
+  const to = mentionsIn(note).filter(m => m.email).map(m => m.email);
   return Object.assign({ note, name: reviewer(), at: new Date().toISOString(), decision }, to.length ? { mentions: to } : {});
 };
 // a note's text with each @Name picked out
 function withMentions(text){
-  const names = (TEAM.members || []).map(m => reEsc(m.name)).sort((a, b) => b.length - a.length);
+  const names = mentionable().map(m => reEsc(m.name)).sort((a, b) => b.length - a.length);
   if (!names.length || !String(text).includes('@')) return [text];
   return String(text).split(new RegExp('(@(?:' + names.join('|') + ')(?![\\p{L}\\p{N}_]))', 'iu')).map((part, i) => i % 2 ? el('span', { class:'mention' }, part) : part);
 }
@@ -1069,11 +1080,12 @@ async function notifyMentions(p, note){
   if (!note.includes('@')) return;
   try { await loadTeam(); } catch { return; }
   const me = String(TEAM.me || (ST.me && ST.me.email) || '').toLowerCase();
-  const to = mentionsIn(note).filter(m => m.email !== me);
+  const myName = String(ST.me && ST.me.name || reviewer() || '').toLowerCase();
+  const to = mentionsIn(note).filter(m => m.email ? m.email !== me : m.name.toLowerCase() !== myName);
   if (!to.length) return;
   try {
     const j = await api('mention.send', { client: client().name, month: curKey(), postId: p.id, topic: p.title || titleOf(p), iso: p.iso, note,
-      byName: ST.me && ST.me.name ? ST.me.name : reviewer(), to: to.map(m => m.email) });
+      byName: ST.me && ST.me.name ? ST.me.name : reviewer(), to: to.filter(m => m.email).map(m => m.email), toNames: to.filter(m => !m.email).map(m => m.name) });
     const names = to.map(m => m.name).join(', ');
     toast('Notified ' + names);
   } catch (err) { toast('The note is saved, but ' + to.map(m => m.name).join(', ') + ' couldn\u2019t be notified: ' + err.message); }
@@ -1089,8 +1101,8 @@ function closeMentions(){ if (MP.box) MP.box.hidden = true; MP.ta = null; }
 function drawMentions(){
   const box = MP.box;
   box.replaceChildren(...(MP.list.length ? MP.list.map((m, i) => el('button', { type:'button', role:'option', 'aria-selected': String(i === MP.at),
-      onmousedown: e => { e.preventDefault(); pickMention(m); } }, el('b', {}, m.name), el('small', {}, m.email)))
-    : [el('div', { class:'none' }, TEAM.members && TEAM.members.length ? 'No one by that name. Add people in More, Team for @mentions.' : 'Loading the team\u2026')]));
+      onmousedown: e => { e.preventDefault(); pickMention(m); } }, el('b', {}, m.name), el('small', {}, m.email || 'Gets it next time they open the calendar')))
+    : [el('div', { class:'none' }, TEAM.members ? 'No one by that name. Add people in More, Team for @mentions.' : 'Loading the team\u2026')]));
   const r = MP.ta.getBoundingClientRect();
   box.hidden = false;
   const h = box.offsetHeight, below = r.bottom + 4 + h < innerHeight;
@@ -1101,7 +1113,7 @@ async function showMentions(ta){
   if (!hit) return closeMentions();
   if (!MP.box) { MP.box = el('div', { class:'mpick', role:'listbox', 'aria-label':'Team members', hidden:true }); document.body.append(MP.box); }
   MP.ta = ta; MP.from = hit.from;
-  const filter = () => (TEAM.members || []).filter(m => !hit.q || m.name.toLowerCase().split(/\s+/).some(w => w.startsWith(hit.q)) || m.name.toLowerCase().startsWith(hit.q) || m.email.startsWith(hit.q)).slice(0, 8);
+  const filter = () => mentionable().filter(m => !hit.q || m.name.toLowerCase().split(/\s+/).some(w => w.startsWith(hit.q)) || m.name.toLowerCase().startsWith(hit.q) || (m.email || '').startsWith(hit.q)).slice(0, 8);
   MP.list = filter(); MP.at = 0; drawMentions();
   if (!TEAM.members) { try { await loadTeam(); } catch {} if (MP.ta === ta) { MP.list = filter(); drawMentions(); } }
 }

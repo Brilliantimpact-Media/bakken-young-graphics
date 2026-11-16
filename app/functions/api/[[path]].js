@@ -578,8 +578,12 @@ const ACTIONS = {
     const name = cleanName(b.name);
     if (!name || !ctx.user.includes('@')) return { ok: true };
     await ensureTeam(env);
-    await env.DB.prepare(`INSERT INTO team (email, name, seen_at) VALUES (?, ?, ?)
-      ON CONFLICT (email) DO UPDATE SET name = COALESCE(team.name, excluded.name)`).bind(ctx.user.toLowerCase(), name, now()).run();
+    const me = ctx.user.toLowerCase();
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO team (email, name, seen_at) VALUES (?, ?, ?)
+        ON CONFLICT (email) DO UPDATE SET name = COALESCE(team.name, excluded.name)`).bind(me, name, now()),
+      // mentions written to this name before they had signed in since @mentions came in are theirs now
+      env.DB.prepare('UPDATE mentions SET to_user = ? WHERE to_user = ?').bind(me, 'name:' + name.toLowerCase())]);
     return { ok: true };
   },
   // names changed, people added before they've signed in, or taken off the list
@@ -605,12 +609,18 @@ const ACTIONS = {
     const members = await teamMembers(env), me = String(ctx.user).toLowerCase();
     const to = [...new Set((Array.isArray(b.to) ? b.to : []).map(e => String(e).toLowerCase()))]
       .filter(e => e !== me && members.some(m => m.email === e)).slice(0, 20);
+    // someone known only by the name on their notes (not signed in since @mentions came in): it waits
+    // under that name and becomes theirs when they next open the calendar
+    for (const n of (Array.isArray(b.toNames) ? b.toNames : []).slice(0, 10)) {
+      const name = cleanName(n);
+      if (name && !members.some(m => m.name.toLowerCase() === name.toLowerCase())) to.push('name:' + name.toLowerCase());
+    }
     if (!to.length) return { ok: true, sent: 0, emailed: 0 };
     const byName = cleanName(b.byName) || (members.find(m => m.email === me) || {}).name || prettyName(me);
     const topic = String(b.topic || '').slice(0, 200), iso = /^\d{4}-\d{2}-\d{2}$/.test(b.iso || '') ? b.iso : null, at = now();
     await env.DB.batch(to.map(e => env.DB.prepare(`INSERT INTO mentions (to_user, by_user, by_name, client, month, post_id, topic, iso, note, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(e, me, byName, b.client, b.month, b.postId, topic, iso, note, at)));
-    const emailed = await mailMention(env, to, { byName, client: b.client, month: b.month, postId: b.postId, topic, iso, note });
+    const emailed = await mailMention(env, to.filter(e => e.includes('@')), { byName, client: b.client, month: b.month, postId: b.postId, topic, iso, note });
     return { ok: true, sent: to.length, emailed };
   },
 };
