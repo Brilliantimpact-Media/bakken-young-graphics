@@ -225,6 +225,13 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .row:hover{border-color:var(--accent)}
 .row .media{aspect-ratio:4/5;border-radius:10px;background:var(--pend-soft);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:6px}
 .row .media img{width:100%;height:100%;object-fit:cover;display:block}
+/* a carousel's other slides, small, under its cover */
+.row .cover{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mini span{position:relative;aspect-ratio:4/5;border-radius:4px;overflow:hidden;background:var(--pend-soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
+.mini img{width:100%;height:100%;object-fit:cover;display:block}
+.mini .more img{position:absolute;inset:0;opacity:.35}
+.mini .more b{position:relative;color:var(--ink);font-size:11px}
 .when{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);font-weight:500}
 .when b{color:var(--ink);font-family:var(--display);font-size:16px}
 .chip{font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;border:1px solid var(--line);background:var(--surface-2);text-transform:uppercase;letter-spacing:.04em;color:var(--catText,var(--muted))}
@@ -1198,6 +1205,19 @@ function calView(list){
     el('div', { class:'grid' }, ...cells));
 }
 
+// A carousel's slides after the cover, as small thumbnails, so it reads as a carousel at a glance
+// (three and a +N tile when there are more than five). Slides not built yet show their number.
+function miniSlides(p){
+  if (p.format !== 'carousel' || (p.slides || []).length < 2) return null;
+  const urls = p.slides.map((sl, i) => (((p.slideGraphics || [])[i] || {}).graphic || {}).url || null);
+  if (!urls.some(Boolean)) return null;
+  const at = urls.indexOf(coverOf(p)), rest = urls.map((u, i) => [u, i]).filter(([, i]) => i !== (at >= 0 ? at : 0));
+  const fit = rest.length > 4 ? 3 : 4, extra = rest.length - fit;
+  const img = u => u ? el('img', { src: u, alt:'', loading:'lazy' }) : null;
+  return el('div', { class:'mini', 'aria-hidden':'true' },
+    ...rest.slice(0, fit).map(([u, i]) => el('span', { title:'Slide ' + (i + 1) }, img(u) || String(i + 1))),
+    extra > 0 ? el('span', { class:'more', title: p.slides.length + ' slides' }, img(rest[fit][0]), el('b', {}, '+' + extra)) : null);
+}
 function listView(list){
   if (!list.length) return el('div', { class:'empty' }, cur() && cur().data.posts.length ? 'Nothing here. Try another filter.' : 'No posts this month yet.');
   const out = []; let wk = null;
@@ -1206,7 +1226,7 @@ function listView(list){
     if (mon.toDateString() !== wk) { wk = mon.toDateString(); out.push(el('div', { class:'week' }, 'Week of ' + mon.toLocaleDateString('en-US', { month:'long', day:'numeric' }))); }
     const k = catOf(p.bucket), st = shown(p), cover = coverOf(p);
     out.push(el('button', { class:'row' + (bizColor(p) ? ' biz' : ''), style: bizColor(p) ? '--biz:' + bizColor(p) : null, onclick: () => openPost(p.id) },
-      el('div', { class:'media' }, cover ? el('img', { src: cover, alt:'', loading:'lazy' }) : 'No graphic yet'),
+      el('div', { class:'cover' }, el('div', { class:'media' }, cover ? el('img', { src: cover, alt:'', loading:'lazy' }) : 'No graphic yet'), miniSlides(p)),
       el('div', {},
         el('div', { class:'when' }, el('b', {}, longDay(p.iso)), brandById(p.brand) ? el('span', { class:'chip' }, brandById(p.brand).label) : null, p.bucket ? topicTag(p) : null,
           el('span', { class:'chip' }, (FORMAT_LABEL[p.format] || p.format) + (p.format === 'carousel' ? ' · ' + p.slides.length : '')),
