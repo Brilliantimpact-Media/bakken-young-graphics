@@ -28,7 +28,7 @@ const ONE_BRAND = 'Each date names the one business its post is for. Write every
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const now = () => new Date().toISOString();
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env, params, waitUntil }) {
   const parts = params.path || [];
   const url = new URL(request.url);
   try {
@@ -43,6 +43,8 @@ export async function onRequest({ request, env, params }) {
     }
     const user = teamUser(request, env);
     if (!user) return json({ ok: false, error: 'Sign in through the team login first' }, 401);
+    // everyone who signs in joins the team list, so they can be @mentioned
+    if (!SEEN.has(user) && user.includes('@')) { SEEN.add(user); const w = seen(env, user); if (waitUntil) waitUntil(w); else await w; }
     if (parts[0] === 'file' && request.method === 'GET') return fileGet(env, parts.slice(1).join('/'));
     if (parts.length === 0 && request.method === 'POST') {
       const b = await request.json();
@@ -58,7 +60,8 @@ export async function onRequest({ request, env, params }) {
 
 // Cloudflare Access puts the signed-in person's email on every request it lets through.
 export function teamUser(request, env) {
-  if (env.AUTH_MODE === 'off') return 'local';
+  // locally, a test can sign in as someone else with an x-dev-user header
+  if (env.AUTH_MODE === 'off') return request.headers.get('x-dev-user') || 'local';
   return request.headers.get('cf-access-authenticated-user-email');
 }
 
@@ -545,17 +548,70 @@ const ACTIONS = {
   // The open calendar asks every few seconds: the month's revision (did anyone, often a client,
   // save it?) and the newest client response. Two one-row reads; the full list is only fetched
   // when the newest response changes.
-  live: async (env, b) => {
-    const [m, r] = await env.DB.batch([
+  live: async (env, b, ctx) => {
+    await ensureTeam(env);
+    const [m, r, n] = await env.DB.batch([
       env.DB.prepare('SELECT rev FROM months WHERE client = ? AND month = ?').bind(b.client || '', b.month || ''),
-      env.DB.prepare('SELECT MAX(id) AS latest FROM responses')]);
-    return { ok: true, rev: m.results[0] ? m.results[0].rev : 0, latest: (r.results[0] && r.results[0].latest) || 0 };
+      env.DB.prepare('SELECT MAX(id) AS latest FROM responses'),
+      env.DB.prepare('SELECT MAX(id) AS latest FROM mentions WHERE to_user = ?').bind(ctx.user)]);
+    return { ok: true, rev: m.results[0] ? m.results[0].rev : 0, latest: latestKey(r, n) };
   },
   'notices.list': async (env, b, ctx) => ({ ok: true, ...(await notices(env, ctx.user)) }),
   'notices.read': async (env, b, ctx) => {
-    const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 100);
-    if (ids.length) await env.DB.batch(ids.map(id => env.DB.prepare('INSERT OR IGNORE INTO notice_reads (user, response_id) VALUES (?, ?)').bind(ctx.user, id)));
+    const all = (Array.isArray(b.ids) ? b.ids : []).slice(0, 100);
+    const ids = all.map(Number).filter(n => Number.isInteger(n) && n > 0);
+    // a mention's id is "m" and its number
+    const mids = all.map(x => /^m(\d+)$/.exec(String(x))).filter(Boolean).map(x => Number(x[1]));
+    const at = now();
+    await ensureTeam(env);
+    const q = ids.map(id => env.DB.prepare('INSERT OR IGNORE INTO notice_reads (user, response_id) VALUES (?, ?)').bind(ctx.user, id))
+      .concat(mids.map(id => env.DB.prepare('UPDATE mentions SET read_at = ? WHERE id = ? AND to_user = ? AND read_at IS NULL').bind(at, id, ctx.user)));
+    if (q.length) await env.DB.batch(q);
     return { ok: true };
+  },
+
+  // ---------- the team and @mentions ----------
+  // Everyone who has signed in, plus anyone added by hand, with the name shown after the @
+  'team.list': async (env, b, ctx) => ({ ok: true, me: ctx.user, members: await teamMembers(env) }),
+  // the name the team login gives a person, kept unless someone has already set one for them
+  'team.hello': async (env, b, ctx) => {
+    const name = cleanName(b.name);
+    if (!name || !ctx.user.includes('@')) return { ok: true };
+    await ensureTeam(env);
+    await env.DB.prepare(`INSERT INTO team (email, name, seen_at) VALUES (?, ?, ?)
+      ON CONFLICT (email) DO UPDATE SET name = COALESCE(team.name, excluded.name)`).bind(ctx.user.toLowerCase(), name, now()).run();
+    return { ok: true };
+  },
+  // names changed, people added before they've signed in, or taken off the list
+  'team.save': async (env, b) => {
+    await ensureTeam(env);
+    const q = [];
+    for (const m of (Array.isArray(b.members) ? b.members : []).slice(0, 100)) {
+      const email = String(m.email || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) return { ok: false, error: 'That doesn\u2019t look like an email address: ' + email };
+      q.push(env.DB.prepare(`INSERT INTO team (email, name, seen_at) VALUES (?, ?, NULL)
+        ON CONFLICT (email) DO UPDATE SET name = excluded.name`).bind(email, cleanName(m.name) || null));
+    }
+    for (const e of (Array.isArray(b.remove) ? b.remove : []).slice(0, 100)) q.push(env.DB.prepare('DELETE FROM team WHERE email = ?').bind(String(e).toLowerCase()));
+    if (q.length) await env.DB.batch(q);
+    return { ok: true, members: await teamMembers(env) };
+  },
+  // A note that @mentions people: each one gets it in their own notifications. (An email goes too only
+  // if Resend is ever set up: RESEND_API_KEY and ALERT_EMAIL_FROM. It isn't, by choice, for now.)
+  'mention.send': async (env, b, ctx) => {
+    if (!(b.client in CLIENT_SLUGS) || !/^\d{4}-\d{2}$/.test(b.month || '') || !/^[\w-]{1,40}$/.test(b.postId || '')) return { ok: false, error: 'bad request' };
+    const note = String(b.note || '').trim().slice(0, 2000);
+    if (!note) return { ok: false, error: 'note' };
+    const members = await teamMembers(env), me = String(ctx.user).toLowerCase();
+    const to = [...new Set((Array.isArray(b.to) ? b.to : []).map(e => String(e).toLowerCase()))]
+      .filter(e => e !== me && members.some(m => m.email === e)).slice(0, 20);
+    if (!to.length) return { ok: true, sent: 0, emailed: 0 };
+    const byName = cleanName(b.byName) || (members.find(m => m.email === me) || {}).name || prettyName(me);
+    const topic = String(b.topic || '').slice(0, 200), iso = /^\d{4}-\d{2}-\d{2}$/.test(b.iso || '') ? b.iso : null, at = now();
+    await env.DB.batch(to.map(e => env.DB.prepare(`INSERT INTO mentions (to_user, by_user, by_name, client, month, post_id, topic, iso, note, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(e, me, byName, b.client, b.month, b.postId, topic, iso, note, at)));
+    const emailed = await mailMention(env, to, { byName, client: b.client, month: b.month, postId: b.postId, topic, iso, note });
+    return { ok: true, sent: to.length, emailed };
   },
 };
 
@@ -595,7 +651,71 @@ async function notices(env, user) {
     i.gone = !!i.postId && !p;
     i.read = read.has(i.id) || i.at < old;
   });
-  return { items, latest: rows.length ? rows[0].id : 0, unread: items.filter(i => !i.read).length };
+  // and the notes that @mentioned this team member
+  await ensureTeam(env);
+  const mine = (await env.DB.prepare('SELECT * FROM mentions WHERE to_user = ? ORDER BY id DESC LIMIT 50').bind(String(user).toLowerCase()).all()).results;
+  for (const x of mine) items.push({ id: 'm' + x.id, kind: 'mention', client: x.client, clientFull: CLIENT_NAMES[x.client] || x.client, slug: CLIENT_SLUGS[x.client] || null,
+    month: x.month, postId: x.post_id, name: x.by_name || prettyName(x.by_user || ''), note: x.note || '', at: x.created_at, count: 1,
+    topic: x.topic || '', iso: x.iso, gone: false, read: !!x.read_at });
+  items.sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
+  const latest = (rows.length ? rows[0].id : 0) + '-' + (mine.length ? mine[0].id : 0);
+  return { items, latest, unread: items.filter(i => !i.read).length };
+}
+const latestKey = (r, n) => ((r.results[0] && r.results[0].latest) || 0) + '-' + ((n.results[0] && n.results[0].latest) || 0);
+
+// ---------- the team list ----------
+// Made on first use. `team` is everyone who can be @mentioned (they joined by signing in, or were
+// added by hand); `mentions` is one row per person named in a note, read or not.
+const SEEN = new Set();
+let TEAM_READY = false;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const cleanName = v => String(v || '').replace(/[\u0000-\u001f<>@]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+// "jane.doe@x.com" reads as "Jane Doe" until a name is set
+const prettyName = email => String(email).split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ') || email;
+async function ensureTeam(env) {
+  if (TEAM_READY) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS team (email TEXT PRIMARY KEY, name TEXT, seen_at TEXT)'),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS mentions (id INTEGER PRIMARY KEY AUTOINCREMENT, to_user TEXT NOT NULL, by_user TEXT, by_name TEXT,
+      client TEXT NOT NULL, month TEXT NOT NULL, post_id TEXT, topic TEXT, iso TEXT, note TEXT, created_at TEXT NOT NULL, read_at TEXT)`),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS mentions_to ON mentions (to_user, id)')]);
+  TEAM_READY = true;
+}
+async function seen(env, user) {
+  try { await ensureTeam(env);
+    await env.DB.prepare(`INSERT INTO team (email, name, seen_at) VALUES (?, NULL, ?) ON CONFLICT (email) DO UPDATE SET seen_at = excluded.seen_at`).bind(user.toLowerCase(), now()).run();
+  } catch {}
+}
+async function teamMembers(env) {
+  await ensureTeam(env);
+  return (await env.DB.prepare('SELECT email, name, seen_at FROM team').all()).results
+    .map(r => ({ email: r.email, name: r.name || prettyName(r.email), signedIn: !!r.seen_at }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+// The mention email, one per person, through Resend (the same RESEND_API_KEY and ALERT_EMAIL_FROM
+// as the client alerts). Returns how many went out; without those settings it's 0 and the bell
+// still has it.
+async function mailMention(env, to, m) {
+  if (!env.RESEND_API_KEY || !env.ALERT_EMAIL_FROM) return 0;
+  const site = env.APP_URL || 'https://greenlit.brilliantimpact.com';
+  const link = site + '/calendar/?client=' + (CLIENT_SLUGS[m.client] || '') + '&month=' + m.month + '#post=' + m.postId;
+  const [y, mo, d] = (m.iso || '').split('-').map(Number);
+  const day = m.iso ? new Date(Date.UTC(y, mo - 1, d)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
+  const about = [day, m.topic].filter(Boolean).join(': ') || 'a post';
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const subject = m.byName + ' mentioned you on ' + (CLIENT_NAMES[m.client] || m.client) + (m.topic ? ': ' + m.topic : '');
+  const text = m.byName + ' mentioned you in a note on ' + about + ' (' + (CLIENT_NAMES[m.client] || m.client) + ').\n\n' + m.note + '\n\nOpen the post: ' + link;
+  const html = '<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.5;color:#1e2622;max-width:560px">'
+    + '<p><b>' + esc(m.byName) + '</b> mentioned you in a note on <b>' + esc(about) + '</b> (' + esc(CLIENT_NAMES[m.client] || m.client) + ').</p>'
+    + '<blockquote style="margin:16px 0;padding:12px 16px;background:#f3f5f2;border-left:4px solid #19441f;border-radius:6px;white-space:pre-line">' + esc(m.note) + '</blockquote>'
+    + '<p><a href="' + esc(link) + '" style="display:inline-block;background:#19441f;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">Open the post</a></p></div>';
+  let n = 0;
+  await Promise.all(to.map(async e => { try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.ALERT_EMAIL_FROM, to: [e], subject, text, html }) });
+    if (r.ok) n++;
+  } catch {} }));
+  return n;
 }
 
 // ---------- email alerts ----------

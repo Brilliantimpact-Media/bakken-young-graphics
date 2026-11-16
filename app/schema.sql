@@ -87,3 +87,28 @@ CREATE TABLE IF NOT EXISTS gallery (
   updated_at TEXT,
   PRIMARY KEY (client, id)
 );
+
+-- Everyone who can be @mentioned in a note: they join by signing in, or are added by hand in Team.
+-- The API also creates these tables on first use.
+CREATE TABLE IF NOT EXISTS team (
+  email   TEXT PRIMARY KEY,
+  name    TEXT,
+  seen_at TEXT
+);
+
+-- One row per person named in a team note: it shows in their own notifications (the bell).
+CREATE TABLE IF NOT EXISTS mentions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_user    TEXT NOT NULL,
+  by_user    TEXT,
+  by_name    TEXT,
+  client     TEXT NOT NULL,
+  month      TEXT NOT NULL,
+  post_id    TEXT,
+  topic      TEXT,
+  iso        TEXT,
+  note       TEXT,
+  created_at TEXT NOT NULL,
+  read_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS mentions_to ON mentions (to_user, id);

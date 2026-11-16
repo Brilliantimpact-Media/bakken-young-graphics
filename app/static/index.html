@@ -106,6 +106,19 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nitem .nc{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .nitem .nt{color:var(--ink)}
 .nitem .nt b{font-weight:700}
+.nitem.k-mention .nc{color:var(--accent)}
+.mention{color:var(--accent);font-weight:700}
+.mpick{position:fixed;z-index:60;min-width:220px;max-width:320px;max-height:240px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:4px;display:flex;flex-direction:column}
+.mpick[hidden]{display:none}
+.mpick button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:7px;cursor:pointer}
+.mpick button[aria-selected="true"],.mpick button:hover{background:var(--accent-soft)}
+.mpick b{font-size:14px;color:var(--ink)}
+.mpick small{font-size:12px;color:var(--muted)}
+.mpick .none{padding:8px 10px;font-size:13px;color:var(--muted)}
+.team-rows{display:flex;flex-direction:column;gap:8px}
+.team-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center}
+.team-row input{width:100%;min-width:0}
+.team-row .em{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nitem .nq{color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:pre-line}
 .nitem .nf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px}
 .nitem .nf time{color:var(--muted);font-size:12px}
@@ -582,6 +595,7 @@ details.sec.small .in{padding:12px 14px}
           <button id="mPhotos" role="menuitem"><svg class="i"><use href="#i-image"/></svg>Photo library</button>
           <button id="mGallery" role="menuitem" title="Every graphic made for this account, by quarter"><svg class="i"><use href="#i-static"/></svg>Generator gallery</button>
           <button id="mSettings" role="menuitem"><svg class="i"><use href="#i-gear"/></svg>Account settings &amp; guide</button>
+          <button id="mTeam" role="menuitem" title="Who can be @mentioned in notes, and the names shown"><svg class="i"><use href="#i-gear"/></svg>Team for @mentions</button>
           <button id="mStudio" role="menuitem" title="For a flyer or graphic that isn’t on the calendar. Download it when it’s done."><svg class="i"><use href="#i-open"/></svg>Make a one-off graphic</button>
           <hr>
           <button id="mReset" role="menuitem" class="danger"><svg class="i"><use href="#i-trash"/></svg>Reset this month…</button>
@@ -786,8 +800,9 @@ const shown = p => p.status === 'approved' && hasGraphic(p) ? 'graphic' : p.stat
 const coverOf = p => (p.graphic && p.graphic.url) || ((p.slideGraphics || []).find(g => g && g.graphic) || {}).graphic?.url || null;
 function setStatus(p, status, why){
   p.status = status; p.approved = status === 'approved';
-  if (why) p.feedback.push({ note: why, name: reviewer(), at: new Date().toISOString(), decision: status });
+  if (why) p.feedback.push(teamNote(why, status));
   touch(p);
+  if (why) notifyMentions(p, why);
 }
 
 // ---------- loading and saving months ----------
@@ -946,7 +961,7 @@ async function boot(){
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
   menu.addEventListener('click', () => { menu.hidden = true; });
   $('#mReview').onclick = reviewLink; $('#mPrint').onclick = printReport;
-  $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings; $('#mPhotos').onclick = openPhotos; $('#mGallery').onclick = openGallery;
+  $('#mEvents').onclick = openEvents; $('#mSettings').onclick = openSettings; $('#mTeam').onclick = openTeam; $('#mPhotos').onclick = openPhotos; $('#mGallery').onclick = openGallery;
   $('#mStudio').onclick = () => window.open('/' + ST.slug + '/', '_blank', 'noopener');
   $('#mReset').onclick = resetMonth;
   $('#mSignOut').onclick = signOut;
@@ -955,6 +970,7 @@ async function boot(){
     .then(id => { if (id && id.email) {
       const name = String(id.name || (id.idp_claims && id.idp_claims.name) || '').trim();
       ST.me = { email: id.email, name: name && !name.includes('@') ? name : '' };
+      if (ST.me.name) api('team.hello', { name: ST.me.name }).then(() => loadTeam(true)).catch(() => {});
       if (ST.open && WS.mode === 'content') renderWorkspace(); const w = $('#mWho'); w.textContent = 'Signed in as ' + id.email; w.title = id.email; w.hidden = false; } }).catch(() => {});
   $('#mDownload').onclick = downloadMonth;
   const bell = $('#bellBtn'), panel = $('#bellPanel');
@@ -968,6 +984,7 @@ async function boot(){
   catch (err) { if (err.status === 401) ST.signin = true; else ST.offline = true; }
   await go(true);
   startLive();
+  loadTeam().catch(() => {});
 }
 const postFromHash = () => (location.hash.match(/post=([\w-]+)/) || [])[1] || null;
 function step(d, plan){ const t = new Date(ST.y, ST.m + d, 1); ST.y = t.getFullYear(); ST.m = t.getMonth(); go(false, plan); }
@@ -1023,13 +1040,123 @@ async function refreshMonth(m){
   else if (JSON.stringify(after) !== before) renderWorkspace();
 }
 
+// ---------- @mentions in team notes ----------
+// Typing @ in a note (the Review card's notes, and the revision and reject notes) lists the team;
+// picking someone puts "@Name" in the note. When the note is saved, each person named gets it in
+// their own notifications (the bell), with a pop-up. The team is everyone who has signed in, plus
+// anyone added in Team.
+const TEAM = { members: null, me: null, at: 0 };
+async function loadTeam(force){
+  if (!force && TEAM.members && Date.now() - TEAM.at < 120000) return TEAM.members;
+  const j = await api('team.list', {});
+  TEAM.members = j.members || []; TEAM.me = j.me; TEAM.at = Date.now();
+  return TEAM.members;
+}
+const reEsc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const nameRe = m => new RegExp('@' + reEsc(m.name) + '(?![\\p{L}\\p{N}_])', 'iu');
+const mentionsIn = text => (TEAM.members || []).filter(m => nameRe(m).test(text || ''));
+const teamNote = (note, decision) => {
+  const to = mentionsIn(note).map(m => m.email);
+  return Object.assign({ note, name: reviewer(), at: new Date().toISOString(), decision }, to.length ? { mentions: to } : {});
+};
+// a note's text with each @Name picked out
+function withMentions(text){
+  const names = (TEAM.members || []).map(m => reEsc(m.name)).sort((a, b) => b.length - a.length);
+  if (!names.length || !String(text).includes('@')) return [text];
+  return String(text).split(new RegExp('(@(?:' + names.join('|') + ')(?![\\p{L}\\p{N}_]))', 'iu')).map((part, i) => i % 2 ? el('span', { class:'mention' }, part) : part);
+}
+async function notifyMentions(p, note){
+  if (!note.includes('@')) return;
+  try { await loadTeam(); } catch { return; }
+  const me = String(TEAM.me || (ST.me && ST.me.email) || '').toLowerCase();
+  const to = mentionsIn(note).filter(m => m.email !== me);
+  if (!to.length) return;
+  try {
+    const j = await api('mention.send', { client: client().name, month: curKey(), postId: p.id, topic: p.title || titleOf(p), iso: p.iso, note,
+      byName: ST.me && ST.me.name ? ST.me.name : reviewer(), to: to.map(m => m.email) });
+    const names = to.map(m => m.name).join(', ');
+    toast('Notified ' + names);
+  } catch (err) { toast('The note is saved, but ' + to.map(m => m.name).join(', ') + ' couldn\u2019t be notified: ' + err.message); }
+}
+// the list that opens under a note when @ is typed
+const MP = { box: null, ta: null, list: [], at: 0, from: 0 };
+function mentionQuery(ta){
+  const before = ta.value.slice(0, ta.selectionStart);
+  const m = /(^|\s)@([^\s@]{0,30})$/.exec(before);
+  return m ? { q: m[2].toLowerCase(), from: before.length - m[2].length - 1 } : null;
+}
+function closeMentions(){ if (MP.box) MP.box.hidden = true; MP.ta = null; }
+function drawMentions(){
+  const box = MP.box;
+  box.replaceChildren(...(MP.list.length ? MP.list.map((m, i) => el('button', { type:'button', role:'option', 'aria-selected': String(i === MP.at),
+      onmousedown: e => { e.preventDefault(); pickMention(m); } }, el('b', {}, m.name), el('small', {}, m.email)))
+    : [el('div', { class:'none' }, TEAM.members && TEAM.members.length ? 'No one by that name. Add people in More, Team for @mentions.' : 'Loading the team\u2026')]));
+  const r = MP.ta.getBoundingClientRect();
+  box.hidden = false;
+  const h = box.offsetHeight, below = r.bottom + 4 + h < innerHeight;
+  Object.assign(box.style, { left: Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + 'px', top: (below ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + 'px' });
+}
+async function showMentions(ta){
+  const hit = mentionQuery(ta);
+  if (!hit) return closeMentions();
+  if (!MP.box) { MP.box = el('div', { class:'mpick', role:'listbox', 'aria-label':'Team members', hidden:true }); document.body.append(MP.box); }
+  MP.ta = ta; MP.from = hit.from;
+  const filter = () => (TEAM.members || []).filter(m => !hit.q || m.name.toLowerCase().split(/\s+/).some(w => w.startsWith(hit.q)) || m.name.toLowerCase().startsWith(hit.q) || m.email.startsWith(hit.q)).slice(0, 8);
+  MP.list = filter(); MP.at = 0; drawMentions();
+  if (!TEAM.members) { try { await loadTeam(); } catch {} if (MP.ta === ta) { MP.list = filter(); drawMentions(); } }
+}
+function pickMention(m){
+  const ta = MP.ta; if (!ta) return;
+  const end = ta.selectionStart, ins = '@' + m.name + ' ';
+  ta.value = ta.value.slice(0, MP.from) + ins + ta.value.slice(end);
+  const at = MP.from + ins.length; ta.setSelectionRange(at, at);
+  closeMentions(); ta.focus();
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('textarea.mentions')) showMentions(e.target); });
+document.addEventListener('keydown', e => {
+  if (!MP.ta || MP.box.hidden || e.target !== MP.ta) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (MP.list.length) { MP.at = (MP.at + (e.key === 'ArrowDown' ? 1 : MP.list.length - 1)) % MP.list.length; drawMentions(); } }
+  else if ((e.key === 'Enter' || e.key === 'Tab') && MP.list.length) { e.preventDefault(); e.stopPropagation(); pickMention(MP.list[MP.at]); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMentions(); }
+}, true);
+document.addEventListener('focusout', e => { if (e.target === MP.ta) setTimeout(() => { if (document.activeElement !== MP.ta) closeMentions(); }, 120); });
+addEventListener('scroll', () => { if (MP.ta && MP.box && !MP.box.hidden) drawMentions(); }, true);
+
+// The team list: names as they show after the @, people added before they've signed in, or removed
+async function openTeam(){
+  let list; try { list = clone(await loadTeam(true)); } catch (err) { toast('Couldn\u2019t load the team: ' + err.message); return; }
+  const removed = [];
+  const rows = el('div', { class:'team-rows' });
+  const draw = () => rows.replaceChildren(...list.map((m, i) => el('div', { class:'team-row' },
+    el('input', { type:'text', value: m.name, placeholder:'Name', 'aria-label':'Name for ' + (m.email || 'new person'), oninput: e => { m.name = e.target.value; } }),
+    m.isNew ? el('input', { type:'email', value: m.email, placeholder:'name@email.com', 'aria-label':'Email', oninput: e => { m.email = e.target.value.trim(); } })
+      : el('span', { class:'em', title: m.email }, m.email + (m.signedIn ? '' : ' (not signed in yet)')),
+    el('button', { class:'btn sm', 'aria-label':'Remove ' + (m.name || m.email), onclick: () => { if (!m.isNew) removed.push(m.email); list.splice(i, 1); draw(); } }, 'Remove'))));
+  draw();
+  const addBtn = el('button', { class:'btn sm', onclick: () => { list.push({ name:'', email:'', isNew:true }); draw(); rows.lastChild.querySelector('input').focus(); } }, '+ Add someone');
+  const save = el('button', { class:'btn primary' }, 'Save');
+  const msg = el('span', { class:'grow hint' });
+  const dlg = dialog('Team for @mentions', 'Everyone who signs in is added on their own. Type @ in a post\u2019s notes to send one of them a notification.',
+    [rows, el('div', {}, addBtn)], [msg, save]);
+  save.onclick = async () => {
+    const members = list.filter(m => (m.email || '').trim()).map(m => ({ email: m.email.trim(), name: (m.name || '').trim() }));
+    dlg.busy = true; save.disabled = true; msg.textContent = 'Saving\u2026';
+    try { const j = await api('team.save', { members, remove: removed });
+      if (!j.ok) throw new Error(j.error || 'failed');
+      TEAM.members = j.members; TEAM.at = Date.now(); dlg.busy = false; dlg.close(); toast('Team saved'); if (ST.open) renderWorkspace(); }
+    catch (err) { dlg.busy = false; save.disabled = false; msg.textContent = err.message; }
+  };
+}
+
 async function loadNotices(announce){
-  const was = LIVE.latest || 0;
+  const first = !LIVE.items, known = new Set((LIVE.items || []).map(n => n.id));
   const j = await api('notices.list', {});
   LIVE.items = j.items; LIVE.latest = j.latest;
   renderBell();
-  const fresh = announce ? j.items.filter(n => !n.read && n.id > was) : [];
-  if (fresh.length) toast(fresh.length === 1 ? n2text(fresh[0]) : fresh.length + ' new client responses. Open the bell to see them.');
+  // on opening the calendar, mentions waiting from while this person was away pop up too
+  const fresh = announce ? j.items.filter(n => !n.read && !known.has(n.id)) : first ? j.items.filter(n => !n.read && n.kind === 'mention') : [];
+  if (fresh.length) toast(fresh.length === 1 ? n2text(fresh[0]) : fresh.every(n => n.kind === 'mention') ? 'You were mentioned in ' + fresh.length + ' notes. Open the bell to see them.' : fresh.length + ' new notifications. Open the bell to see them.');
 }
 const fullWhen = at => new Date(at).toLocaleString('en-US', { month:'long', day:'numeric', hour:'numeric', minute:'2-digit' });
 const monthName = key => MONTHS[Number(key.slice(5)) - 1] + ' ' + key.slice(0, 4);
@@ -1039,6 +1166,7 @@ function noticeLine(n){
   const topic = n.gone ? 'a post that has since been removed' : n.topic ? '\u201c' + n.topic + '\u201d' : n.iso ? 'the ' + shortDay(n.iso) + ' post' : 'a post';
   const did = { changes:' requested changes to ', approved:' approved ', declined:' declined ', comment:' commented on ',
     edited: n.note === 'Edited the graphic' ? ' edited the graphic for ' : ' edited the text of ' }[n.kind];
+  if (n.kind === 'mention') return [who, ' mentioned you on ' + topic + '.'];
   if (n.kind === 'month') return [who, ' approved the ' + monthName(n.month) + ' calendar' + (n.count ? ' (' + n.count + ' post' + (n.count === 1 ? '' : 's') + ')' : '') + '.'];
   return [who, (did || ' responded to ') + topic + '.'];
 }
@@ -1046,19 +1174,19 @@ const n2text = n => n.clientFull + ': ' + noticeLine(n).map(x => typeof x === 's
 function renderBell(){
   const unread = (LIVE.items || []).filter(n => !n.read).length, badge = $('#bellCount'), bell = $('#bellBtn');
   badge.hidden = !unread; badge.textContent = unread > 9 ? '9+' : String(unread);
-  bell.setAttribute('aria-label', 'Client activity' + (unread ? ', ' + unread + ' unread' : ''));
-  bell.title = unread ? unread + ' new from clients' : 'Client activity';
+  bell.setAttribute('aria-label', 'Notifications' + (unread ? ', ' + unread + ' unread' : ''));
+  bell.title = unread ? unread + ' new' : 'Notifications: client activity and @mentions';
   const panel = $('#bellPanel'); if (panel.hidden) return;
   const items = LIVE.items;
   panel.replaceChildren(
-    el('div', { class:'nh' }, el('b', {}, 'Client activity'),
+    el('div', { class:'nh' }, el('b', {}, 'Notifications'),
       unread ? el('button', { class:'btn link', onclick: () => markRead(items.filter(n => !n.read)) }, 'Mark all as read') : null),
     ...(!items ? [el('div', { class:'nempty' }, 'Loading\u2026')]
-      : !items.length ? [el('div', { class:'nempty' }, 'Nothing yet. When a client approves, comments on or asks for changes to a post, it shows here.')]
+      : !items.length ? [el('div', { class:'nempty' }, 'Nothing yet. When a client approves, comments on or asks for changes to a post, or someone @mentions you in a note, it shows here.')]
       : items.map(n => el('div', { class:'nitem k-' + n.kind + (n.read ? '' : ' unread') },
           el('span', { class:'ndot', 'aria-hidden':'true' }),
           el('div', { class:'nb' },
-            el('span', { class:'nc' }, n.clientFull + (n.read ? '' : ' \u00b7 New')),
+            el('span', { class:'nc' }, (n.kind === 'mention' ? '@ Mention \u00b7 ' : '') + n.clientFull + (n.read ? '' : ' \u00b7 New')),
             el('span', { class:'nt' }, ...noticeLine(n)),
             n.note && n.kind !== 'edited' ? el('span', { class:'nq' }, '\u201c' + n.note + '\u201d') : null,
             el('div', { class:'nf' }, el('time', { datetime: n.at }, fullWhen(n.at)),
@@ -1675,7 +1803,7 @@ function editorSide(p){
     el('button', { class:'btn warn', onclick: () => askNote(p, 'revision') }, 'Needs revision'),
     el('button', { class:'btn no', onclick: () => askNote(p, 'rejected') }, 'Reject'));
   const back = p.status !== 'review' ? el('button', { class:'btn link', onclick: () => { setStatus(p, 'review'); renderWorkspace(); render(); } }, 'Move back to Needs review') : null;
-  const noteBox = el('textarea', { rows:2, placeholder:'Feedback or creative direction for this post', 'data-k':'_note' });
+  const noteBox = el('textarea', { rows:2, class:'mentions', placeholder:'Feedback or creative direction for this post. Type @ to notify someone.', 'data-k':'_note' });
   const thread = (p.feedback || []).slice().reverse().filter(f => f.note).slice(0, 12);
 
   const aiOn = !!(ST.ping && ST.ping.ai);
@@ -1740,9 +1868,9 @@ function editorSide(p){
         el('div', { class:'capmeta' }, el('span', { id:'capCount' }, capCount(p.post)), el('span', {}, 'Saves automatically')))),
     el('div', { class:'card' }, el('div', { class:'card-h' }, el('h3', {}, 'Review'), el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label)),
       decide, back, reviseBar(p),
-      el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push({ note: t, name: reviewer(), at: new Date().toISOString(), decision:'comment' }); noteBox.value = ''; touch(p); renderWorkspace(); } }, 'Add note'))),
+      el('div', { class:'field' }, noteBox, el('div', {}, el('button', { class:'btn sm', onclick: () => { const t = noteBox.value.trim(); if (!t) return; p.feedback.push(teamNote(t, 'comment')); noteBox.value = ''; touch(p); notifyMentions(p, t); renderWorkspace(); } }, 'Add note'))),
       thread.length ? el('div', { class:'notes' },
-        ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), f.note))) : null,
+        ...thread.map(f => el('div', { class:'cmt' }, el('small', {}, (f.name || 'Team') + ' · ' + (STATUS[f.decision] ? STATUS[f.decision].label : 'Note') + ' · ' + when(f.at)), ...withMentions(f.note)))) : null,
       ST.me ? el('p', { class:'hint' }, 'Signed in as ', el('b', {}, reviewer())) : el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, 'Reviewing as', el('input', { type:'text', value: reviewer(), placeholder:'Your name', 'data-k':'_who', style:'max-width:180px;padding:5px 8px', oninput: e => store.set('cal-reviewer', e.target.value.trim()) }))),
     slides ? section('slides', 'Carousel slides (' + p.slides.length + ')', true, slides, el('p', { class:'hint' }, 'Approve the slide outline with the post. Each slide becomes one graphic, built to match the others. The sparkle button writes a slide with AI; type a rough idea in it first to steer it. A slide with no words becomes a photo slide.')) : null,
     section('sched', 'Date, category and format', true,
@@ -1987,7 +2115,7 @@ function ask(title, sub, yes, danger){
 function askText(title, sub, ph, yes, required){
   return new Promise(res => {
     let done = false; const finish = v => { if (done) return; done = true; res(v); };
-    const box = el('textarea', { rows:3, placeholder: ph || '', style:'width:100%' });
+    const box = el('textarea', { rows:3, class:'mentions', placeholder: ph || '', style:'width:100%' });
     const msg = el('p', { class:'hint', hidden:true }, 'Write a few words first.');
     const go = el('button', { class:'btn primary' }, yes);
     const dlg = dialog(title, sub, [box, msg], [el('span', { class:'grow' }), go]);
@@ -2355,7 +2483,7 @@ function openNotes(p, from){
 // Reject: just reject it (with an optional reason), or have AI write a different post for that day
 function askReject(p){
   const aiOn = !!(ST.ping && ST.ping.ai);
-  const box = el('textarea', { rows:3, placeholder:'Optional: why, or what the new post should be about', style:'width:100%' });
+  const box = el('textarea', { rows:3, class:'mentions', placeholder:'Optional: why, or what the new post should be about', style:'width:100%' });
   const just = el('button', { class:'btn no' }, 'Just reject');
   const write = aiOn ? el('button', { class:'btn primary' }, icon('sparkle'), 'Rewrite with AI') : null;
   const dlg = dialog('Reject this post?', aiOn ? 'Just reject it, or have AI write a new post for this day.' : 'Add a reason if you like. It goes with the post.', [box,
@@ -2371,7 +2499,7 @@ function askReject(p){
 }
 function askRevision(p){
   const aiOn = !!(ST.ping && ST.ping.ai), earlier = openNotes(p);
-  const box = el('textarea', { rows:4, placeholder:'e.g. Make it longer, about the traditions of Thanksgiving.', style:'width:100%' });
+  const box = el('textarea', { rows:4, class:'mentions', placeholder:'e.g. Make it longer, about the traditions of Thanksgiving.', style:'width:100%' });
   const msg = el('p', { class:'hint', hidden:true, style:'color:var(--no)' }, 'Write what needs to change first.');
   const save = el('button', { class:'btn' }, 'Add to notes');
   const write = el('button', { class:'btn primary', disabled: !aiOn, title: aiOn ? '' : 'AI writing isn\u2019t set up on this server' }, icon('sparkle'), 'Rewrite based on revisions');
