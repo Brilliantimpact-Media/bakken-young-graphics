@@ -99,6 +99,14 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,38px);line-height:1.1;mar
 .row{all:unset;display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
 .row:hover{border-color:var(--accent)}
 .row .media{border-radius:10px}
+.row .cover{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mini .s{position:relative;aspect-ratio:4/5;border-radius:5px;overflow:hidden;border:1px solid var(--line);background:var(--pend-soft);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.mini .s:hover{border-color:var(--accent)}
+.mini .s img{width:100%;height:100%;object-fit:cover;display:block}
+.mini .s.more{font-weight:700;color:var(--ink)}
+.mini .s.more img{position:absolute;inset:0;opacity:.35}
+.mini .s.more b{position:relative}
 .when{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;color:var(--muted);font-weight:500}
 .when b{color:var(--ink);font-family:var(--display);font-size:17px}
 .hook{font-family:var(--display);font-weight:700;font-size:18px;margin:8px 0 0;line-height:1.25}
@@ -447,7 +455,7 @@ function rows(list){
     const key = mon.toDateString();
     if (key !== wk) { wk = key; out.push(el('div', { class:'week' }, 'Week of ' + mon.toLocaleDateString('en-US', { month:'long', day:'numeric' }))); }
     out.push(el('button', { class:'row', onclick:() => openPost(DATA.posts.indexOf(p)) },
-      media(p),
+      el('div', { class:'cover' }, media(p), miniSlides(p)),
       el('div', {},
         el('div', { class:'when' }, el('b', {}, longDay(p.iso)), p.bucket ? el('span', { class:'chip' }, p.bucket) : null, pill(p),
           (p.thread || []).length ? el('span', { class:'count' }, p.thread.length + ' note' + (p.thread.length === 1 ? '' : 's')) : null),
@@ -458,6 +466,19 @@ function rows(list){
         el('div', { class:'copy', style:'margin-top:0' }, p.post || ''))));
   });
   return el('section', { class:'list' }, ...out);
+}
+// a carousel's other slides as small thumbnails under the cover, so it reads as a carousel at a glance;
+// clicking one opens the post on that slide
+function miniSlides(p){
+  const sl = p.format === 'carousel' ? (p.slides || []) : [];
+  if (sl.length < 2 || !sl.some(x => x.graphic)) return null;
+  const rest = sl.slice(1), fit = rest.length > 4 ? 3 : 4, extra = rest.length - fit;
+  const open = (e, k) => { e.stopPropagation(); openPost(DATA.posts.indexOf(p)); SLIDE = k; openPost(OPEN, true); };
+  return el('div', { class:'mini', 'aria-hidden':'true' },
+    ...rest.slice(0, fit).map((x, j) => el('span', { class:'s', title: x.title || 'Slide ' + (j + 2), onclick:e => open(e, j + 1) },
+      x.graphic ? el('img', { src: x.graphic, alt:'', loading:'lazy' }) : String(j + 2))),
+    extra > 0 ? el('span', { class:'s more', title:'See all ' + sl.length + ' slides', onclick:e => open(e, fit + 1) },
+      rest[fit].graphic ? el('img', { src: rest[fit].graphic, alt:'', loading:'lazy' }) : null, el('b', {}, '+' + extra)) : null);
 }
 const pill = p => el('span', { class:'pill ' + statusOf(p) }, el('span', { class:'dot' }), STATUS[statusOf(p)]);
 
