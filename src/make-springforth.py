@@ -128,7 +128,8 @@ rep_between("// Apply the current look's colors", "// ---------- text measuring 
 function applyLook(withPhoto){
   if (isDesign()) return;
   const L = LOOKS[S.look];
-  const onPhoto = S.bg.kind === 'photo';
+  // the torn page's photo sits behind its headline as much as a full photo does
+  const onPhoto = S.bg.kind === 'photo' || (S.template === 'scene' && byId('photo')?.style === 'torn');
   for (const el of S.els) {
     if (el.type !== 'text') continue;
     // the site line, the list cards and their gold numerals are coloured by the layout,
@@ -444,6 +445,7 @@ rep("      if (IMG.bg && !LOOKS[S.look].dark) autoContrast(false);\n      const 
 # ================= photo memory + search → library =================
 rep_between("// ---------- photo memory (favorites + recently used) ----------", "// ---------- own photo ----------", blk('library.js') + "\n")
 rep("    IMG.bg = img; IMG.src = { kind:'own', data: shrinkForStorage(img) };\n    S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100;\n    autoContrast(false); fitCanvas(); toast('Photo added');",
+    "    if (S.template === 'scene') {\n      // on the torn page an uploaded photo goes in the tear, like a library one\n      const data = shrinkForStorage(img); IMG.lib[data] = img;\n      addPhoto({ url:data, id:null }, img); layout(); syncControls(); renderInspector(); fitCanvas(); toast('Photo added'); return;\n    }\n"
     "    IMG.bg = img; IMG.src = { kind:'own', data: shrinkForStorage(img) };\n    S.bg.kind = 'photo'; S.bg.cells = null; S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100;\n    if (S.template === 'note' || S.template === 'quote') S.template = 'headline';\n    templateDefaults(); layout(); autoContrast(false); syncControls(); renderInspector(); fitCanvas(); toast('Photo added');")
 rep("""  IMG.bg = null; IMG.src = null;
   if (d.photo) {

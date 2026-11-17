@@ -17,7 +17,23 @@ const TAPE_FILLS = ['#f8c97a','#bfe3f5','#cfe8cf','#f3e3c4'];
 // The torn sky page (client export, 1080x1350, transparent around the tear) sits on the paper,
 // lifted so its torn bottom edge clears the bottom wave. Fractions of the page height, measured
 // with that lift: the sky between the cloud and the hills, and where the hills start.
-const TORN = { lift:0.075, sky:[0.32, 0.55], hills:0.57 };
+const TORN = { lift:0.075, sky:[0.32, 0.55], hills:0.57, tear:[249/1350, 1162/1350] };
+// A photo in the torn page sits in the tear itself: the art's own outline cuts it, so the
+// crumpled paper and its torn edges stay as they are. tear is the window's top and bottom on the art.
+function tornPhotoBox(w, h){ return { x:0, y:(TORN.tear[0] - TORN.lift)*h, w, h:(TORN.tear[1] - TORN.tear[0])*h }; }
+let TORN_CUT = null;
+function drawTornPhoto(ctx, img, x, y, cw, ch, crop){
+  const art = IMG.tex.torn;
+  if (!art) return drawCover(ctx, img, x, y, cw, ch, crop);
+  const c = TORN_CUT || (TORN_CUT = document.createElement('canvas'));
+  c.width = Math.max(1, Math.round(cw)); c.height = Math.max(1, Math.round(ch));
+  const g = c.getContext('2d');
+  drawCover(g, img, 0, 0, cw, ch, crop);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(art, -x, -TORN.lift*H() - y, W(), H());
+  g.globalCompositeOperation = 'source-over';
+  ctx.drawImage(c, x, y, cw, ch);
+}
 IMG.tex = {}; IMG.stickers = {}; IMG.notes = {}; IMG.waves = {}; let WAVE = null; let STICKERS = []; let NOTE_CARDS = [];
 
 function loadArt(){
@@ -240,6 +256,7 @@ function drawCover(ctx, img, x, y, cw, ch, crop){
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, cw, ch); ctx.clip(); ctx.drawImage(img, x + (cw-f.dw)/2 + ox, y + (ch-f.dh)/2 + oy, f.dw, f.dh); ctx.restore();
 }
 function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){
+  if (style === 'torn') return drawTornPhoto(ctx, img, x, y, cw, ch, crop);
   if (STYLED_PHOTOS.includes(style)) return drawStyledPhoto(ctx, img, x, y, cw, ch, style, rot, crop);
   let s = (Math.abs(seed||3)*9301+49297) % 233280 || 5; const rnd = () => (s = (s*9301+49297) % 233280) / 233280;
   ctx.save();

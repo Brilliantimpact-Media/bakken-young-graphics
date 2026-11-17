@@ -121,9 +121,12 @@ function layout(){
   }
   else if (S.template === 'scene') {
     // the torn sky page: the words sit in the sky, between the cloud and the hills
+    // with a photo in the tear they go low on it in white, clear of the faces, above the torn edge
     const hl = byId('headline')?.text ?? 'Grateful for our village';
-    const top = TORN.sky[0]*h, bot = TORN.sky[1]*h, tw = w*0.8;
-    const t = text('headline', hl, { x:(w - tw)/2, y:top, w:tw, size:handSize*1.45, align:'center', lh:1.15, color:DEEP, shadow:false });
+    const inTear = byId('photo')?.style === 'torn';
+    const top = (inTear ? 0.50 : TORN.sky[0])*h, bot = (inTear ? 0.70 : TORN.sky[1])*h, tw = w*0.8;
+    const t = text('headline', hl, { x:(w - tw)/2, y:top, w:tw, size:handSize*1.45, align:'center', lh:1.15,
+      color:inTear ? '#ffffff' : DEEP, shadow:inTear });
     while (bbox(ctx, t).h > bot - top && t.size > 44*u) t.size *= 0.92;
     t.y = top + Math.max(0, (bot - top - bbox(ctx, t).h)/2);
     els.push(t);
@@ -155,7 +158,10 @@ function layout(){
   }
 
   // a framed photo belongs to the headline layout only — it never rides along under a card
-  const ph = S.template === 'headline' ? byId('photo') : null; if (ph) els.unshift(ph);
+  // (or, on the torn page, the photo in its tear); each drops the other's kind
+  const ph0 = byId('photo');
+  const ph = ph0 && (S.template === 'headline' ? ph0.style !== 'torn' : S.template === 'scene' && ph0.style === 'torn') ? ph0 : null;
+  if (ph) { if (ph.style === 'torn') Object.assign(ph, tornPhotoBox(w, h)); els.unshift(ph); }
   const notes = els.filter(e => e.type === 'note');           // notes render behind their own text
   for (const n of notes) { const i = els.indexOf(n); els.splice(i,1); els.unshift(n); }
   const p = els.findIndex(e => e.id === 'photo'); if (p > 0) els.unshift(els.splice(p,1)[0]);

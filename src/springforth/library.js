@@ -94,6 +94,7 @@ async function usePhoto(p){
       layout();
     } else {
       addPhoto(p, im);
+      if (S.template === 'scene') layout();          // the headline moves down onto the photo
     }
     syncControls(); renderInspector(); renderResults(); fitCanvas();
   } catch { toast('Couldn’t load that image'); }
@@ -103,6 +104,13 @@ async function usePhoto(p){
 function addPhoto(p, im){
   const w = W(), h = H(), aspect = im.naturalHeight / im.naturalWidth;
   let el = byId('photo');
+  if (S.template === 'scene') {
+    // the torn page: the photo fills the tear in place of the sky and hills
+    const b = tornPhotoBox(w, h);
+    if (!el) { el = { id:'photo', type:'image' }; S.els.unshift(el); }
+    Object.assign(el, { src:p.url, libId:p.id, style:'torn', rot:0, zoom:1, px:0, py:0 }, b);
+    return;
+  }
   const style = ['tape','polaroid','plain'][Math.floor(Math.random()*3)];
   if (!el) { el = { id:'photo', type:'image', src:p.url, libId:p.id, x:0, y:0, w:0, style, rot:(Math.random()-0.5)*0.09, seed:Math.floor(Math.random()*9999) }; S.els.unshift(el); }
   el.src = p.url; el.libId = p.id;
