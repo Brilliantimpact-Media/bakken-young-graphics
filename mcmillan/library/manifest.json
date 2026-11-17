@@ -9,7 +9,8 @@
     "delivery",
     "Woodville"
    ],
-   "source": "7_1_26.png"
+   "source": "7_1_26.png",
+   "sharp": 2507.6
   },
   {
    "file": "app-kitchen-fan.jpg",
@@ -20,7 +21,8 @@
     "commercial",
     "fan"
    ],
-   "source": "7_22_26.png"
+   "source": "7_22_26.png",
+   "sharp": 1180.8
   },
   {
    "file": "app-gym-treadmills.jpg",
@@ -30,7 +32,8 @@
     "gym",
     "treadmill"
    ],
-   "source": "7_22_26.png"
+   "source": "7_22_26.png",
+   "sharp": 913.6
   },
   {
    "file": "app-ac-condenser.jpg",
@@ -40,7 +43,8 @@
     "HVAC",
     "condenser"
    ],
-   "source": "7_22_26.png"
+   "source": "7_22_26.png",
+   "sharp": 5115.9
   },
   {
    "file": "app-garage-opener.jpg",
@@ -50,7 +54,8 @@
     "garage door",
     "opener"
    ],
-   "source": "7_22_26.png"
+   "source": "7_22_26.png",
+   "sharp": 567.1
   },
   {
    "file": "team-stators-portrait.jpg",
@@ -62,7 +67,8 @@
     "winding"
    ],
    "source": "7_28_26.png",
-   "group": "stators-man"
+   "group": "stators-man",
+   "sharp": 127.5
   },
   {
    "file": "flag-usa.jpg",
@@ -72,7 +78,8 @@
     "flag",
     "made in USA"
    ],
-   "source": "7_2_26.png"
+   "source": "7_2_26.png",
+   "sharp": 682.8
   },
   {
    "file": "phone-desk.jpg",
@@ -83,7 +90,8 @@
     "call",
     "contact"
    ],
-   "source": "7_7_26.png"
+   "source": "7_7_26.png",
+   "sharp": 207.4
   },
   {
    "file": "event-50th-flowers.jpg",
@@ -94,7 +102,8 @@
     "anniversary",
     "flowers"
    ],
-   "source": "15.png"
+   "source": "15.png",
+   "sharp": 1461.5
   },
   {
    "file": "event-50th-table.jpg",
@@ -105,7 +114,8 @@
     "anniversary",
     "decor"
    ],
-   "source": "15.png"
+   "source": "15.png",
+   "sharp": 1854.6
   },
   {
    "file": "event-50th-cupcakes.jpg",
@@ -116,7 +126,8 @@
     "anniversary",
     "cupcakes"
    ],
-   "source": "15.png"
+   "source": "15.png",
+   "sharp": 2105.3
   },
   {
    "file": "event-picnic-cornhole.jpg",
@@ -126,7 +137,8 @@
     "picnic",
     "cornhole"
    ],
-   "source": "16.png"
+   "source": "16.png",
+   "sharp": 443.3
   },
   {
    "file": "event-picnic-pair.jpg",
@@ -136,7 +148,8 @@
     "picnic",
     "employees"
    ],
-   "source": "16.png"
+   "source": "16.png",
+   "sharp": 1813.1
   },
   {
    "file": "event-picnic-trio.jpg",
@@ -146,7 +159,8 @@
     "picnic",
     "employees"
    ],
-   "source": "16.png"
+   "source": "16.png",
+   "sharp": 931.6
   },
   {
    "file": "shop-test-bench.jpg",
@@ -158,7 +172,8 @@
     "monitor"
    ],
    "source": "8_10_26.png",
-   "group": "test-desk"
+   "group": "test-desk",
+   "sharp": 553.4
   },
   {
    "file": "team-safety-glasses.jpg",
@@ -166,9 +181,11 @@
    "kind": "team",
    "tags": [
     "employee",
-    "safety glasses"
+    "safety glasses",
+    "soft"
    ],
-   "source": "8_20_26.png"
+   "source": "8_20_26.png",
+   "sharp": 44.9
   },
   {
    "file": "shop-press-operator.jpg",
@@ -178,7 +195,8 @@
     "press",
     "operator"
    ],
-   "source": "8_25_26.png"
+   "source": "8_25_26.png",
+   "sharp": 1126.5
   },
   {
    "file": "shop-stator-line.jpg",
@@ -188,7 +206,8 @@
     "stators",
     "assembly"
    ],
-   "source": "8_25_26.png"
+   "source": "8_25_26.png",
+   "sharp": 1905.8
   },
   {
    "file": "stock-dictionary-integrity.jpg",
@@ -199,7 +218,8 @@
     "dictionary"
    ],
    "source": "8_4_26.png",
-   "group": "dictionary"
+   "group": "dictionary",
+   "sharp": 440.3
   },
   {
    "file": "stock-dictionary-quality.jpg",
@@ -210,7 +230,8 @@
     "dictionary"
    ],
    "source": "8_5_26.png",
-   "group": "dictionary"
+   "group": "dictionary",
+   "sharp": 548.0
   },
   {
    "file": "stock-warehouse-conveyor.jpg",
@@ -221,7 +242,8 @@
     "conveyor",
     "supply chain"
    ],
-   "source": "15.png"
+   "source": "15.png",
+   "sharp": 541.6
   },
   {
    "file": "stock-frustrated-desk.jpg",
@@ -231,7 +253,8 @@
     "frustrated",
     "laptop"
    ],
-   "source": "9_10_26.png"
+   "source": "9_10_26.png",
+   "sharp": 7700.7
   },
   {
    "file": "shop-winding-floor.jpg",
@@ -242,7 +265,8 @@
     "stators",
     "floor"
    ],
-   "source": "9_15_26.png"
+   "source": "9_15_26.png",
+   "sharp": 776.2
   },
   {
    "file": "shop-test-station.jpg",
@@ -254,7 +278,8 @@
     "monitor"
    ],
    "source": "9_16_26.png",
-   "group": "test-desk"
+   "group": "test-desk",
+   "sharp": 557.9
   },
   {
    "file": "shop-machinist.jpg",
@@ -264,7 +289,8 @@
     "machining",
     "employee"
    ],
-   "source": "9_23_26.png"
+   "source": "9_23_26.png",
+   "sharp": 151.6
   },
   {
    "file": "team-apron-portrait.jpg",
@@ -274,7 +300,8 @@
     "employee",
     "apron"
    ],
-   "source": "9_23_26.png"
+   "source": "9_23_26.png",
+   "sharp": 1128.1
   },
   {
    "file": "team-stators-closeup.jpg",
@@ -285,7 +312,8 @@
     "stators"
    ],
    "source": "9_23_26.png",
-   "group": "stators-man"
+   "group": "stators-man",
+   "sharp": 236.3
   },
   {
    "file": "shop-assembly-mask.jpg",
@@ -295,7 +323,8 @@
     "assembly",
     "employee"
    ],
-   "source": "9_23_26.png"
+   "source": "9_23_26.png",
+   "sharp": 221.7
   },
   {
    "file": "team-company-photo.jpg",
@@ -306,7 +335,8 @@
     "team",
     "building"
    ],
-   "source": "9_7_26.png"
+   "source": "9_7_26.png",
+   "sharp": 2566.1
   },
   {
    "file": "shop-stator-winding-closeup.jpg",
@@ -317,7 +347,8 @@
     "copper",
     "winding"
    ],
-   "source": "9_9_26.png"
+   "source": "9_9_26.png",
+   "sharp": 311.3
   },
   {
    "file": "motor-psc-white.png",
@@ -326,7 +357,8 @@
    "tags": [
     "PSC motor, white"
    ],
-   "source": "8_18_26.png"
+   "source": "8_18_26.png",
+   "sharp": 1088.4
   },
   {
    "file": "motor-black-long.png",
@@ -335,7 +367,8 @@
    "tags": [
     "black motor"
    ],
-   "source": "8_18_26.png"
+   "source": "8_18_26.png",
+   "sharp": 834.6
   },
   {
    "file": "motor-black-shaft.png",
@@ -344,7 +377,8 @@
    "tags": [
     "black motor with shaft"
    ],
-   "source": "8_18_26.png"
+   "source": "8_18_26.png",
+   "sharp": 380.7
   },
   {
    "file": "motor-gray-vented.png",
@@ -353,7 +387,8 @@
    "tags": [
     "vented motor"
    ],
-   "source": "8_18_26.png"
+   "source": "8_18_26.png",
+   "sharp": 2235.3
   },
   {
    "file": "motors-pair-a.png",
@@ -363,7 +398,8 @@
     "two motors"
    ],
    "source": "9_3_26.png",
-   "group": "pairs"
+   "group": "pairs",
+   "sharp": 1173.7
   },
   {
    "file": "motors-pair-b.png",
@@ -373,7 +409,8 @@
     "two motors"
    ],
    "source": "7_14_26.png",
-   "group": "pairs"
+   "group": "pairs",
+   "sharp": 1101.5
   },
   {
    "file": "motor-open-frame.png",
@@ -382,7 +419,8 @@
    "tags": [
     "open-frame motor"
    ],
-   "source": "7-24-26.png"
+   "source": "7-24-26.png",
+   "sharp": 1617.9
   },
   {
    "file": "motor-ul5va.png",
@@ -391,7 +429,8 @@
    "tags": [
     "UL 5VA motor"
    ],
-   "source": "17.png"
+   "source": "17.png",
+   "sharp": 219.9
   }
  ]
 }

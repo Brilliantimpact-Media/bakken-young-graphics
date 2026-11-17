@@ -1034,6 +1034,7 @@ function drawCover(ctx, img, x, y, cw, ch, crop){
 }
 function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){
   if (style === 'bare') { ctx.save(); ctx.translate(x + cw/2, y + ch/2); ctx.rotate(rot || 0); ctx.translate(-cw/2, -ch/2); drawCover(ctx, img, 0, 0, cw, ch, crop); ctx.restore(); return; }
+  if (style === 'torn') return drawTornPhoto(ctx, img, x, y, cw, ch, crop);
   if (STYLED_PHOTOS.includes(style)) return drawStyledPhoto(ctx, img, x, y, cw, ch, style, rot, crop);
   let s = (Math.abs(seed||3)*9301+49297) % 233280 || 5; const rnd = () => (s = (s*9301+49297) % 233280) / 233280;
   ctx.save();
@@ -1799,6 +1800,7 @@ async function usePhoto(p){
       layout();
     } else {
       addPhoto(p, im);
+      if (S.template === 'scene') layout();          // the headline moves down onto the photo
     }
     syncControls(); renderInspector(); renderResults(); fitCanvas();
   } catch { toast('Couldn’t load that image'); }
@@ -1897,6 +1899,11 @@ async function setBg(file){
   try {
     const { img } = await loadImageFile(file);
     pushUndo();
+    if (S.template === 'scene') {
+      // on the torn page an uploaded photo goes in the tear, like a library one
+      const data = shrinkForStorage(img); IMG.lib[data] = img;
+      addPhoto({ url:data, id:null }, img); layout(); syncControls(); renderInspector(); fitCanvas(); toast('Photo added'); return;
+    }
     IMG.bg = img; IMG.src = { kind:'own', data: shrinkForStorage(img) };
     S.bg.kind = 'photo'; S.bg.cells = null; S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100;
     if (S.template === 'note' || S.template === 'quote') S.template = 'headline';

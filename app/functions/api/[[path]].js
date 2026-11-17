@@ -17,6 +17,7 @@ import { ensureTable, photoRows, uploadEntry, staticManifest } from '../../lib/l
 import { ensureGallery, designKey, calendarItems, savedItem } from '../../lib/gallery.js';
 
 const MODEL = 'claude-opus-5-5';
+const SOFT_PHOTO = 100;     // a photo's sharpness score under this is soft (src/shared/sharpness.py)
 export const CLIENT_SLUGS = { 'Spring Forth': 'springforth', 'Bakken-Young': 'bakken-young', 'McMillan': 'mcmillan', 'Integrity Flooring': 'integrity-flooring', 'Brilliant Impact': 'brilliant-impact' };
 const CLIENT_NAMES = { 'Spring Forth': 'Spring Forth Academy', 'Bakken-Young': 'Bakken-Young Funeral & Cremation Services', 'McMillan': 'McMillan Precision Electric Motors', 'Integrity Flooring': 'Integrity Flooring', 'Brilliant Impact': 'Brilliant Impact' };
 // The clients whose months can be sent for review on a private link (clients.js marks the same
@@ -265,6 +266,11 @@ const ACTIONS = {
     try { data = await tagPhoto(env, b, await builtinPhotos(env, ctx, slug), String(b.data)); }
     catch (err) { data = { kind: 'other', tags: [], desc: '' }; warning = 'Saved, but AI couldn’t tag it: ' + err.message; }
     data.name = String(b.name || '').slice(0, 120);
+    // how sharp it is (measured in the browser, like sharpness.py does the built-in photos); a soft
+    // photo is tagged so the studios leave it out of automatic picks
+    const sharp = Number(b.sharp);
+    if (Number.isFinite(sharp) && sharp >= 0) { data.sharp = Math.round(sharp * 10) / 10;
+      data.tags = (data.tags || []).filter(t => t !== 'soft').concat(sharp < SOFT_PHOTO ? ['soft'] : []); }
     const row = { client: b.client, file: 'u/' + id + '.jpg', builtin: 0, data: JSON.stringify(data), added_at: now(), added_by: ctx.user };
     await env.DB.prepare('INSERT INTO photos (client, file, builtin, data, added_at, added_by) VALUES (?, ?, 0, ?, ?, ?)')
       .bind(row.client, row.file, row.data, row.added_at, row.added_by).run();

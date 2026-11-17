@@ -552,9 +552,12 @@ function layout(){
   }
   else if (S.template === 'scene') {
     // the torn sky page: the words sit in the sky, between the cloud and the hills
+    // with a photo in the tear they go low on it in white, clear of the faces, above the torn edge
     const hl = byId('headline')?.text ?? 'Grateful for our village';
-    const top = TORN.sky[0]*h, bot = TORN.sky[1]*h, tw = w*0.8;
-    const t = text('headline', hl, { x:(w - tw)/2, y:top, w:tw, size:handSize*1.45, align:'center', lh:1.15, color:DEEP, shadow:false });
+    const inTear = byId('photo')?.style === 'torn';
+    const top = (inTear ? 0.50 : TORN.sky[0])*h, bot = (inTear ? 0.70 : TORN.sky[1])*h, tw = w*0.8;
+    const t = text('headline', hl, { x:(w - tw)/2, y:top, w:tw, size:handSize*1.45, align:'center', lh:1.15,
+      color:inTear ? '#ffffff' : DEEP, shadow:inTear });
     while (bbox(ctx, t).h > bot - top && t.size > 44*u) t.size *= 0.92;
     t.y = top + Math.max(0, (bot - top - bbox(ctx, t).h)/2);
     els.push(t);
@@ -586,7 +589,10 @@ function layout(){
   }
 
   // a framed photo belongs to the headline layout only — it never rides along under a card
-  const ph = S.template === 'headline' ? byId('photo') : null; if (ph) els.unshift(ph);
+  // (or, on the torn page, the photo in its tear); each drops the other's kind
+  const ph0 = byId('photo');
+  const ph = ph0 && (S.template === 'headline' ? ph0.style !== 'torn' : S.template === 'scene' && ph0.style === 'torn') ? ph0 : null;
+  if (ph) { if (ph.style === 'torn') Object.assign(ph, tornPhotoBox(w, h)); els.unshift(ph); }
   const notes = els.filter(e => e.type === 'note');           // notes render behind their own text
   for (const n of notes) { const i = els.indexOf(n); els.splice(i,1); els.unshift(n); }
   const p = els.findIndex(e => e.id === 'photo'); if (p > 0) els.unshift(els.splice(p,1)[0]);
@@ -1373,7 +1379,8 @@ function renderDesignPicks(){
 function applyLook(withPhoto){
   if (isDesign()) return;
   const L = LOOKS[S.look];
-  const onPhoto = S.bg.kind === 'photo';
+  // the torn page's photo sits behind its headline as much as a full photo does
+  const onPhoto = S.bg.kind === 'photo' || (S.template === 'scene' && byId('photo')?.style === 'torn');
   for (const el of S.els) {
     if (el.type !== 'text') continue;
     // the site line, the list cards and their gold numerals are coloured by the layout,
@@ -1452,7 +1459,23 @@ const TAPE_FILLS = ['#f8c97a','#bfe3f5','#cfe8cf','#f3e3c4'];
 // The torn sky page (client export, 1080x1350, transparent around the tear) sits on the paper,
 // lifted so its torn bottom edge clears the bottom wave. Fractions of the page height, measured
 // with that lift: the sky between the cloud and the hills, and where the hills start.
-const TORN = { lift:0.075, sky:[0.32, 0.55], hills:0.57 };
+const TORN = { lift:0.075, sky:[0.32, 0.55], hills:0.57, tear:[249/1350, 1162/1350] };
+// A photo in the torn page sits in the tear itself: the art's own outline cuts it, so the
+// crumpled paper and its torn edges stay as they are. tear is the window's top and bottom on the art.
+function tornPhotoBox(w, h){ return { x:0, y:(TORN.tear[0] - TORN.lift)*h, w, h:(TORN.tear[1] - TORN.tear[0])*h }; }
+let TORN_CUT = null;
+function drawTornPhoto(ctx, img, x, y, cw, ch, crop){
+  const art = IMG.tex.torn;
+  if (!art) return drawCover(ctx, img, x, y, cw, ch, crop);
+  const c = TORN_CUT || (TORN_CUT = document.createElement('canvas'));
+  c.width = Math.max(1, Math.round(cw)); c.height = Math.max(1, Math.round(ch));
+  const g = c.getContext('2d');
+  drawCover(g, img, 0, 0, cw, ch, crop);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(art, -x, -TORN.lift*H() - y, W(), H());
+  g.globalCompositeOperation = 'source-over';
+  ctx.drawImage(c, x, y, cw, ch);
+}
 IMG.tex = {}; IMG.stickers = {}; IMG.notes = {}; IMG.waves = {}; let WAVE = null; let STICKERS = []; let NOTE_CARDS = [];
 
 function loadArt(){
@@ -1675,6 +1698,7 @@ function drawCover(ctx, img, x, y, cw, ch, crop){
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, cw, ch); ctx.clip(); ctx.drawImage(img, x + (cw-f.dw)/2 + ox, y + (ch-f.dh)/2 + oy, f.dw, f.dh); ctx.restore();
 }
 function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){
+  if (style === 'torn') return drawTornPhoto(ctx, img, x, y, cw, ch, crop);
   if (STYLED_PHOTOS.includes(style)) return drawStyledPhoto(ctx, img, x, y, cw, ch, style, rot, crop);
   let s = (Math.abs(seed||3)*9301+49297) % 233280 || 5; const rnd = () => (s = (s*9301+49297) % 233280) / 233280;
   ctx.save();
@@ -2448,6 +2472,7 @@ async function usePhoto(p){
       layout();
     } else {
       addPhoto(p, im);
+      if (S.template === 'scene') layout();          // the headline moves down onto the photo
     }
     syncControls(); renderInspector(); renderResults(); fitCanvas();
   } catch { toast('Couldn’t load that image'); }
@@ -2457,6 +2482,13 @@ async function usePhoto(p){
 function addPhoto(p, im){
   const w = W(), h = H(), aspect = im.naturalHeight / im.naturalWidth;
   let el = byId('photo');
+  if (S.template === 'scene') {
+    // the torn page: the photo fills the tear in place of the sky and hills
+    const b = tornPhotoBox(w, h);
+    if (!el) { el = { id:'photo', type:'image' }; S.els.unshift(el); }
+    Object.assign(el, { src:p.url, libId:p.id, style:'torn', rot:0, zoom:1, px:0, py:0 }, b);
+    return;
+  }
   const style = ['tape','polaroid','plain'][Math.floor(Math.random()*3)];
   if (!el) { el = { id:'photo', type:'image', src:p.url, libId:p.id, x:0, y:0, w:0, style, rot:(Math.random()-0.5)*0.09, seed:Math.floor(Math.random()*9999) }; S.els.unshift(el); }
   el.src = p.url; el.libId = p.id;
@@ -2578,6 +2610,11 @@ async function setBg(file){
   try {
     const { img } = await loadImageFile(file);
     pushUndo();
+    if (S.template === 'scene') {
+      // on the torn page an uploaded photo goes in the tear, like a library one
+      const data = shrinkForStorage(img); IMG.lib[data] = img;
+      addPhoto({ url:data, id:null }, img); layout(); syncControls(); renderInspector(); fitCanvas(); toast('Photo added'); return;
+    }
     IMG.bg = img; IMG.src = { kind:'own', data: shrinkForStorage(img) };
     S.bg.kind = 'photo'; S.bg.cells = null; S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100;
     if (S.template === 'note' || S.template === 'quote') S.template = 'headline';
