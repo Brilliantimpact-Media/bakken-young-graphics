@@ -16,7 +16,8 @@
    ],
    "group": "hoggpen-before-01",
    "desc": "Long bar room with a worn maple strip floor, pool table and neon lights, before refinishing",
-   "sharp": 1604.7
+   "sharp": 1604.7,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-after-01.jpg",
@@ -34,7 +35,8 @@
    ],
    "group": "hoggpen-after-01",
    "desc": "Bar room with a freshly refinished maple floor and a pool table",
-   "sharp": 1787.0
+   "sharp": 1787.0,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-before-02.jpg",
@@ -52,7 +54,8 @@
    ],
    "group": "hoggpen-before-02",
    "desc": "Bar with wooden booths and a dark, worn strip floor before refinishing",
-   "sharp": 1218.3
+   "sharp": 1218.3,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-after-02.jpg",
@@ -69,7 +72,8 @@
    ],
    "group": "hoggpen-after-02",
    "desc": "Bar with wooden booths and a bright refinished maple floor",
-   "sharp": 1604.1
+   "sharp": 1604.1,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-after-03.jpg",
@@ -86,7 +90,8 @@
    ],
    "group": "hoggpen-after-03",
    "desc": "Bar aisle with barrels and a clean refinished maple floor",
-   "sharp": 1869.8
+   "sharp": 1869.8,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-before-03.jpg",
@@ -104,7 +109,8 @@
    ],
    "group": "hoggpen-before-03",
    "desc": "Bar aisle with a scuffed, dark, worn floor before refinishing",
-   "sharp": 764.0
+   "sharp": 764.0,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-after-04.jpg",
@@ -121,7 +127,8 @@
    ],
    "group": "hoggpen-after-04",
    "desc": "Long bar with stools and a bright refinished maple floor",
-   "sharp": 2007.3
+   "sharp": 2007.3,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-before-04.jpg",
@@ -138,7 +145,8 @@
    ],
    "group": "hoggpen-before-04",
    "desc": "Long bar with stools and gaming machines, worn floor before refinishing",
-   "sharp": 1816.5
+   "sharp": 1816.5,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-during-01.jpg",
@@ -155,7 +163,8 @@
    ],
    "group": "hoggpen-during-01",
    "desc": "Bar floor half sanded, bare wood showing, vacuum hose on the floor",
-   "sharp": 1884.8
+   "sharp": 1884.8,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-during-02.jpg",
@@ -173,7 +182,8 @@
    ],
    "group": "hoggpen-during-02",
    "desc": "Open bar room with the floor sanded down to bare wood",
-   "sharp": 1622.7
+   "sharp": 1622.7,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-during-04.jpg",
@@ -190,7 +200,8 @@
    ],
    "group": "hoggpen-during-04",
    "desc": "Bare sanded floor along the bar with a worker on a ladder at the far end",
-   "sharp": 2114.1
+   "sharp": 2114.1,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-during-05.jpg",
@@ -206,7 +217,8 @@
    ],
    "group": "hoggpen-during-05",
    "desc": "Wide view of a bar floor mid sanding with a vacuum hose across it",
-   "sharp": 2113.2
+   "sharp": 2113.2,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-during-06.jpg",
@@ -224,7 +236,8 @@
    ],
    "group": "hoggpen-during-06",
    "desc": "Crew member pulling a wet coat of finish across the floor with an applicator",
-   "sharp": 2361.6
+   "sharp": 2361.6,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-during-07.jpg",
@@ -242,7 +255,8 @@
    ],
    "group": "hoggpen-during-07",
    "desc": "Worker coating the bar floor, wet glossy finish reflecting the lights",
-   "sharp": 2326.1
+   "sharp": 2326.1,
+   "folder": "integrity"
   },
   {
    "file": "hoggpen-during-08.jpg",
@@ -260,7 +274,8 @@
    ],
    "group": "hoggpen-during-08",
    "desc": "Crew member in a respirator applying finish with a long handled pad, seen from behind",
-   "sharp": 1569.6
+   "sharp": 1569.6,
+   "folder": "integrity"
   },
   {
    "file": "tan-carpet-after-01.jpg",
@@ -734,7 +749,8 @@
    ],
    "group": "premium-carpet-after-01",
    "desc": "Clean gray room with plush carpet, a white fireplace and a big window",
-   "sharp": 5881.5
+   "sharp": 5881.5,
+   "folder": "larrys"
   },
   {
    "file": "hickory-after-01.jpg",
@@ -1434,7 +1450,8 @@
    ],
    "group": "lvp-fan",
    "desc": "Fan of vinyl plank samples on a wood sample table",
-   "sharp": 702.2
+   "sharp": 702.2,
+   "folder": "larrys"
   },
   {
    "file": "team-team-06.jpg",
@@ -1468,7 +1485,8 @@
    ],
    "group": "team-crew-portrait",
    "desc": "Crew member standing and smiling in a doorway with hands together",
-   "sharp": 971.5
+   "sharp": 971.5,
+   "folder": "integrity"
   },
   {
    "file": "split-oak-before-01.jpg",
@@ -1504,7 +1522,8 @@
    ],
    "group": "split-oak-after-01",
    "desc": "Same open room with a finished light oak floor and wood railing",
-   "sharp": 1905.1
+   "sharp": 1905.1,
+   "folder": "integrity"
   },
   {
    "file": "bright-home-after-01.jpg",

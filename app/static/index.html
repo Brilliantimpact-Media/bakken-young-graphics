@@ -334,6 +334,30 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .gal-warn{padding:8px 10px;border-radius:8px;background:#fff7e0;color:#6b4a00;font-size:12.5px;margin-top:12px}
 @media (max-width:640px){.gal-ed{grid-template-columns:1fr}.gal-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
 .lib-t .edit .i{width:14px;height:14px}
+.lib-t .tofolder{position:absolute;top:35px;right:5px;width:26px;height:26px;border-radius:7px;border:0;background:rgba(0,0,0,.55);color:#fff;display:none;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.lib-t:hover .tofolder,.lib-t:focus-within .tofolder{display:flex}
+.lib-t .tofolder .i{width:14px;height:14px}
+.lib-path{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px;margin:2px 0 8px}
+.lib-path button{border:0;background:none;color:var(--muted);font:inherit;padding:3px 6px;border-radius:6px;cursor:pointer}
+.lib-path button:hover{background:var(--surface-2);color:var(--fg,inherit)}
+.lib-path button:last-of-type{color:inherit;font-weight:700;cursor:default;background:none}
+.lib-path .sep{color:var(--muted)}
+.lib-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-bottom:10px}
+.lib-f{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px 10px;border-radius:12px;border:2px solid transparent;background:var(--surface-2);cursor:pointer;font:inherit;color:inherit;text-align:center;position:relative}
+.lib-f:hover{border-color:var(--line-2)}
+.lib-f.drop{border-color:var(--accent,#2b7a78);background:var(--surface)}
+.lib-f .ficon{width:58px;height:46px;color:#d9a441;fill:#e8b955;stroke:#c48f28;stroke-width:1}
+.lib-f.unsorted .ficon{fill:#b9b4ac;stroke:#8f8a82;color:#8f8a82}
+.lib-f.newf .ficon{fill:none;stroke:var(--muted);stroke-dasharray:3 2}
+.lib-f b{font-size:13px;line-height:1.25;word-break:break-word}
+.lib-f small{font-size:12px;color:var(--muted)}
+.lib-f .biz{position:absolute;top:8px;right:8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:5px;background:var(--surface);color:var(--muted)}
+.lib-fmenu{position:fixed;z-index:9999;min-width:200px;max-height:320px;overflow:auto;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:5px;display:flex;flex-direction:column}
+.lib-fmenu b{font-size:12px;color:var(--muted);padding:6px 10px 4px}
+.lib-fmenu button{border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;padding:7px 10px;border-radius:6px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.lib-fmenu button:hover{background:var(--surface-2)}
+.lib-fmenu button[aria-current="true"]{font-weight:700}
+.lib-fmenu .i{width:16px;height:16px;flex:none}
 .lib-ed{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:16px;align-items:start}
 .lib-ed img{width:100%;border-radius:10px}
 @media (max-width:560px){.lib-ed{grid-template-columns:1fr}.lib-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
@@ -655,6 +679,7 @@ details.sec.small .in{padding:12px 14px}
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
   </defs>
 </svg>
@@ -3554,13 +3579,13 @@ function openPhotos(){
   // Folders: labels on photos, so moving one never changes its address or breaks a graphic.
   const moveSel = el('select', { hidden:true, 'aria-label':'Move the selected photos to a folder', style:'max-width:190px' });
   const describeBtn = el('button', { class:'btn sm', hidden:true, title:'Give the selected photos the same description or project notes' }, 'Describe…');
-  const folderBar = el('div', { class:'lib-folders', style:'display:flex;gap:6px;flex-wrap:wrap;align-items:center' });
+  const folderBar = el('div', { class:'lib-nav' });
   const fById = id => L.folders.list.find(f => f.id === id);
   const depth = f => { let n = 0, p = fById(f.parent); while (p && n < 8) { n++; p = fById(p.parent); } return n; };
   const ordered = () => { const out = [], walk = parent => L.folders.list.filter(f => (f.parent || '') === parent).sort((a, b) => a.name.localeCompare(b.name)).forEach(f => { out.push(f); walk(f.id); }); walk(''); return out; };
   const within = id => { const ids = new Set([id]); let grew = true; while (grew) { grew = false; for (const f of L.folders.list) if (ids.has(f.parent) && !ids.has(f.id)) { ids.add(f.id); grew = true; } } return ids; };
   const saveFolders = async () => { await api('settings.save', { client: c.name, key:'folders', data: L.folders }); L.changed = true; };
-  function folderDialog(f){
+  function folderDialog(f, take){
     const isNew = !f, name = el('input', { type:'text', value: f ? f.name : '', maxlength: 60, placeholder:'e.g. Available photos' });
     const parent = el('select', {}, el('option', { value:'' }, 'None (top level)'), ...ordered().filter(x => !f || !within(f.id).has(x.id)).map(x => el('option', { value:x.id, selected: f ? f.parent === x.id : (L.view !== 'all' && L.view === x.id) }, ' '.repeat(depth(x)) + x.name)));
     const bs = brands(), brand = bs.length ? el('select', {}, el('option', { value:'' }, 'Either business'), ...bs.map(x => el('option', { value:x.id, selected: f && f.brand === x.id }, (x.full || x.label) + ' only'))) : null;
@@ -3577,7 +3602,7 @@ function openPhotos(){
       const rec = f || { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
       Object.assign(rec, { name: n, parent: parent.value, auto: auto.checked }); if (brand) rec.brand = brand.value;
       if (isNew) L.folders.list.push(rec);
-      try { await saveFolders(); d.close(); if (isNew) L.view = rec.id; draw(); toast(isNew ? 'Folder created' : 'Folder saved'); } catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; }
+      try { await saveFolders(); d.close(); if (isNew && take && take.length) { await moveTo(take, rec.id); return; } if (isNew) L.view = rec.id; draw(); toast(isNew ? 'Folder created' : 'Folder saved'); } catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; }
     };
     if (del) del.onclick = async () => {
       const ids = within(f.id), files = L.photos.filter(ph => ids.has(ph.folder)).map(ph => ph.file);
@@ -3627,7 +3652,7 @@ function openPhotos(){
   dlg.close = () => { close(); if (L.changed && WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'library' }, location.origin); };
   done.onclick = () => { if (!dlg.busy) dlg.close(); };
 
-  const inView = ph => L.view === 'all' || (L.view === '' ? !fById(ph.folder) : within(L.view).has(ph.folder));
+  const inView = ph => L.view === 'all' || (L.view === '' ? !fById(ph.folder) : (ph.folder || '') === L.view);
   const visible = () => L.photos.filter(ph => !ph.removedAt && inView(ph));
   const usedOn = ph => L.usage[ph.file] || L.usage['u/' + ph.file] || [];
   function tile(ph){
@@ -3641,7 +3666,13 @@ function openPhotos(){
       ph.upload && (ph.tags || []).includes('new') && !ph.removedAt ? el('span', { class:'tag' }, 'New') : null,
       (ph.tags || []).includes('soft') && !ph.removedAt ? el('span', { class:'tag soft', title:'Soft (blurry): automatic picks skip it. It can still be picked by hand, and the studio\u2019s Sharpen helps a little.' }, 'Soft') : null,
       usedOn(ph).length && !ph.removedAt ? el('span', { class:'tag', style:'left:auto;right:6px;top:auto;bottom:6px;background:rgba(0,0,0,.65);color:#fff' }, 'Used ' + usedOn(ph).length + '×') : null,
-      el('button', { class:'edit', title:'Details', 'aria-label':'Details', onclick: e => { e.stopPropagation(); editPhoto(ph); } }, icon('gear')));
+      el('button', { class:'edit', title:'Details', 'aria-label':'Details', onclick: e => { e.stopPropagation(); editPhoto(ph); } }, icon('gear')),
+      ph.removedAt ? null : el('button', { class:'tofolder', title:'Put in a folder', 'aria-label':'Put in a folder', onclick: e => { e.stopPropagation(); folderMenu(ph, e.currentTarget); } }, icon('folder')));
+    if (!ph.removedAt) {
+      t.draggable = true;
+      t.addEventListener('dragstart', e => { dragFiles = filesFor(ph); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'photos'); } catch {} });
+      t.addEventListener('dragend', () => { dragFiles = null; });
+    }
     return t;
   }
   function section(title, list, note){
@@ -3653,18 +3684,65 @@ function openPhotos(){
         el('button', { class:'btn sm ghost', onclick: () => { files.forEach(f => all ? L.sel.delete(f) : L.sel.add(f)); draw(); } }, all ? 'Deselect all' : 'Select all')),
       el('div', { class:'lib-grid' }, ...list.map(tile)));
   }
+  // Moving photos into a folder: from the folder button on a photo, by dragging photos onto a
+  // folder, or with the selection's Move menu. Selected photos move together.
+  async function moveTo(files, to){
+    files = files.filter(f => { const ph = L.photos.find(p => p.file === f); return ph && (ph.folder || '') !== (to || ''); });
+    if (!files.length) return;
+    try {
+      await api('library.bulk', { client: c.name, files, set: { folder: to } });
+      L.photos.forEach(ph => { if (files.includes(ph.file)) ph.folder = to; });
+      L.sel.clear(); L.changed = true; draw(); toast(files.length + ' photo' + (files.length === 1 ? '' : 's') + ' moved to ' + (to ? fById(to).name : 'Unsorted'));
+    } catch (err) { toast('Couldn’t move them: ' + err.message); }
+  }
+  const filesFor = ph => L.sel.has(ph.file) ? L.photos.filter(p => L.sel.has(p.file) && !p.removedAt).map(p => p.file) : [ph.file];
+  function folderMenu(ph, at){
+    document.querySelector('.lib-fmenu')?.remove();
+    const files = filesFor(ph);
+    const item = (id, label, pad) => el('button', { type:'button', 'aria-current': String((ph.folder || '') === id), style: pad ? 'padding-left:' + (10 + pad * 16) + 'px' : '',
+      onclick: () => { menu.remove(); moveTo(files, id); } }, icon('folder'), label);
+    const menu = el('div', { class:'lib-fmenu', role:'menu' }, el('b', {}, files.length > 1 ? 'Move ' + files.length + ' photos to' : 'Put this photo in'),
+      ...ordered().map(f => item(f.id, f.name, depth(f))), item('', 'Unsorted', 0),
+      el('button', { type:'button', onclick: () => { menu.remove(); folderDialog(null, files); } }, icon('plus'), 'New folder…'));
+    const r = at.getBoundingClientRect();
+    menu.style.left = Math.min(r.left, innerWidth - 230) + 'px'; menu.style.top = Math.min(r.bottom + 4, innerHeight - 330) + 'px';
+    document.body.append(menu);
+    setTimeout(() => document.addEventListener('pointerdown', function off(e){ if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
+  }
+  let dragFiles = null;
+  function dropOn(node, id){
+    node.addEventListener('dragover', e => { if (!dragFiles) return; e.preventDefault(); e.stopPropagation(); node.classList.add('drop'); });
+    node.addEventListener('dragleave', () => node.classList.remove('drop'));
+    node.addEventListener('drop', e => { if (!dragFiles) return; e.preventDefault(); e.stopPropagation(); node.classList.remove('drop'); const f = dragFiles; dragFiles = null; moveTo(f, id); });
+  }
   function draw(){
     const all = L.photos.filter(ph => !ph.removedAt), count = id => all.filter(ph => id === '' ? !fById(ph.folder) : within(id).has(ph.folder)).length;
-    const chip = (id, label, n, pad) => el('button', { class:'chip', type:'button', 'aria-pressed': String(L.view === id), style: pad ? 'margin-left:' + pad * 10 + 'px' : '', onclick: () => { L.view = id; L.sel.clear(); draw(); } }, label + ' (' + n + ')');
     const cur = L.view !== 'all' && L.view !== '' ? fById(L.view) : null;
+    if (L.view !== 'all' && L.view !== '' && !cur) L.view = 'all';
+    // where you are: All photos > Integrity > Oct-Nov 2026
+    const trail = []; for (let f = cur, n = 0; f && n < 8; f = fById(f.parent), n++) trail.unshift(f);
+    const crumb = (id, label) => { const b = el('button', { type:'button', onclick: () => { L.view = id; L.sel.clear(); draw(); } }, label); if (id !== L.view) dropOn(b, id === 'all' ? '' : id); return b; };
+    const path = el('div', { class:'lib-path' }, crumb('all', 'All photos'),
+      ...(L.view === '' ? [el('span', { class:'sep' }, '›'), crumb('', 'Unsorted')] : trail.flatMap(f => [el('span', { class:'sep' }, '›'), crumb(f.id, f.name)])));
+    // the folders here, as folders you open
+    const brandName = id => ((brands().find(b => b.id === id) || {}).label) || '';
+    const tile = (id, name, n, cls, biz) => {
+      const t = el('button', { type:'button', class:'lib-f' + (cls ? ' ' + cls : ''), title: 'Open ' + name, onclick: () => { L.view = id; L.sel.clear(); draw(); } },
+        biz ? el('span', { class:'biz' }, biz) : null, icon('folder', 'ficon'), el('b', {}, name), el('small', {}, n + ' photo' + (n === 1 ? '' : 's')));
+      dropOn(t, id); return t;
+    };
+    const kids = L.view === '' ? [] : L.folders.list.filter(f => (f.parent || '') === (cur ? cur.id : '')).sort((a, b) => a.name.localeCompare(b.name));
     const enforce = el('input', { type:'checkbox', checked: !!L.folders.enforce });
     enforce.onchange = async () => { L.folders.enforce = enforce.checked; try { await saveFolders(); toast(enforce.checked ? 'On: automatic picks now keep to each folder’s business, and skip unsorted photos' : 'Off: folders only organise the library'); } catch (err) { toast('Couldn’t save: ' + err.message); } };
-    folderBar.replaceChildren(...[chip('all', 'All photos', all.length),
-      ...(L.folders.list.length ? [chip('', 'Unsorted', count(''))] : []),
-      ...ordered().map(f => chip(f.id, f.name, count(f.id), depth(f))),
-      el('button', { class:'btn sm ghost', onclick: () => folderDialog(null) }, icon('plus'), cur ? 'New folder inside' : 'New folder'),
-      cur ? el('button', { class:'btn sm ghost', onclick: () => folderDialog(cur) }, icon('gear'), 'Rename or change') : null,
-      L.folders.list.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;flex-basis:100%;margin:2px 0 0', title:'Leave this off until the photos have been sorted and checked. Until then, folders change nothing about which photos are picked.' }, enforce, el('span', {}, 'Keep automatic picks to their folders (switch on once the folders are verified)')) : null].filter(Boolean));
+    const tiles = L.view === '' ? [] : [
+      ...kids.map(f => { const bn = f.brand ? brandName(f.brand) : ''; return tile(f.id, f.name, count(f.id), '', bn && !f.name.toLowerCase().startsWith(bn.toLowerCase().slice(0, 5)) ? bn : ''); }),
+      ...(!cur && L.folders.list.length ? [tile('', 'Unsorted', count(''), 'unsorted')] : []),
+      el('button', { type:'button', class:'lib-f newf', title: cur ? 'A new folder inside ' + cur.name : 'A new folder', onclick: () => folderDialog(null) }, icon('folder', 'ficon'), el('b', {}, cur ? 'New folder here' : 'New folder'), el('small', {}, ' '))];
+    folderBar.replaceChildren(...[path,
+      tiles.length ? el('div', { class:'lib-folders' }, ...tiles) : null,
+      cur ? el('div', { style:'margin:-2px 0 6px' }, el('button', { class:'btn sm ghost', onclick: () => folderDialog(cur) }, icon('gear'), 'Rename or change “' + cur.name + '”')) : null,
+      L.folders.list.length && !cur && L.view === 'all' ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;margin:0 0 4px', title:'Leave this off until the photos have been sorted and checked. Until then, folders change nothing about which photos are picked.' }, enforce, el('span', {}, 'Keep automatic picks to their folders (switch on once the folders are verified)')) : null,
+      el('p', { class:'hint', style:'margin:0 0 4px' }, L.view === 'all' ? 'Open a folder to see what’s in it. To file a photo, use the folder button on it, or drag photos onto a folder.' : L.view === '' ? 'Photos in no folder yet.' : 'Photos in ' + cur.name + (kids.length ? ' (the folders above hold more)' : '') + '.')].filter(Boolean));
     const picked = L.photos.filter(ph => L.sel.has(ph.file) && !ph.removedAt).length;
     moveSel.hidden = !picked || !L.folders.list.length; describeBtn.hidden = !picked;
     moveSel.replaceChildren(el('option', { value:'-' }, 'Move ' + picked + ' to…'), el('option', { value:'' }, 'Unsorted'), ...ordered().map(f => el('option', { value:f.id }, ' '.repeat(depth(f)) + f.name)));
@@ -3685,7 +3763,7 @@ function openPhotos(){
     restoreBtn.hidden = !nBack; restoreBtn.lastChild.textContent = 'Put back ' + nBack;
     clearBtn.hidden = !sel.length;
     status.textContent = L.uploading ? 'Uploading and tagging ' + Math.min(L.done + 1, L.uploading) + ' of ' + L.uploading + '…'
-      : L.failed.length ? L.failed.join(' ') : sel.length ? sel.length + ' selected' : live.length + ' photos in the library';
+      : L.failed.length ? L.failed.join(' ') : sel.length ? sel.length + ' selected' : live.length + ' photo' + (live.length === 1 ? '' : 's') + (L.view === 'all' ? ' in the library' : L.view === '' ? ' unsorted' : ' in ' + ((fById(L.view) || {}).name || 'this folder'));
   }
   async function load(){
     status.textContent = 'Loading…';
@@ -3736,9 +3814,9 @@ function openPhotos(){
   }
   file.onchange = () => { if (file.files.length) upload(file.files); file.value = ''; };
   const scrimEl = drop.closest('.scrim');
-  ['dragenter', 'dragover'].forEach(t => scrimEl.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragenter', 'dragover'].forEach(t => scrimEl.addEventListener(t, e => { e.preventDefault(); if (!dragFiles) drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => scrimEl.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === scrimEl) drop.classList.remove('over'); }));
-  scrimEl.addEventListener('drop', e => { if (!dlg.busy && e.dataTransfer.files.length) upload(e.dataTransfer.files); });
+  scrimEl.addEventListener('drop', e => { if (!dragFiles && !dlg.busy && e.dataTransfer.files.length) upload(e.dataTransfer.files); });
 
   // One photo's details. Any photo can be corrected, the studio's original ones included (their changes are kept beside them).
   function editPhoto(ph){
