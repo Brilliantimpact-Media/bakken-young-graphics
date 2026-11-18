@@ -112,3 +112,20 @@ CREATE TABLE IF NOT EXISTS mentions (
   read_at    TEXT
 );
 CREATE INDEX IF NOT EXISTS mentions_to ON mentions (to_user, id);
+
+-- Saved templates: a design the team kept to use again (app/lib/templates.js). `data` is
+-- { state, src, slots, thumb, size }. A row with a starter template's id stands in for that starter.
+-- Archived templates are hidden, never deleted. The API also creates this table on first use.
+CREATE TABLE IF NOT EXISTS templates (
+  client      TEXT NOT NULL,
+  id          TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  description TEXT,                  -- when to use it: shown to the team, and given to the art director
+  data        TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  created_by  TEXT,
+  updated_at  TEXT,
+  updated_by  TEXT,
+  archived_at TEXT,
+  PRIMARY KEY (client, id)
+);

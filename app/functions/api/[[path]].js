@@ -15,6 +15,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { ensureTable, photoRows, uploadEntry, staticManifest } from '../../lib/library.js';
 import { ensureGallery, designKey, calendarItems, savedItem } from '../../lib/gallery.js';
+import { ensureTemplates, templateRows } from '../../lib/templates.js';
 
 const MODEL = 'claude-opus-5-5';
 const SOFT_PHOTO = 100;     // a photo's sharpness score under this is soft (src/shared/sharpness.py)
@@ -66,7 +67,7 @@ export function teamUser(request, env) {
   return request.headers.get('cf-access-authenticated-user-email');
 }
 
-const SETTING_KEYS = ['events', 'account'];
+const SETTING_KEYS = ['events', 'account', 'design', 'folders'];
 
 const ACTIONS = {
   ping: async (env, b) => ({ ok: true, ai: !!env.ANTHROPIC_API_KEY || env.AI_FAKE === '1', guide: !!(await guideRow(env, b.client)), app: true }),
@@ -185,6 +186,49 @@ const ACTIONS = {
     const set = Object.assign((await settingsGet(env, b.client, 'gallery')) || {}, { resetAt: now(), resetBy: ctx.user });
     await saveGallerySetting(env, b.client, set);
     return { ok: true, resetAt: set.resetAt, resetBy: set.resetBy };
+  },
+
+  // ---------- saved templates (lib/templates.js) ----------
+  // Designs the team kept to use again, per client. The studio lists them beside its own layouts,
+  // and sends them to the art director with each one's description, so a new template is used in
+  // generation as soon as it is saved, with nothing to deploy.
+  'tpl.list': async (env, b) => {
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    const rows = await templateRows(env, b.client);
+    return { ok: true, templates: b.archived ? rows : rows.filter(t => !t.archivedAt) };
+  },
+  // Save a new template, or change one: its design (Update default style), its name or its
+  // description. Only the fields sent are changed. `copyOf` makes a copy under a new name.
+  'tpl.save': async (env, b, ctx) => {
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    await ensureTemplates(env);
+    const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n), at = now();
+    let id = clean(b.id, 60);
+    if (id && !/^[\w-]{1,60}$/.test(id)) return { ok: false, error: 'bad request' };
+    const had = id ? await env.DB.prepare('SELECT * FROM templates WHERE client = ? AND id = ?').bind(b.client, id).first() : null;
+    let data = b.data;
+    if (b.copyOf) {
+      const from = await env.DB.prepare('SELECT * FROM templates WHERE client = ? AND id = ?').bind(b.client, clean(b.copyOf, 60)).first();
+      if (from && data == null) data = JSON.parse(from.data);
+    }
+    if (data != null) {
+      if (typeof data !== 'object' || !data.state || !Array.isArray(data.state.els)) return { ok: false, error: 'That design didn’t come through' };
+      if (JSON.stringify(data).length > 900000) return { ok: false, error: 'That design is too large to keep as a template (an uploaded photo may be inside it)' };
+    }
+    const name = clean(b.name, 80), desc = b.description == null ? null : clean(b.description, 600);
+    if (had) {
+      await env.DB.prepare(`UPDATE templates SET name = ?, description = ?, data = ?, updated_at = ?, updated_by = ?, archived_at = ? WHERE client = ? AND id = ?`)
+        .bind(name || had.name, desc == null ? had.description : desc, data != null ? JSON.stringify(data) : had.data, at, ctx.user,
+              b.archived == null ? had.archived_at : (b.archived ? at : null), b.client, id).run();
+    } else {
+      if (data == null) return { ok: false, error: 'That design didn’t come through' };
+      if (!name) return { ok: false, error: 'Give the template a name' };
+      if (!id) id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await env.DB.prepare(`INSERT INTO templates (client, id, name, description, data, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(b.client, id, name, desc || '', JSON.stringify(data), at, ctx.user, at, ctx.user).run();
+    }
+    const rows = await templateRows(env, b.client);
+    return { ok: true, id, template: rows.find(t => t.id === id) || null };
   },
 
   // ---------- the shared calendar ----------
@@ -399,14 +443,15 @@ const ACTIONS = {
       return { ok: true, fake: true, options: [0, 1, 2].map(i => ({ template: carousel ? 'headline' : pickT(i), headline: (p.hook || p.title || 'Sample headline').split(' ').slice(0, 6).join(' '),
         items: pickT(i) === 'list' ? ['First idea', 'Second idea', 'Third idea'] : [], quote: '', photoIds: ids.slice(i * 4, i * 4 + 4), frame: (b.frames || ['none'])[i % (b.frames || ['none']).length],
         stickers: i === 0 ? (b.stickers || []).slice(0, 3).map(x => x.name) : [], ground: (b.grounds || ['paper'])[(i + off) % (b.grounds || ['paper']).length], reason: 'sample' })).map((o, i) => i === 0 && (b.stickers || []).length ? Object.assign(o, { template: 'illustrated' }) : o),
-        slides: carousel ? (p.slides || []).map((sl, i) => ({ headline: sl.title, photoId: ids[i] || ids[0] || '' })) : [] };
+        slides: carousel ? (p.slides || []).map((sl, i) => Object.assign({ headline: sl.title, photoId: ids[i] || ids[0] || '' }, (b.slideTemplates || []).length ? { template: b.slideTemplates[i % b.slideTemplates.length] } : {})) : [] };
     }
     // a studio can describe its own layouts (STUDIO.aiHints); the rest fall back to the shared list
     const hints = Object.assign({}, TEMPLATE_HINTS, b.templateHints || {});
     const templates = (b.templates || []).filter(t => hints[t]);
     const stickers = (b.stickers || []).filter(x => x && x.name);
     const grounds = (b.grounds || []).filter(Boolean);
-    const schema = designSchema(templates, b.frames || [], cands.map(c => c.id), stickers.map(x => x.name), grounds);
+    const slideT = (b.slideTemplates || []).filter(t => hints[t]);
+    const schema = designSchema(templates, b.frames || [], cands.map(c => c.id), stickers.map(x => x.name), grounds, slideT);
     const content = [];
     cands.forEach(c => {
       if (c.image) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.image } });
@@ -422,7 +467,8 @@ const ACTIONS = {
       '\nBorders: ' + (b.frames || []).join(', ') + ', or none.' +
       (grounds.length ? '\nPage backgrounds: ' + grounds.join(', ') + ' (paper is their crumpled paper and the usual choice; sky and deep are their blues and mint and cream their card colours). Vary them across options so the feed is not all paper; keep strong contrast.' : '') +
       (stickers.length ? '\nDoodle stickers for the illustrated and scene layouts: ' + stickers.map(x => x.name + ' (' + (x.themes || []).join(', ') + ')').join('; ') + '.' : '') + '\n\n' +
-      (carousel
+      (carousel && slideT.length && b.carouselRules ? b.carouselRules
+        : carousel
         ? 'Design the carousel: give one option (its layout and border apply to every slide; use headline or photo layout), then for each slide a headline of at most 7 words and the photo that best fits it. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.'
         : b.designRules ? b.designRules
         : 'Give three different options. At least two must use a real photo (headline, photo or collage layout) that shows what the caption and image idea describe; ' +
@@ -885,7 +931,8 @@ const TEMPLATE_HINTS = {
   scene: 'their torn sky page (sky, a cloud and green hills) with the headline in the sky and up to 3 crayon doodles standing on the hills (kids, turkey, pumpkin...); a cheerful, seasonal alternative to illustrated when no photo fits, best with a white footer',
   illustrated: 'a note card with the headline and 2 to 4 themed crayon doodle stickers around it (turkey, pumpkin, leaves, kids, books, flag...); for holidays and seasonal posts, and whenever no photo really shows the post',
 };
-function designSchema(templates, frames, ids, stickers, grounds) {
+function designSchema(templates, frames, ids, stickers, grounds, slideTemplates) {
+  const st = slideTemplates && slideTemplates.length ? slideTemplates : null;
   const opt = { type: 'object', properties: {
     template: { type: 'string', enum: templates.length ? templates : ['headline'] },
     headline: { type: 'string' },
@@ -900,7 +947,8 @@ function designSchema(templates, frames, ids, stickers, grounds) {
   return { type: 'object', properties: {
     options: { type: 'array', items: opt },
     slides: { type: 'array', description: 'carousel only, one per slide in order; otherwise empty', items: { type: 'object', properties: {
-      headline: { type: 'string' }, photoId: ids.length ? { type: 'string', enum: ids } : { type: 'string' } }, required: ['headline', 'photoId'], additionalProperties: false } },
+      headline: { type: 'string' }, photoId: ids.length ? { type: 'string', enum: ids } : { type: 'string' },
+      ...(st ? { template: { type: 'string', enum: st, description: 'the layout for this slide' } } : {}) }, required: ['headline', 'photoId'].concat(st ? ['template'] : []), additionalProperties: false } },
   }, required: ['options', 'slides'], additionalProperties: false };
 }
 

@@ -2834,8 +2834,17 @@ function styleCards(pick, sel, allText){
   const pic = s => s.sample ? el('img', { src: '/' + ST.slug + '/' + s.sample, alt:'' })
     : el('span', { class:'fan' }, ...list.filter(x => x.sample).map(x => el('img', { src: '/' + ST.slug + '/' + x.sample, alt:'' })));
   const box = el('div', { class:'stylecards' });
-  const draw = chosen => box.replaceChildren(...list.map(s => el('button', { class:'stylecard', type:'button', 'aria-pressed': String(s.id === chosen),
-    onclick: () => { if (sel) draw(s.id); pick(s.id); } }, pic(s), el('b', {}, s.label), el('span', { class:'blurb' }, (s.id === 'all' && allText) || s.blurb))));
+  const card = (s, chosen) => el('button', { class:'stylecard', type:'button', 'aria-pressed': String(s.id === chosen),
+    onclick: () => { if (sel) draw(s.id); pick(s.id); } }, pic(s), el('b', {}, s.label), el('span', { class:'blurb' }, (s.id === 'all' && allText) || s.blurb));
+  // the looks the team moved on from stay available, folded away under the current ones
+  const older = list.filter(s => s.older), main = list.filter(s => !s.older);
+  const draw = chosen => {
+    if (!older.length || !main.length) return box.replaceChildren(...list.map(s => card(s, chosen)));
+    const fold = el('details', { class:'olderlooks', style:'grid-column:1/-1' }, el('summary', { style:'cursor:pointer;color:var(--muted);font-size:13px;margin:4px 0 8px' }, 'Older looks'),
+      el('div', { class:'stylecards' }, ...older.map(s => card(s, chosen))));
+    if (older.some(s => s.id === chosen)) fold.open = true;
+    box.replaceChildren(...main.map(s => card(s, chosen)), fold);
+  };
   draw(sel);
   return box;
 }

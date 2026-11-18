@@ -6,6 +6,28 @@ const STUDIO = {
   slug: 'integrity-flooring', name: 'Integrity Flooring', filePrefix: 'IntegrityFlooring',
   // the looks a graphic can be built in (clients.js lists the same ones for the dashboard)
   styles: ['classic', 'reveal', 'gallery'],
+  // The team's own templates (templates.json and the ones they save) lead generation: the older
+  // looks above are only used when one of them is picked by name. A few layouts no template
+  // replaces stay on offer beside them.
+  preferTemplates: true,
+  keepWithTemplates: ['beforeafter', 'quote', 'collage'],
+  // the same template serves both businesses: only the logo changes
+  brandVariant(v, brand){
+    const white = /-white$/.test(v) ? '-white' : '', base = String(v).replace('-white', '');
+    if (base === 'footer') return v;
+    return (brand === 'larrys' ? 'mark' : base === 'mark' ? 'wordmark' : base) + white;
+  },
+  templateRules: 'Give three different options, each with a real photo that shows what the caption and image idea describe. The floor is the point of every graphic: choose the layout that keeps it most visible, and never add decoration. ' +
+    'Follow each saved template’s own description of when to use it. As a guide: when the photo tells the story by itself (a finished job, a transformation, an install), use a template with no words. ' +
+    'Use a statement headline template only for promotional, brand or service messages where strong copy helps, and write its headline as WORD / supporting phrase. ' +
+    'When the top of the photo is busy (ceiling, walls, windows, furniture) and pulls attention from the floor, prefer a template with a white fade at the top. ' +
+    'Make the three options three different templates, and do not lean on the same one for every post. ' +
+    'For a finished job with a before photo you may use beforeafter (after photo first, then the before photo from the same job). Use quote only when the caption contains a real review, copied exactly. ' +
+    'Never show a before or during photo as if it were a finished floor. Headlines must be true to the hook and caption: never add facts, materials or products that are not in them.',
+  carouselRules: 'Design the carousel slide by slide. Give one option (it is used only as a fallback), then for each slide: the photo that best fits it, a template, and a headline. ' +
+    'Not every slide needs words. For a project showcase, introduce it on the first slide with a statement headline template (headline written as WORD / supporting phrase), ' +
+    'then let the remaining slides show the photography with templates that have no words (leave their headline empty), varying the template from slide to slide. ' +
+    'Give a later slide a headline only when the slide makes a separate point the photo cannot. Every slide needs a visibly different moment: never two near-identical shots or two crops of the same scene.',
   // a photo swapped in on a carousel slide has to reach Gallery's photo piece too
   photoChanged(){ if (S.style === 'gallery') layout(); },
   // what an option is called in the list: its look, then its layout

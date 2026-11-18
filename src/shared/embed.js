@@ -7,6 +7,8 @@
 // Messages from the dashboard:   open · generate · save · batch · slides
 // Messages back:                 ready · opened · options · saved · progress · failed · batchDone · error
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+// what the rest of the studio may ask of the post workspace (templates.js: a carousel's other slides)
+let EMBED_API = null;
 
 (() => {
   if (!EMBED) return;
@@ -113,7 +115,10 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
       candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
       templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
       stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [],
-      templateHints: STUDIO.aiHints, designRules: STUDIO.aiRules, brandNote: STUDIO.aiBrandNote }) });
+      templateHints: STUDIO.aiHints, designRules: STUDIO.aiRules, brandNote: STUDIO.aiBrandNote,
+      // a studio whose carousels take a template per slide says so, and how to choose them
+      slideTemplates: tplPreferred() && tplActive().length ? STUDIO.aiTemplates.filter(t => /^tpl:/.test(t)) : [],
+      carouselRules: tplPreferred() && tplActive().length ? (STUDIO.carouselRules || '') : '' }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Art direction didn\u2019t answer');
     return j;
@@ -237,6 +242,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   // its own words and its own photo, so the set reads as one designed piece.
   async function buildCarousel(post, plan, offered){
     offered = offered || new Set();
+    // saved templates: each slide can wear its own (a headline first, the photos after it)
+    { const own = await tplCarousel(post, plan, offered, { buildClean, freshPhoto, libPhoto, groupOf, postLike }); if (own) return own; }
     const slides = (post.slides && post.slides.length) ? post.slides : [{ title: post.hook || post.title || '', text: '' }];
     const built = [];
     const aiSlides = plan && plan.slides && plan.slides.length ? plan.slides : null;
@@ -337,7 +344,8 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   // A studio with more than one look (STUDIO.styles): the one picked in the dashboard, or with
   // "all", a different look from one post to the next.
   function useStyle(style, post){
-    if (!STUDIO.styles || !style) return;
+    TPL.style = style;
+    if (!STUDIO.styles || !style || style === 'team') return;
     S.style = style === 'all' ? STUDIO.styles[Number(String(post.iso).slice(-2)) % STUDIO.styles.length] : style;
   }
   async function makeAndSave(post, offered, i, order, ai){
@@ -400,8 +408,39 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 
   // ---------- requests from the dashboard ----------
   let busy = false;
+  // The design on this carousel slide, carried to the slides after it or to every slide: each keeps
+  // its own photo and its own words (none, when this design has no headline), and is saved.
+  async function restyle(scope){
+    if (!CUR || CUR.slide == null || busy) return;
+    const post = CUR.post, at = CUR.slide, n = (post.slides || []).length;
+    const targets = [...Array(n).keys()].filter(k => k !== at && (scope === 'all' || k > at));
+    if (!targets.length) return;
+    busy = true; cover.classList.add('show'); coverText('Updating the other slides\u2026');
+    try {
+      if (saveP) await saveP;
+      const own = await upload(post, at); cleanSnap = seenSnap = own.snap; delete own.snap; tell(Object.assign({ type:'saved', manual: true }, own));
+      const keep = tplOn() ? clone(S.bg.tpl) : null;
+      const t = { id: keep ? keep.id : '_slide', name: keep ? keep.name : '', data: tplCapture() };
+      const mine = { state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null };
+      const photoOf = d => { if (!d || !d.state) return null; const id = (d.src && d.src.id) || ((d.state.els || []).find(e => e.type === 'image' && e.libId) || {}).libId; return id ? libPhoto(id) : null; };
+      const offered = new Set((post.slideGraphics || []).map(sg => (photoOf(sg && sg.design) || {}).id).filter(Boolean));
+      if (mine.src && mine.src.id) offered.add(mine.src.id);
+      for (const k of targets) {
+        let ph = photoOf(designOf(post, k));
+        if (!ph) { ph = freshPhoto(post, k, offered); if (ph) offered.add(ph.id); }
+        await tplApply(t, { photos: ph ? [ph] : [], headline: t.data.slots.headline ? (postLike(post, k).hook || '') : undefined, brand: post.brand });
+        if (keep) S.bg.tpl = clone(keep); else delete S.bg.tpl;
+        uniqueIds();
+        const u = await upload(post, k); delete u.snap; tell(Object.assign({ type:'saved' }, u));
+      }
+      useBuilt(mine); CUR = { post, slide: at }; markClean();
+      toast(targets.length + ' other slide' + (targets.length === 1 ? '' : 's') + ' updated with this design');
+    } finally { busy = false; cover.classList.remove('show'); }
+  }
+  EMBED_API = { restyle, carousel: () => CUR && CUR.slide != null && CUR.post.format === 'carousel' ? { total: (CUR.post.slides || []).length, after: (CUR.post.slides || []).length - 1 - CUR.slide } : null };
   async function handle(msg){
     const post = msg.post;
+    if (['generate', 'batch', 'slides'].includes(msg.type)) await tplLoad();
     switch (msg.type) {
       case 'flush': {
         await flush();
