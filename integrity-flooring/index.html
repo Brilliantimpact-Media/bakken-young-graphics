@@ -468,6 +468,14 @@ html.embed .canvas-wrap #loading{display:none!important}
 .gal-dlg h2{font:600 17px/1.3 var(--ui);margin:0 0 6px}
 .gal-dlg p{margin:0 0 16px;color:var(--muted);font-size:13.5px}
 .gal-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* the Generate window: its rows of choices wrap, and it never grows wider than the screen */
+#genTpl,#genStyle,#topicChips{flex-wrap:wrap;max-width:100%}
+#genTpl button,#genStyle button{flex:1 0 auto;white-space:nowrap}
+#gen .seg{overflow:visible}
+
+/* the "Adjust photo" pill stays out of the way while a window is open */
+body:has(.setup:not([hidden])) #clAdjust{display:none!important}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 </head>
@@ -5932,8 +5940,9 @@ function pieceRGBA(hex, a){
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')) || [0, '000000'], n = parseInt(m[1], 16);
   return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(4)})`;
 }
-function drawFade(c, el){
-  const w = W(), h = H(), g = fadeGeom(el, w, h), a = el.alpha == null ? 0.9 : el.alpha, col = el.color || '#000000';
+function drawFade(c, el){ drawFadeIn(c, el, W(), H()); }
+function drawFadeIn(c, el, w, h){
+  const g = fadeGeom(el, w, h), a = el.alpha == null ? 0.9 : el.alpha, col = el.color || '#000000';
   if (a <= 0) return;
   let grad;
   if (g.corner) grad = c.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.r);
@@ -5951,8 +5960,9 @@ function ruleBox(el, w, h){
   if (e === 'top' || e === 'bottom') return { x:(1 - len) / 2 * w, y: e === 'top' ? ins * h : h - ins * h - t, w: len * w, h: t };
   return { x: e === 'left' ? ins * w : w - ins * w - t, y:(1 - len) / 2 * h, w: t, h: len * h };
 }
-function drawRule(c, el){
-  const b = ruleBox(el, W(), H());
+function drawRule(c, el){ drawRuleIn(c, el, W(), H()); }
+function drawRuleIn(c, el, w, h){
+  const b = ruleBox(el, w, h);
   c.save(); c.globalAlpha = el.alpha == null ? 1 : el.alpha; c.fillStyle = el.color || '#000000'; c.fillRect(b.x, b.y, b.w, b.h); c.restore();
 }
 // called from drawScene for these two types, in layer order
@@ -5967,6 +5977,33 @@ function fadeHandle(el){
   const cl = (v, max) => Math.max(pad, Math.min(max - pad, v));
   if (g.corner) { const k = g.r / Math.SQRT2; return [cl(g.cx ? w - k : k, w), cl(g.cy ? h - k : k, h)]; }
   return f === 'top' ? [w / 2, cl(g.reach, h)] : f === 'bottom' ? [w / 2, cl(h - g.reach, h)] : f === 'left' ? [cl(g.reach, w), h / 2] : [cl(w - g.reach, w), h / 2];
+}
+
+// Fades and lines on one photo (image.fades / image.rules): drawn onto the picture as it shows in
+// its frame, so they move, tilt and crop with the photo and never touch the page behind it.
+if (typeof drawImageEl === 'function' && typeof drawCover === 'function') {
+  const _img = drawImageEl, made = new Map();
+  drawImageEl = function(c, el){
+    const im = IMG.lib[el.src], n = ((el.fades || []).length + (el.rules || []).length);
+    if (!n || !im) return _img.apply(this, arguments);
+    const w = Math.max(2, Math.round(el.w)), h = Math.max(2, Math.round(imageH(el)));
+    const key = [el.src, w, h, el.zoom || 1, el.px || 0, el.py || 0, JSON.stringify(el.fades || []), JSON.stringify(el.rules || [])].join('|');
+    let pic = made.get(key);
+    if (!pic) {
+      pic = document.createElement('canvas'); pic.width = w; pic.height = h;
+      const g = pic.getContext('2d');
+      drawCover(g, im, 0, 0, w, h, { zoom: el.zoom || 1, px: el.px || 0, py: el.py || 0 });
+      (el.fades || []).forEach(f => drawFadeIn(g, f, w, h));
+      (el.rules || []).forEach(r => drawRuleIn(g, r, w, h));
+      pic.naturalWidth = w; pic.naturalHeight = h;
+      if (made.size > 40) made.clear();
+      made.set(key, pic);
+    }
+    const keep = { im, zoom: el.zoom, px: el.px, py: el.py };
+    IMG.lib[el.src] = pic; el.zoom = 1; el.px = el.py = 0;
+    try { return _img.apply(this, arguments); }
+    finally { IMG.lib[el.src] = keep.im; el.zoom = keep.zoom; el.px = keep.px; el.py = keep.py; }
+  };
 }
 
 (() => {
@@ -6138,16 +6175,32 @@ function fadeHandle(el){
     S.els.splice(i, 0, el);
     S.sel = el.id; renderInspector(); render(); save();
   }
+  // A selected photo takes the fades and lines itself (kept on the photo); with anything else
+  // selected, or nothing, they go on the whole graphic.
+  const CAN_PHOTO = typeof drawImageEl === 'function' && typeof drawCover === 'function';
+  let sub = null;                                  // the photo's fade or line being adjusted: { img, kind, key }
+  const photoTarget = () => { const el = S.sel && byId(S.sel); return CAN_PHOTO && el && el.type === 'image' && el.src ? el : null; };
+  const subPiece = t => !t || !sub || sub.img !== t.id ? null : sub.kind === 'fade' ? (t.fades || []).find(f => (f.from || 'top') === sub.key) : (t.rules || []).find(r => (r.edge || 'bottom') === sub.key);
+  const newFade = from => ({ type:'fade', from, color: from === 'top' ? '#ffffff' : '#000000', alpha: from === 'top' ? 0.92 : (from === 'bottom' || fadeCorner(from)) ? 0.7 : 0.6,
+    depth: fadeCorner(from) ? 0.6 : 0.4, soft: 1, hold: 0 });
   // one fade per edge or corner: clicking a place that has one picks it up to adjust
   function pickFade(from){
+    const t = photoTarget();
+    if (t) {
+      if (!(t.fades || []).some(f => (f.from || 'top') === from)) { pushUndo(); (t.fades = t.fades || []).push(newFade(from)); }
+      sub = { img: t.id, kind:'fade', key: from }; renderInspector(); render(); save(); return;
+    }
     const had = S.els.find(e => isFade(e) && (e.from || 'top') === from);
     if (had) { S.sel = had.id; renderInspector(); render(); return; }
     pushUndo();
-    const dark = from === 'bottom' || fadeCorner(from);
-    addAt({ id:'fade-' + Date.now().toString(36), type:'fade', from, color: from === 'top' ? '#ffffff' : '#000000', alpha: from === 'top' ? 0.92 : dark ? 0.7 : 0.6,
-            depth: fadeCorner(from) ? 0.6 : 0.4, soft: 1, hold: 0, x:0, y:0, w:0, h:0 });
+    addAt(Object.assign({ id:'fade-' + Date.now().toString(36), x:0, y:0, w:0, h:0 }, newFade(from)));
   }
   function pickRule(edge){
+    const t = photoTarget();
+    if (t) {
+      if (!(t.rules || []).some(r => (r.edge || 'bottom') === edge)) { pushUndo(); (t.rules = t.rules || []).push({ type:'rule', edge, thick: 0.012, len: 1, inset: 0, color: accent() }); }
+      sub = { img: t.id, kind:'rule', key: edge }; renderInspector(); render(); save(); return;
+    }
     const had = S.els.find(e => isRule(e) && (e.edge || 'bottom') === edge);
     if (had) { S.sel = had.id; renderInspector(); render(); return; }
     pushUndo();
@@ -6182,10 +6235,12 @@ function fadeHandle(el){
     return `radial-gradient(circle at ${at}, ${ink}, transparent 85%)`;
   };
   function fromGrid(){
-    const sel = selPiece(), g = h('div', { class:'pc-grid', role:'group', 'aria-label':'Fades: click an edge or a corner' });
+    const t = photoTarget(), sp = subPiece(t), sel = t ? (sp && sp.type === 'fade' ? sp : null) : selPiece();
+    const fades = t ? (t.fades || []) : S.els.filter(isFade);
+    const g = h('div', { class:'pc-grid', role:'group', 'aria-label':'Fades: click an edge or a corner' });
     for (const f of ['tl', 'top', 'tr', 'left', '', 'right', 'bl', 'bottom', 'br']) {
-      if (!f) { g.append(h('span', {}, 'your graphic')); continue; }
-      const on = S.els.some(e => isFade(e) && (e.from || 'top') === f), cur = isFade(sel) && (sel.from || 'top') === f;
+      if (!f) { g.append(h('span', {}, t ? 'this photo' : 'your graphic')); continue; }
+      const on = fades.some(e => (e.from || 'top') === f), cur = isFade(sel) && (sel.from || 'top') === f;
       g.append(h('button', { type:'button', title: FADE_FROM[f] + (on ? ': click to adjust' : ': click to add a fade'), 'aria-label': FADE_FROM[f] + (on ? ' fade, on' : ' fade, off'), 'aria-pressed': String(cur),
         class: on ? 'on' : '', onclick: () => pickFade(f) }, h('i', { style:'background:' + swatchBg(f) + (on ? '' : ';opacity:.28') })));
     }
@@ -6202,7 +6257,7 @@ function fadeHandle(el){
   function syncPanel(){ panelSync.forEach(fn => fn()); }
   const step = () => { if (Date.now() - stepped > 800) pushUndo(); stepped = Date.now(); };
   const redraw = () => { render(); renderInspector(); save(); };
-  function controls(box, el){
+  function controls(box, el, onRemove){
     const row = (label, ...c) => h('div', { class:'row' }, h('label', {}, label), ...c);
     const range = (label, min, max, get, set, unit) => {
       const out = h('span', { class:'pc-val' }), inp = h('input', { type:'range', min, max, 'aria-label': label });
@@ -6222,7 +6277,7 @@ function fadeHandle(el){
       any.title = 'Any colour'; wrap.append(any);
       return wrap;
     };
-    const remove = h('button', { class:'btn sm link', title:'Take it off the graphic', onclick: () => { S.sel = el.id; removeSel(); } }, 'Remove');
+    const remove = h('button', { class:'btn sm link', title:'Take it off the graphic', onclick: () => { if (onRemove) { pushUndo(); onRemove(); redraw(); } else { S.sel = el.id; removeSel(); } } }, 'Remove');
     const wrap = h('div', { class:'pc-ctl' }, h('div', { class:'pc-name' }, h('span', {}, pieceName(el)), remove));
     if (isFade(el)) {
       wrap.append(row('Colour', colours(() => el.color || '#000000', v => { el.color = v; })),
@@ -6232,7 +6287,7 @@ function fadeHandle(el){
         h('details', { open: (el.hold || 0) > 0 ? '' : null }, h('summary', {}, 'More'),
           range('Solid part', 0, 90, () => (el.hold || 0) * 100, v => { el.hold = v / 100; }),
           h('p', { class:'hint', style:'margin:0' }, 'Keeps the fade full strength before it starts to thin, for a logo or headline to sit on.')),
-        h('p', { class:'hint', style:'margin:0' }, 'Or drag the white handle on the graphic to set how far it reaches.'));
+        onRemove ? null : h('p', { class:'hint', style:'margin:0' }, 'Or drag the white handle on the graphic to set how far it reaches.'));
     } else {
       wrap.append(row('Colour', colours(() => el.color || '#000000', v => { el.color = v; })),
         range('Thickness', 1, 60, () => (el.thick == null ? 0.008 : el.thick) * 1000, v => { el.thick = v / 1000; }, ''),
@@ -6246,18 +6301,27 @@ function fadeHandle(el){
   const left = document.getElementById('left');
   const body = h('div', {});
   let secKey = '';
-  function renderSec(){
-    const sel = selPiece();
+  // the picker, the line row and the controls for whichever fade or line is picked
+  function panel(box, withHint){
+    const t = photoTarget(), sp = subPiece(t), sel = t ? sp : selPiece();
+    const rules = t ? (t.rules || []) : S.els.filter(isRule);
     const lines = h('div', { class:'seg', role:'group', 'aria-label':'Lines' });
     for (const [v, l] of [['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']]) {
-      const on = S.els.some(e => isRule(e) && (e.edge || 'bottom') === v);
+      const on = rules.some(e => (e.edge || 'bottom') === v);
       lines.append(h('button', { type:'button', title: on ? 'Click to adjust this line' : 'Add a thin line along this edge', 'aria-pressed': String(isRule(sel) && (sel.edge || 'bottom') === v),
         style: on ? 'font-weight:700' : '', onclick: () => pickRule(v) }, (on ? '● ' : '') + l));
     }
-    body.replaceChildren(
-      h('div', { class:'pc-top' }, fromGrid(), h('p', { class:'hint' }, 'Click an edge or a corner to fade it. Click it again to adjust that fade. Use as many as you need, such as white at the top and dark at the bottom.')),
+    const hint = t ? 'These go on the selected photo only, and move with it. Click the page to work on the whole graphic.'
+      : 'Click an edge or a corner to fade it. Click it again to adjust that fade. Use as many as you need, such as white at the top and dark at the bottom.' + (CAN_PHOTO ? ' Select a photo first to fade just that photo.' : '');
+    box.append(h('div', { class:'pc-top' }, fromGrid(), withHint === false ? null : h('p', { class:'hint' }, hint)),
       h('div', { class:'subh' }, 'Thin line'), h('div', { class:'pc-ctl', style:'border:0;margin:0;padding:0' }, lines));
-    if (sel) controls(body, sel);
+    if (sel) controls(box, sel, t ? () => { if (sp.type === 'fade') t.fades = t.fades.filter(x => x !== sp); else t.rules = t.rules.filter(x => x !== sp); sub = null; } : null);
+  }
+  function renderSec(){
+    body.replaceChildren();
+    const head = body.parentElement && body.parentElement.querySelector('h2');
+    if (head) head.textContent = photoTarget() ? 'Fades and lines on this photo' : 'Fades and lines';
+    panel(body);
   }
   if (left && !(typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT)) {
     const sec = h('div', { class:'sec', id:'piecesSec' }, h('h2', {}, 'Fades and lines'), body);
@@ -6284,6 +6348,8 @@ function fadeHandle(el){
     const box = $('#inspector'); if (!box) return;
     const el = S.sel && byId(S.sel); if (!el) return;
     if (isPiece(el)) { box.innerHTML = ''; controls(box, el); const c = box.querySelector('.pc-ctl'); if (c) { c.style.border = '0'; c.style.padding = '0'; } }
+    // a photo carries its own fades and lines: the same picker, here with the photo's other settings
+    else if (photoTarget()) { const wrap = h('div', { style:'margin-top:12px;padding-top:10px;border-top:1px solid var(--line)' }, h('div', { class:'subh', style:'margin-top:0' }, 'Fades and lines on this photo')); panel(wrap, false); box.append(wrap); }
     else if (el.type === 'text' && el.stack) {
       // a two-part headline: which word is the big one
       const mates = S.els.filter(e => e.stack && e.stack.id === el.stack.id).sort((a, b) => (a.stack.i || 0) - (b.stack.i || 0));
@@ -6302,7 +6368,7 @@ function fadeHandle(el){
   const _scene2 = drawScene;
   drawScene = function(c, w, hh, forExport){
     const r = _scene2.apply(this, arguments);
-    if (!forExport && c === ctx) { const k = (S.sel || '') + '|' + (S.els || []).filter(isPiece).map(e => e.id + (e.from || e.edge || '')).join(); if (k !== secKey) { secKey = k; try { renderSec(); } catch {} } }
+    if (!forExport && c === ctx) { const k = (S.sel || '') + '|' + (S.els || []).filter(isPiece).map(e => e.id + (e.from || e.edge || '')).join() + '|' + (S.els || []).filter(e => e.type === 'image').map(e => ((e.fades || []).length) + '.' + ((e.rules || []).length)).join(); if (k !== secKey) { secKey = k; try { renderSec(); } catch {} } }
     return r;
   };
 })();
@@ -7308,7 +7374,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611181743"></script>
+<script src="../clients.js?v=202611181751"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

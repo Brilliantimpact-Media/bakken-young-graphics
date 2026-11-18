@@ -120,6 +120,8 @@ d.line([(60, 898), (34, 931), (60, 964)], fill=RED + (255,), width=8, joint='cur
 sl.save(art('art', 'stickers', 'reveal-slider.png'), optimize=True)
 art('art', 'stickers', 'index.json').write_text(json.dumps([{'file': 'five-stars.png'}, {'file': 'check.png'}, {'file': 'reveal-slider.png'}]))
 art('art', 'notes', 'index.json').write_text('[]')
+# the holiday stickers have their own script, which adds itself to the list above: run it after this one
+#     python3 src/integrity-flooring/make-holiday-stickers.py
 
 # the page behind a card with no photo: their own oak floor, close up
 g = Image.open(OUT/'library/oak-grain-after-01.jpg').convert('RGB')
