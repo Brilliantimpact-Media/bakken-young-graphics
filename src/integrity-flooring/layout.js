@@ -318,7 +318,7 @@ function templateDefaults(){
   const key = S.template + ':' + style;
   if (S.frameFor !== key) {
     S.frameFor = key; S.waveStyle = style === 'reveal' ? 'r' : style === 'gallery' ? 'g' : TEMPLATE_FRAME[S.template] || 'a';
-    S.wave = style === 'gallery' ? 'none' : 'both'; S.waveWas = null; S.logoOff = null;
+    S.wave = style === 'gallery' ? 'none' : 'both'; S.waveWas = null; S.logoOff = null; S.bg.pageSet = false;
     S.els = (S.els || []).filter(e => e.type !== 'wave');
   }
 }

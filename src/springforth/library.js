@@ -120,11 +120,22 @@ function addPhoto(p, im){
   const avail = Math.max(h*0.22, bottom - top);
   el.w = Math.min(w*0.74, avail/aspect); el.x = (w - el.w)/2; el.y = top + (avail - el.w*aspect)/2;
 }
+// The page (its paper or colour) and a photo on it are separate things: picking a page never
+// takes the photo away. A photo that fills the page keeps covering it, and the page shows again
+// when the photo is removed (removeBgPhoto) or doesn't reach the edges.
 function setGround(style, newSeed){
   pushUndo();
-  if (S.bg.kind === 'photo') { S.bg.kind = 'paper'; IMG.bg = null; IMG.src = null; }
-  S.bg.ground = style || S.bg.ground || 'paper';
+  const covered = S.bg.kind === 'photo' && IMG.bg && S.style !== 'gallery';
+  S.bg.ground = style || S.bg.ground || 'paper'; S.bg.pageSet = true;
+  if (covered) toast('Page set. The photo still covers it: use Remove photo to show the page.');
   if (newSeed || !S.bg.seed) S.bg.seed = Math.floor(Math.random()*100000) + 1;
+  templateDefaults(); layout(); syncControls(); renderInspector(); renderResults(); render(); persist();
+}
+// Take the background photo off, back to the page under it. The only thing that removes it.
+function removeBgPhoto(){
+  pushUndo();
+  if (S.bg.kind === 'photo') { S.bg.kind = 'paper'; IMG.bg = null; IMG.src = null; }
+  S.bg.ground = S.bg.ground || 'paper';
   templateDefaults(); layout(); syncControls(); renderInspector(); renderResults(); render(); persist();
 }
 // Stickers: the hand-drawn marks off Spring Forth's own sheet. One click drops one in the
@@ -167,7 +178,7 @@ function addSticker(name){
 
 function renderGroundChips(){
   const box = $('#artChips'); box.innerHTML = '';
-  for (const [k,l] of Object.entries(GROUNDS)) box.append(h('button',{class:'chip','aria-pressed':String(S.bg.kind !== 'photo' && S.bg.ground === k),onclick:()=>setGround(k, true)}, l));
+  for (const [k,l] of Object.entries(GROUNDS)) box.append(h('button',{class:'chip','aria-pressed':String((S.bg.kind !== 'photo' || S.bg.pageSet) && S.bg.ground === k),onclick:()=>setGround(k, true)}, l));
   box.append(h('button',{class:'btn sm',title:'Same paper, a fresh crumple',onclick:()=>setGround(S.bg.ground, true)}, '↻ Variation'));
 }
 // Collage: 3–4 library photos, framed and tilted, never two crops of the same shot.

@@ -308,7 +308,9 @@ function drawPhoto(ctx, w, h, bg){
   if (bg.kind === 'photo' && IMG.bg) {
     const img = IMG.bg, iw = img.naturalWidth, ih = img.naturalHeight;
     const s = Math.max(w/iw, h/ih) * bg.zoom, dw = iw*s, dh = ih*s;
-    ctx.drawImage(img, (w-dw)/2 + bg.ox, (h-dh)/2 + bg.oy, dw, dh);
+    const px = (w-dw)/2 + bg.ox, py = (h-dh)/2 + bg.oy;
+    if (px > 0.5 || py > 0.5 || px + dw < w - 0.5 || py + dh < h - 0.5) drawGround(ctx, w, h, bg.ground || 'paper');
+    ctx.drawImage(img, px, py, dw, dh);
     return;
   }
   drawGround(ctx, w, h, bg.ground || 'paper');

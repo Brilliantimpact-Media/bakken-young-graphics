@@ -67,7 +67,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden && panel.contains(document.activeElement)) { show(false); btn.focus(); } });
 
   // ---------- each piece drawn on its own, small ----------
-  const NAMES = { text:'Text', image:'Photo', logo:'Logo', sticker:'Sticker', shape:'Shape', note:'Note card', tape:'Tape', wave:'Frame', box:'Box' };
+  const NAMES = { text:'Text', image:'Photo', logo:'Logo', sticker:'Sticker', shape:'Shape', note:'Note card', tape:'Tape', wave:'Frame', box:'Box', fade:'Fade', rule:'Line' };
   const nameOf = el => el.type === 'text' ? String(el.text || 'Text').replace(/\s+/g, ' ').trim() || 'Text'
     : el.type === 'shape' && (el.kids || []).length ? 'Card' : (NAMES[el.type] || 'Piece');
   const cache = new Map();

@@ -47,6 +47,7 @@
     if (el.type === 'image') return el.style === 'torn' ? 'Photo in torn frame' : el.cell != null ? 'Collage photo' : 'Photo';
     if (el.type === 'text') return el.id === 'headline' ? 'Headline' : el.id === 'sub' ? 'Subheading' : el.id === 'kicker' ? 'Label' : /^chip/.test(el.id) ? 'Detail' : 'Text';
     if (el.type === 'wave') return el.part === 'bottom' ? 'Footer' : el.part === 'top' ? 'Header' : 'Side border';
+    if (el.type === 'fade' || el.type === 'rule') return pieceName(el);
     return { sticker:'Sticker', logo:'Logo', note:'Note card', shape:'Card', tape:'Tape', box:'Box' }[el.type] || 'Piece';
   }
   function whatYouCanDo(el){
@@ -55,6 +56,8 @@
     if (el.type === 'text') return 'Type in the box below to change the words. Drag on the graphic to move them.';
     if (el.type === 'wave') return 'The border along the edge. Swap its style under Elements → Borders, or delete it.';
     if (el.type === 'logo') return 'Drag to move, corners to resize. Click a logo under Elements → Logos to swap it.';
+    if (el.type === 'fade') return 'A soft fade from the edge or corner. Drag the white handle on the graphic to set how far it reaches.';
+    if (el.type === 'rule') return 'A line along the edge. Drag it to move it in from the edge.';
     if (el.type === 'sticker') return 'Drag to move, corners to resize, the round handle to tilt.';
     return 'Drag to move, corners to resize.';
   }
@@ -213,14 +216,16 @@
       box.append(h('p', { class:'hint', style:'margin:0 0 6px' }, 'Drag the page to move the photo, scroll to zoom.'));
       box.append(h('div', { class:'row' },
         h('button', { class:'btn sm', onclick:() => pickFile(img => setBgPhoto(img)) }, 'Replace photo'),
-        grounds ? h('button', { class:'btn sm', onclick:() => { setGround('paper'); bgSel = true; renderInspector(); } }, 'Remove photo') : null));
+        grounds ? h('button', { class:'btn sm', title:'Take the photo off and show the page under it', onclick:() => { has('removeBgPhoto') ? removeBgPhoto() : setGround('paper'); bgSel = true; renderInspector(); } }, 'Remove photo') : null));
     }
     if (grounds) {
-      box.append(h('div', { class:'subh' }, photoBg ? 'Or use paper' : 'Paper and colours'));
+      const covers = photoBg && S.style !== 'gallery';
+      box.append(h('div', { class:'subh' }, covers ? 'Page under the photo' : 'Paper and colours'));
+      if (covers) box.append(h('p', { class:'hint', style:'margin:0 0 6px' }, 'The photo stays. The page shows where the photo doesn’t reach, or once it’s removed.'));
       const chips = h('div', { class:'chips' });
       for (const [key, name] of Object.entries(GROUNDS)) {
         if (key === 'torn' && S.template !== 'scene') continue;
-        chips.append(h('button', { class:'chip', 'aria-pressed':String(!photoBg && S.bg.ground === key), onclick:() => { setGround(key); bgSel = true; renderInspector(); render(); } }, name));
+        chips.append(h('button', { class:'chip', 'aria-pressed':String((!photoBg || S.bg.pageSet) && S.bg.ground === key), onclick:() => { setGround(key); bgSel = true; renderInspector(); render(); } }, name));
       }
       box.append(chips);
     }
@@ -342,11 +347,14 @@
     background.append(...[subh(/^paper/i), at('#artChips')].filter(Boolean));
     elements.append(...[subh(/^add to/i), at('#addPanes')].filter(Boolean));
     if (!elements.querySelector('#addPanes')) elements.append(...[subh(/^stickers/i), at('#stickerRow')].filter(Boolean));
+    // fades and lines (pieces.js) belong with the other things you add
+    const pc = document.getElementById('piecesSec');
+    if (pc) { elements.append(...[...pc.children].filter(n => n.tagName !== 'H2')); pc.remove(); }
     photos.append(...kids.slice(iPh));
     bgSec.after(photos, elements, background);
     if (adjSec) background.after(adjSec);
     bgSec.hidden = true;
-    const map = secs.filter(s => s !== bgSec).map(s => ({ sec:s, tab: s.id === 'calSec' ? 'calendar' : s.id === 'textSec' ? 'text' : s === adjSec ? 'background' : 'layouts' }));
+    const map = secs.filter(s => s !== bgSec && s !== pc).map(s => ({ sec:s, tab: s.id === 'calSec' ? 'calendar' : s.id === 'textSec' ? 'text' : s === adjSec ? 'background' : 'layouts' }));
     map.push({ sec:photos, tab:'photos' }, { sec:elements, tab:'elements' }, { sec:background, tab:'background' });
     const names = { calendar:'Calendar', layouts:'Layouts', photos:'Photos', elements:'Elements', text:'Text', background:'Background' };
     const bar = h('div', { class:'rail-tabs cl-left-tabs', role:'tablist', 'aria-label':'Panels' });

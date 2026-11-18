@@ -772,7 +772,7 @@ function templateDefaults(){
   const key = S.template + ':' + style;
   if (S.frameFor !== key) {
     S.frameFor = key; S.waveStyle = style === 'reveal' ? 'r' : style === 'gallery' ? 'g' : TEMPLATE_FRAME[S.template] || 'a';
-    S.wave = style === 'gallery' ? 'none' : 'both'; S.waveWas = null; S.logoOff = null;
+    S.wave = style === 'gallery' ? 'none' : 'both'; S.waveWas = null; S.logoOff = null; S.bg.pageSet = false;
     S.els = (S.els || []).filter(e => e.type !== 'wave');
   }
 }
@@ -1076,10 +1076,12 @@ function drawPhoto(ctx, w, h, bg){
   if (bg.kind === 'photo' && IMG.bg && !gallery) {
     const img = IMG.bg, iw = img.naturalWidth, ih = img.naturalHeight;
     const s = Math.max(w/iw, h/ih) * bg.zoom, dw = iw*s, dh = ih*s;
-    ctx.drawImage(img, (w-dw)/2 + bg.ox, (h-dh)/2 + bg.oy, dw, dh);
+    const px = (w-dw)/2 + bg.ox, py = (h-dh)/2 + bg.oy;
+    if (px > 0.5 || py > 0.5 || px + dw < w - 0.5 || py + dh < h - 0.5) drawGround(ctx, w, h, bg.ground || 'paper');
+    ctx.drawImage(img, px, py, dw, dh);
     return;
   }
-  drawGround(ctx, w, h, gallery ? 'gallery' : bg.ground || 'paper');
+  drawGround(ctx, w, h, gallery && !bg.pageSet ? 'gallery' : bg.ground || 'paper');
   if (bg.kind === 'collage' && bg.cells && bg.cells.length) {
     const cells = collageCells(bg.grid || '2x2', w, h);
     bg.cells.forEach((c, i) => {
@@ -1815,9 +1817,17 @@ function addPhoto(p, im){
 }
 function setGround(style, newSeed){
   pushUndo();
-  if (S.bg.kind === 'photo') { S.bg.kind = 'paper'; IMG.bg = null; IMG.src = null; }
-  S.bg.ground = style || S.bg.ground || 'paper';
+  const covered = S.bg.kind === 'photo' && IMG.bg && S.style !== 'gallery';
+  S.bg.ground = style || S.bg.ground || 'paper'; S.bg.pageSet = true;
+  if (covered) toast('Page set. The photo still covers it: use Remove photo to show the page.');
   if (newSeed || !S.bg.seed) S.bg.seed = Math.floor(Math.random()*100000) + 1;
+  templateDefaults(); layout(); syncControls(); renderInspector(); renderResults(); render(); persist();
+}
+// Take the background photo off, back to the page under it. The only thing that removes it.
+function removeBgPhoto(){
+  pushUndo();
+  if (S.bg.kind === 'photo') { S.bg.kind = 'paper'; IMG.bg = null; IMG.src = null; }
+  S.bg.ground = S.bg.ground || 'paper';
   templateDefaults(); layout(); syncControls(); renderInspector(); renderResults(); render(); persist();
 }
 // Stickers: five stars and a check mark. One click drops one on the page; from there it is an
@@ -1850,7 +1860,7 @@ function addSticker(name){
 
 function renderGroundChips(){
   const box = $('#artChips'); box.innerHTML = '';
-  for (const [k,l] of Object.entries(GROUNDS)) box.append(h('button',{class:'chip','aria-pressed':String(S.bg.kind !== 'photo' && S.bg.ground === k),onclick:()=>setGround(k, true)}, l));
+  for (const [k,l] of Object.entries(GROUNDS)) box.append(h('button',{class:'chip','aria-pressed':String((S.bg.kind !== 'photo' || S.bg.pageSet) && S.bg.ground === k),onclick:()=>setGround(k, true)}, l));
 }
 // Grid: 3–4 library photos, never two of the same shot.
 // `chosen` (already ranked for a calendar post) is used in order instead of a random draw.

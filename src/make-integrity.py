@@ -104,7 +104,7 @@ rep_between("function drawGround(ctx, w, h, style){", "// ---------- the wave fr
 # Gallery keeps its photos as pieces on a plain page, and those pieces carry no border at all
 rep("function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){\n", "function drawFramedPhoto(ctx, img, x, y, cw, ch, style, rot, seed, crop){\n  if (style === 'bare') { ctx.save(); ctx.translate(x + cw/2, y + ch/2); ctx.rotate(rot || 0); ctx.translate(-cw/2, -ch/2); drawCover(ctx, img, 0, 0, cw, ch, crop); ctx.restore(); return; }\n")
 rep("function drawPhoto(ctx, w, h, bg){\n  if (bg.kind === 'photo' && IMG.bg) {", "function drawPhoto(ctx, w, h, bg){\n  const gallery = S.style === 'gallery';\n  if (bg.kind === 'photo' && IMG.bg && !gallery) {")
-rep("  drawGround(ctx, w, h, bg.ground || 'paper');\n  if (bg.kind === 'collage'", "  drawGround(ctx, w, h, gallery ? 'gallery' : bg.ground || 'paper');\n  if (bg.kind === 'collage'")
+rep("  drawGround(ctx, w, h, bg.ground || 'paper');\n  if (bg.kind === 'collage'", "  drawGround(ctx, w, h, gallery && !bg.pageSet ? 'gallery' : bg.ground || 'paper');\n  if (bg.kind === 'collage'")
 rep("  drawPhoto(ctx, w, h, S.bg);\n  if (S.bg.kind === 'photo' && S.bg.dim > 0) {", "  if (IMG.bg && IMG.src && (IMG.src.url || IMG.src.data)) IMG.lib[IMG.src.url || IMG.src.data] = IMG.bg;   // Gallery's photo piece reads it from here\n  drawPhoto(ctx, w, h, S.bg);\n  if (S.style !== 'gallery' && (S.bg.kind === 'photo' || S.style === 'reveal') && S.bg.dim > 0) {")
 # a collage fills the page in a tight grid, with the footer over it (page 10 of their master)
 rep_between("function collageCells(grid, w, h){", "function hexA(hex, a){",
