@@ -253,7 +253,8 @@ function tplSpec(t, p, photos, head){
     const day = p.date ? p.date.getDate() : 0;
     const order = fits.map((t, i) => ({ t, k: ((t.data.slots || {}).headline ? (head ? 0 : 9) : (head ? 1 : 0)) * 100 + ((i + day) % fits.length) })).sort((a, b) => a.k - b.k).map(x => x.t);
     const mine = order.slice(0, 3).map((t, i) => tplSpec(t, p, photos.slice(i).concat(photos.slice(0, i)), head));
-    return mine.concat(own);
+    const drop = STUDIO.dropWithTemplates || [];
+    return mine.concat(own.filter(s => !drop.includes(s.template)));
   };
   if (base.label) STUDIO.optionLabel = o => o.tpl ? ((tplById(o.tpl) || {}).name || 'Template') : base.label(o);
 }

@@ -10,7 +10,10 @@ const STUDIO = {
   // looks above are only used when one of them is picked by name. A few layouts no template
   // replaces stay on offer beside them.
   preferTemplates: true,
-  keepWithTemplates: ['beforeafter', 'quote', 'collage'],
+  keepWithTemplates: ['quote', 'collage'],
+  // Johnathan doesn't like the tilted before photo over the after (November 2026): it stays
+  // under Older looks for anyone who picks it, but the new direction never offers it
+  dropWithTemplates: ['beforeafter'],
   // the same template serves both businesses: only the logo changes
   brandVariant(v, brand){
     const white = /-white$/.test(v) ? '-white' : '', base = String(v).replace('-white', '');
@@ -22,7 +25,7 @@ const STUDIO = {
     'Use a statement headline template only for promotional, brand or service messages where strong copy helps, and write its headline as WORD / supporting phrase. ' +
     'When the top of the photo is busy (ceiling, walls, windows, furniture) and pulls attention from the floor, prefer a template with a white fade at the top. ' +
     'Make the three options three different templates, and do not lean on the same one for every post. ' +
-    'For a finished job with a before photo you may use beforeafter (after photo first, then the before photo from the same job). Use quote only when the caption contains a real review, copied exactly. ' +
+    'Use quote only when the caption contains a real review, copied exactly. ' +
     'Never show a before or during photo as if it were a finished floor. Headlines must be true to the hook and caption: never add facts, materials or products that are not in them.',
   carouselRules: 'Design the carousel slide by slide. Give one option (it is used only as a fallback), then for each slide: the photo that best fits it, a template, and a headline. ' +
     'Not every slide needs words. For a project showcase, introduce it on the first slide with a statement headline template (headline written as WORD / supporting phrase), ' +
