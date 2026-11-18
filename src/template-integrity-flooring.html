@@ -1720,7 +1720,7 @@ async function loadLibrary(){
     if (!r.ok) throw new Error('no manifest');
     const j = await r.json();
     LIB = (j.images || []).map(x => ({ id:x.file, file:x.file, kind:x.kind || 'other', tags:x.tags || [], group:x.group || x.file,
-      url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '', stage:x.stage || '', project:x.project || '' }));
+      url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '', stage:x.stage || '', project:x.project || '', folder:x.folder || '', brand:x.brand || '', pick:x.pick }));
   } catch { LIB = []; }
   renderResults();
 }

@@ -2022,7 +2022,7 @@ async function loadLibrary(){
     if (!r.ok) throw new Error('no manifest');
     const j = await r.json();
     LIB = (j.images || []).map(x => ({ id:x.file, file:x.file, kind:x.kind || 'other', tags:x.tags || [], group:x.group || x.file,
-      url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '', stage:x.stage || '', project:x.project || '' }));
+      url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '', stage:x.stage || '', project:x.project || '', folder:x.folder || '', brand:x.brand || '', pick:x.pick }));
   } catch { LIB = []; }
   renderResults();
 }
@@ -2682,7 +2682,7 @@ const STUDIO = {
     { style:'a', part:'top', bare:'', name:'Thin red rule', dark:true },
   ],
   aiCandidates: (p, offered) => {
-    const ranked = rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak'));
+    const ranked = rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak') && ph.pick !== false && (!ph.brand || ph.brand === brandOf(p)));
     // a post about a job needs both halves of it in front of the art director, first in line
     const pair = wantsPair(p) && pickJob(p, offered || new Set());
     const lead = pair ? [pair.after, pair.before] : [];
@@ -2806,6 +2806,10 @@ function rankPhotos(p, offered){
     if ((ph.stage === 'before' || ph.stage === 'during') && !want[ph.stage]) s -= 6;
     if (photoMem.used[ph.id]) s -= 0.6;
     if (offered.has(ph.id)) s -= 100;
+    // once the team has sorted the library into verified folders and switched the rule on (Photo
+    // library, Folders): a business only gets photos from its own folders, and unsorted ones wait
+    if (ph.pick === false) s -= 1000;
+    if (ph.brand && ph.brand !== brandOf(p)) s -= 1000;
     return { ph, s: s + Math.random()*0.9 };
   }).sort((a, b) => b.s - a.s);
   const seen = new Set(), out = [];
@@ -7269,7 +7273,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611181717"></script>
+<script src="../clients.js?v=202611181724"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

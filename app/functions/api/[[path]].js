@@ -13,7 +13,7 @@
 // Storage: D1 (DB) holds months, review links, responses and guide records; R2 (FILES) holds
 // the PNGs and the guide files.
 import Anthropic from '@anthropic-ai/sdk';
-import { ensureTable, photoRows, uploadEntry, staticManifest } from '../../lib/library.js';
+import { ensureTable, photoRows, uploadEntry, staticManifest, builtinChanges, withChanges, folderConfig } from '../../lib/library.js';
 import { ensureGallery, designKey, calendarItems, savedItem } from '../../lib/gallery.js';
 import { ensureTemplates, templateRows } from '../../lib/templates.js';
 
@@ -52,7 +52,9 @@ export async function onRequest({ request, env, params, waitUntil }) {
       const b = await request.json();
       const fn = ACTIONS[b.action];
       if (!fn) return json({ ok: false, error: 'unknown action' }, 400);
-      return json(await fn(env, b, { user, origin: url.origin }));
+      const ctx = { user, origin: url.origin };
+      Object.defineProperty(b, '_ctx', { value: ctx, enumerable: false });     // for helpers a few calls down (project notes)
+      return json(await fn(env, b, ctx));
     }
     return json({ ok: false, error: 'not found' }, 404);
   } catch (err) {
@@ -291,9 +293,10 @@ const ACTIONS = {
     const base = await builtinPhotos(env, ctx, slug);
     const rows = await photoRows(env, b.client);
     const gone = new Map(rows.filter(r => r.builtin && r.removed_at).map(r => [r.file, r]));
+    const ch = builtinChanges(rows);
     const photos = rows.filter(r => !r.builtin).map(r => Object.assign(uploadEntry(r), { upload: true, addedBy: r.added_by, removedAt: r.removed_at || '' }))
-      .concat(base.map(x => Object.assign({}, x, { removedAt: gone.has(x.file) ? gone.get(x.file).removed_at : '' })));
-    return { ok: true, photos, hasStages: base.some(x => x.stage) };
+      .concat(base.map(x => Object.assign(withChanges(x, ch.get(x.file)), { removedAt: gone.has(x.file) ? gone.get(x.file).removed_at : '' })));
+    return { ok: true, photos, hasStages: base.some(x => x.stage), folders: await folderConfig(env, b.client), usage: await photoUsage(env, b.client) };
   },
   // One new photo (the browser sends it already resized, with a thumbnail). Claude looks at it and
   // tags it with the library's own words, so the calendar can match it to posts straight away.
@@ -321,17 +324,27 @@ const ACTIONS = {
     return { ok: true, photo: Object.assign(uploadEntry(row), { upload: true, addedBy: ctx.user, removedAt: '' }), warning };
   },
   // The team's corrections to an uploaded photo's tags, description, kind or job
-  'library.update': async (env, b) => {
+  // A photo's details. Uploads keep theirs in their own row; a change to one of the studio's
+  // built-in photos is kept in a row for that file (lib/library.js builtinChanges).
+  'library.update': async (env, b, ctx) => {
+    const slug = CLIENT_SLUGS[b.client]; if (!slug) return { ok: false, error: 'Unknown client' };
     await ensureTable(env);
-    const r = await env.DB.prepare('SELECT data FROM photos WHERE client = ? AND file = ? AND builtin = 0').bind(b.client, String(b.file || '')).first();
-    if (!r) return { ok: false, error: 'Only uploaded photos can be edited' };
-    const d = JSON.parse(r.data || '{}'), clean = v => String(v || '').trim().slice(0, 300);
-    if (b.kind != null) d.kind = clean(b.kind) || 'other';
-    if (b.desc != null) d.desc = clean(b.desc);
-    if (b.tags != null) d.tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).map(t => clean(t).toLowerCase()).filter(t => t && t !== 'new'))].slice(0, 20);
-    for (const k of ['project', 'stage']) if (b[k] != null) { d[k] = clean(b[k]); if (!d[k]) delete d[k]; }
-    await env.DB.prepare('UPDATE photos SET data = ? WHERE client = ? AND file = ?').bind(JSON.stringify(d), b.client, b.file).run();
+    const file = String(b.file || '');
+    if (!/^(u\/)?[\w.-]{1,120}$/.test(file) || file.includes('..')) return { ok: false, error: 'bad request' };
+    const base = file.startsWith('u/') ? null : (await builtinPhotos(env, ctx, slug)).find(x => x.file === file);
+    await savePhotoDetails(env, b.client, file, b, base);
     return { ok: true };
+  },
+  // The same change to many photos at once: move them to a folder, give them one description
+  // (replacing each photo's own, or added under it), or one job name.
+  'library.bulk': async (env, b, ctx) => {
+    const slug = CLIENT_SLUGS[b.client]; if (!slug) return { ok: false, error: 'Unknown client' };
+    await ensureTable(env);
+    const files = (b.files || []).map(String).filter(f => /^(u\/)?[\w.-]{1,120}$/.test(f) && !f.includes('..')).slice(0, 500);
+    if (!files.length || !b.set || typeof b.set !== 'object') return { ok: false, error: 'bad request' };
+    const base = new Map((files.some(f => !f.startsWith('u/')) ? await builtinPhotos(env, ctx, slug) : []).map(x => [x.file, x]));
+    for (const f of files) await savePhotoDetails(env, b.client, f, b.set, base.get(f));
+    return { ok: true, count: files.length };
   },
   // Taking photos out of the library, or putting them back. Files are never deleted.
   'library.remove': async (env, b, ctx) => {
@@ -351,7 +364,9 @@ const ACTIONS = {
     if (!files.length) return { ok: false, error: 'bad request' };
     await env.DB.batch(files.map(f => f.startsWith('u/')
       ? env.DB.prepare('UPDATE photos SET removed_at = NULL, removed_by = NULL WHERE client = ? AND file = ?').bind(b.client, f)
-      : env.DB.prepare('DELETE FROM photos WHERE client = ? AND file = ? AND builtin = 1').bind(b.client, f)));
+      : env.DB.prepare('UPDATE photos SET removed_at = NULL, removed_by = NULL WHERE client = ? AND file = ? AND builtin = 1').bind(b.client, f)));
+    // a built-in photo's row is only needed while it holds a removal or the team's changes
+    await env.DB.prepare('DELETE FROM photos WHERE client = ? AND builtin = 1 AND removed_at IS NULL AND data IS NULL').bind(b.client).run();
     return { ok: true };
   },
 
@@ -1051,7 +1066,7 @@ function captionLength(examples) {
 async function claude(env, b, userText, maxTokens) {
   if (env.AI_FAKE === '1' && !env.ANTHROPIC_API_KEY) return fakePosts(b);
   const { system, content } = await voiceContext(env, b);
-  content.push({ type: 'text', text: userText });
+  content.push({ type: 'text', text: (await projectNotes(env, b)) + userText });
   return (await callClaude(env, { system, content, schema: postSchema(b), maxTokens })).posts;
 }
 
@@ -1098,6 +1113,61 @@ async function settingsGet(env, client, key) {
 
 // ---------- the photo library ----------
 // The photos built into a client's studio (its static manifest)
+// One photo's details, changed: only the fields sent. `descMode: 'append'` adds the text under
+// what's there (project notes shared by a set of photos) instead of replacing it.
+async function savePhotoDetails(env, client, file, set, base) {
+  const upload = file.startsWith('u/');
+  const r = await env.DB.prepare('SELECT data, builtin FROM photos WHERE client = ? AND file = ?').bind(client, file).first();
+  if (upload && !r) return;
+  let d = {}; try { d = JSON.parse((r && r.data) || '{}') || {}; } catch {}
+  const clean = (v, n) => String(v || '').trim().slice(0, n || 300);
+  // notes added to one of the studio's own photos go under the description it came with
+  if (base && d.desc == null && set.descMode === 'append') d.desc = base.desc || '';
+  if (set.kind != null) d.kind = clean(set.kind) || 'other';
+  if (set.desc != null) { const t = clean(set.desc, 3000); d.desc = set.descMode === 'append' && d.desc && t && !d.desc.includes(t) ? (d.desc + '\n' + t).slice(0, 3000) : (set.descMode === 'append' && !t ? d.desc : t); }
+  if (set.tags != null) d.tags = [...new Set((Array.isArray(set.tags) ? set.tags : []).map(t => clean(t).toLowerCase()).filter(t => t && t !== 'new'))].slice(0, 20);
+  for (const k of ['project', 'stage']) if (set[k] != null) { d[k] = clean(set[k]); if (!d[k] && upload) delete d[k]; }
+  if (set.folder != null) { d.folder = clean(set.folder, 60); if (!d.folder) delete d.folder; }
+  if (upload) await env.DB.prepare('UPDATE photos SET data = ? WHERE client = ? AND file = ?').bind(JSON.stringify(d), client, file).run();
+  else await env.DB.prepare(`INSERT INTO photos (client, file, builtin, data) VALUES (?, ?, 1, ?)
+    ON CONFLICT (client, file) DO UPDATE SET data = excluded.data`).bind(client, file, JSON.stringify(d)).run();
+}
+// Where each library photo has been used: the posts whose saved graphic has it, newest first.
+async function photoUsage(env, client) {
+  const rows = (await env.DB.prepare('SELECT month, data FROM months WHERE client = ? ORDER BY month DESC LIMIT 18').bind(client).all()).results;
+  const use = {};
+  const add = (id, p) => { if (!id) return; const k = String(id); (use[k] = use[k] || []); if (use[k].length < 12 && !use[k].some(u => u.iso === p.iso && u.title === (p.title || ''))) use[k].push({ iso: p.iso, title: p.title || p.hook || '' }); };
+  const scan = (d, p) => { if (!d || !d.state) return; if (d.src && d.src.id) add(d.src.id, p);
+    (d.state.els || []).forEach(e => { if (e && e.type === 'image' && e.libId) add(e.libId, p); });
+    ((d.state.bg && d.state.bg.cells) || []).forEach(c => { if (c && c.id) add(c.id, p); }); };
+  for (const r of rows) { let m; try { m = JSON.parse(r.data); } catch { continue; }
+    for (const p of (m.posts || [])) { scan(p.design, p); (p.slideGraphics || []).forEach(sg => scan(sg && sg.design, p)); } }
+  return use;
+}
+// Project notes for the writer: what the team wrote on the library's photos, one line per job (or
+// per photo with no job). Only real notes go in; a photo with a few words of description is left out.
+async function projectNotes(env, b) {
+  const slug = CLIENT_SLUGS[b.client], ctx = b._ctx;
+  if (!slug || !ctx) return '';
+  try {
+    const rows = await photoRows(env, b.client), ch = builtinChanges(rows), gone = new Set(rows.filter(r => r.removed_at).map(r => r.file));
+    const cfg = await folderConfig(env, b.client), fname = new Map(cfg.list.map(f => [f.id, f.name]));
+    const all = rows.filter(r => !r.builtin && !r.removed_at).map(uploadEntry)
+      .concat((await builtinPhotos(env, ctx, slug)).filter(x => !gone.has(x.file)).map(x => withChanges(x, ch.get(x.file))));
+    const jobs = new Map();
+    for (const x of all) {
+      const d = String(x.desc || '').trim(); if (d.length < 60) continue;
+      const k = x.project || x.file, j = jobs.get(k) || { name: x.project || '', folder: fname.get(x.folder) || '', notes: [] };
+      if (!j.notes.some(n => n === d || n.includes(d))) j.notes.push(d);
+      jobs.set(k, j);
+    }
+    const lines = [...jobs.values()].slice(0, 40).map(j => '- ' + (j.name ? 'Job "' + j.name + '"' : 'Photo') + (j.folder ? ' (' + j.folder + ')' : '') + ': ' + j.notes.join(' / ').replace(/\s+/g, ' ').slice(0, 700));
+    if (!lines.length) return '';
+    return 'PROJECT NOTES from the photo library. These are real jobs the team has photos of, in the team’s own words. When a post is about one of them, use these details to be specific and accurate. ' +
+      'They are the only source for project details: never state a flooring material, product, brand, colour, installation or finishing method, room, location or timeline that is not written here or in the messaging guide. ' +
+      'If the notes do not say it, leave it out or keep it general.\n' + lines.join('\n').slice(0, 9000) + '\n\n';
+  } catch { return ''; }
+}
 async function builtinPhotos(env, ctx, slug) {
   const res = await env.ASSETS.fetch(new Request(ctx.origin + '/' + slug + '/library/manifest.json'));
   return ((await staticManifest(res)).images || []).map(x => Object.assign({}, x, { builtin: true }));

@@ -257,7 +257,7 @@ s = s.replace("// ---------- Spring Forth image library (their own photos; no st
 rep("const KINDS = { all:'All', classroom:'Classroom', students:'Students', outdoor:'Outdoor', event:'Events', team:'Guides', other:'Other' };",
     "const KINDS = { all:'All', after:'Finished', before:'Before', during:'In progress', showroom:'Showroom', team:'Team', product:'Products' };")
 rep("url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '' }));",
-    "url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '', stage:x.stage || '', project:x.project || '' }));")
+    "url:'library/' + x.file, tiny:'library/' + (x.thumb || x.file), desc:x.desc || '', stage:x.stage || '', project:x.project || '', folder:x.folder || '', brand:x.brand || '', pick:x.pick }));")
 rep("    if (S.template === 'photo' || S.template === 'logo') {\n      IMG.bg = im; IMG.src = Object.assign({ kind:'lib' }, p);",
     "    if (S.template !== 'collage' && !(S.template === 'beforeafter' && S.sel === 'photo')) {\n      IMG.bg = im; IMG.src = Object.assign({ kind:'lib' }, p);")
 rep("S.bg.kind = 'photo'; S.bg.cells = null; S.bg.ox = S.bg.oy = 0; S.bg.zoom = 1; $('#zoom').value = 100;\n      templateDefaults(); layout(); autoContrast(false);",

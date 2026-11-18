@@ -32,6 +32,34 @@ export function uploadEntry(row) {
     tags: fresh ? tags.concat('new') : tags, added: row.added_at });
 }
 
+// What the team changed on a built-in photo (its description, tags, job or folder): a row for
+// that file with builtin = 1 and the changes in `data`. The photo itself is still the studio's.
+export function builtinChanges(rows) {
+  const m = new Map();
+  for (const r of rows) if (r.builtin && r.data) { try { m.set(r.file, JSON.parse(r.data)); } catch {} }
+  return m;
+}
+export const withChanges = (x, ch) => ch ? Object.assign({}, x, ch, { tags: ch.tags || x.tags || [] }) : x;
+
+// Folders are labels on a photo (`folder`, a folder's id), kept in the client's 'folders'
+// setting as { list:[{ id, name, parent, brand, auto }], enforce }. A photo's address never
+// changes when it moves, so graphics made with it keep working. Until `enforce` is switched on
+// folders only organise; once it is on, a photo in a folder set to one business is only picked
+// for that business, and photos in no folder (or in a folder with automatic picks off) are left
+// out of automatic picks. They can always be picked by hand.
+export async function folderConfig(env, client) {
+  const r = await env.DB.prepare('SELECT data FROM settings WHERE client = ? AND key = ?').bind(client, 'folders').first();
+  let d = null; try { d = r ? JSON.parse(r.data) : null; } catch {}
+  return { list: (d && Array.isArray(d.list)) ? d.list : [], enforce: !!(d && d.enforce) };
+}
+export function folderFlags(x, cfg) {
+  if (!cfg.enforce) return x;
+  const byId = new Map(cfg.list.map(f => [f.id, f]));
+  let f = byId.get(x.folder), brand = '', auto = !!f;
+  for (let i = 0; f && i < 8; i++) { if (!brand && f.brand) brand = f.brand; if (f.auto === false) auto = false; f = byId.get(f.parent); }
+  return Object.assign({}, x, brand ? { brand } : {}, auto ? {} : { pick: false });
+}
+
 export async function staticManifest(res) {
   try { return res && res.ok ? await res.json() : { images: [] }; } catch { return { images: [] }; }
 }
@@ -42,7 +70,8 @@ export async function libraryManifest(env, client, staticRes) {
   const rows = await photoRows(env, client);
   const gone = new Set(rows.filter(r => r.removed_at).map(r => r.file));
   const uploads = rows.filter(r => !r.builtin && !r.removed_at).sort((a, b) => a.added_at < b.added_at ? 1 : -1).map(uploadEntry);
-  const images = uploads.concat((base.images || []).filter(x => !gone.has(x.file)));
+  const ch = builtinChanges(rows), cfg = await folderConfig(env, client);
+  const images = uploads.concat((base.images || []).filter(x => !gone.has(x.file)).map(x => withChanges(x, ch.get(x.file)))).map(x => folderFlags(x, cfg));
   return new Response(JSON.stringify(Object.assign({}, base, { images })), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 

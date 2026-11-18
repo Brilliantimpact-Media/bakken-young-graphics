@@ -3539,7 +3539,7 @@ function openGallery(){
 // library, so graphics already made with it still open, and it can be put back.
 function openPhotos(){
   const c = client();
-  const L = { photos: [], sel: new Set(), changed: false, uploading: 0, done: 0, failed: [], showRemoved: false, hasStages: false };
+  const L = { photos: [], sel: new Set(), changed: false, uploading: 0, done: 0, failed: [], showRemoved: false, hasStages: false, folders: { list: [], enforce: false }, view: 'all', usage: {} };
   const src = ph => '/' + c.slug + '/library/' + (ph.thumb || ph.file);
   const monthOf = at => { const d = new Date(at); return MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
   const sections = el('div', { style:'display:flex;flex-direction:column;gap:16px' });
@@ -3551,25 +3551,96 @@ function openPhotos(){
   const addBtn = el('button', { class:'btn primary', onclick: () => file.click() }, icon('upload'), 'Add photos');
   const drop = el('div', { class:'lib-drop' }, addBtn,
     el('p', { class:'hint' }, 'Choose as many as you like, or drop them here. AI tags each one so the calendar can match it to posts.'), file);
-  const bar = el('div', { class:'lib-bar' }, status, clearBtn, restoreBtn, removeBtn);
+  // Folders: labels on photos, so moving one never changes its address or breaks a graphic.
+  const moveSel = el('select', { hidden:true, 'aria-label':'Move the selected photos to a folder', style:'max-width:190px' });
+  const describeBtn = el('button', { class:'btn sm', hidden:true, title:'Give the selected photos the same description or project notes' }, 'Describe…');
+  const folderBar = el('div', { class:'lib-folders', style:'display:flex;gap:6px;flex-wrap:wrap;align-items:center' });
+  const fById = id => L.folders.list.find(f => f.id === id);
+  const depth = f => { let n = 0, p = fById(f.parent); while (p && n < 8) { n++; p = fById(p.parent); } return n; };
+  const ordered = () => { const out = [], walk = parent => L.folders.list.filter(f => (f.parent || '') === parent).sort((a, b) => a.name.localeCompare(b.name)).forEach(f => { out.push(f); walk(f.id); }); walk(''); return out; };
+  const within = id => { const ids = new Set([id]); let grew = true; while (grew) { grew = false; for (const f of L.folders.list) if (ids.has(f.parent) && !ids.has(f.id)) { ids.add(f.id); grew = true; } } return ids; };
+  const saveFolders = async () => { await api('settings.save', { client: c.name, key:'folders', data: L.folders }); L.changed = true; };
+  function folderDialog(f){
+    const isNew = !f, name = el('input', { type:'text', value: f ? f.name : '', maxlength: 60, placeholder:'e.g. Available photos' });
+    const parent = el('select', {}, el('option', { value:'' }, 'None (top level)'), ...ordered().filter(x => !f || !within(f.id).has(x.id)).map(x => el('option', { value:x.id, selected: f ? f.parent === x.id : (L.view !== 'all' && L.view === x.id) }, ' '.repeat(depth(x)) + x.name)));
+    const bs = brands(), brand = bs.length ? el('select', {}, el('option', { value:'' }, 'Either business'), ...bs.map(x => el('option', { value:x.id, selected: f && f.brand === x.id }, (x.full || x.label) + ' only'))) : null;
+    const auto = el('input', { type:'checkbox', checked: !f || f.auto !== false });
+    const msg = el('span', { class:'grow' }), save = el('button', { class:'btn primary' }, isNew ? 'Create folder' : 'Save');
+    const del = !isNew ? el('button', { class:'btn sm no' }, icon('trash'), 'Delete folder') : null;
+    const d = dialog(isNew ? 'New folder' : 'Folder: ' + f.name, 'Folders organise the library. The settings below only take effect once “Keep automatic picks to their folders” is switched on.', [
+      el('div', { class:'field' }, el('label', {}, 'Name'), name),
+      el('div', { class:'field' }, el('label', {}, 'Inside'), parent),
+      brand ? el('div', { class:'field' }, el('label', {}, 'Business'), brand, el('p', { class:'hint' }, 'Photos in this folder (and folders inside it) are for this business.')) : null,
+      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, auto, el('span', {}, 'Claude and automatic picks may use photos in this folder'))], [del, msg, save].filter(Boolean));
+    save.onclick = async () => {
+      const n = name.value.trim(); if (!n) { msg.textContent = 'Give the folder a name'; return; }
+      const rec = f || { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
+      Object.assign(rec, { name: n, parent: parent.value, auto: auto.checked }); if (brand) rec.brand = brand.value;
+      if (isNew) L.folders.list.push(rec);
+      try { await saveFolders(); d.close(); if (isNew) L.view = rec.id; draw(); toast(isNew ? 'Folder created' : 'Folder saved'); } catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; }
+    };
+    if (del) del.onclick = async () => {
+      const ids = within(f.id), files = L.photos.filter(ph => ids.has(ph.folder)).map(ph => ph.file);
+      try {
+        // the photos stay in the library, back in Unsorted
+        if (files.length) { await api('library.bulk', { client: c.name, files, set: { folder: '' } }); L.photos.forEach(ph => { if (files.includes(ph.file)) ph.folder = ''; }); }
+        L.folders.list = L.folders.list.filter(x => !ids.has(x.id)); await saveFolders();
+        L.view = 'all'; d.close(); draw(); toast('Folder deleted. Its ' + files.length + ' photo' + (files.length === 1 ? ' is' : 's are') + ' in Unsorted.');
+      } catch (err) { msg.textContent = 'Couldn’t delete: ' + err.message; }
+    };
+    setTimeout(() => name.focus(), 0);
+  }
+  moveSel.onchange = async () => {
+    const to = moveSel.value; if (to === '-') return;
+    const files = L.photos.filter(ph => L.sel.has(ph.file) && !ph.removedAt).map(ph => ph.file);
+    try {
+      await api('library.bulk', { client: c.name, files, set: { folder: to } });
+      L.photos.forEach(ph => { if (files.includes(ph.file)) ph.folder = to; });
+      L.sel.clear(); L.changed = true; draw(); toast(files.length + ' photo' + (files.length === 1 ? '' : 's') + ' moved to ' + (to ? fById(to).name : 'Unsorted'));
+    } catch (err) { toast('Couldn’t move them: ' + err.message); draw(); }
+  };
+  describeBtn.onclick = () => {
+    const files = L.photos.filter(ph => L.sel.has(ph.file) && !ph.removedAt).map(ph => ph.file);
+    const desc = el('textarea', { rows: 6, placeholder:'e.g. Red oak in the living room and hall, sanded to bare wood, stained Provincial, three coats of water-based finish. Four days.' });
+    const add = el('input', { type:'radio', name:'descHow', checked: true }), swap = el('input', { type:'radio', name:'descHow' });
+    const job = L.hasStages ? el('input', { type:'text', placeholder:'e.g. smith-kitchen (optional)' }) : null;
+    const msg = el('span', { class:'grow' }), save = el('button', { class:'btn primary' }, 'Apply to ' + files.length + ' photo' + (files.length === 1 ? '' : 's'));
+    const d = dialog('Describe ' + files.length + ' photo' + (files.length === 1 ? '' : 's'), 'Project notes for a set of photos: materials, products, how the job was done. Claude uses these for captions and photo choices, and never adds details that aren’t written here.', [
+      el('div', { class:'field' }, el('label', {}, 'Description or project notes'), desc),
+      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, add, el('span', {}, 'Add under each photo’s own description')),
+      el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;margin-bottom:10px' }, swap, el('span', {}, 'Replace each photo’s description')),
+      job ? el('div', { class:'field' }, el('label', {}, 'Job'), job, el('p', { class:'hint' }, 'The same job name keeps a job’s photos together. Leave empty to keep each photo’s own.')) : null], [msg, save]);
+    save.onclick = async () => {
+      const t = desc.value.trim(); if (!t && !(job && job.value.trim())) { msg.textContent = 'Write the description first'; return; }
+      const set = {}; if (t) { set.desc = t; set.descMode = add.checked ? 'append' : 'replace'; } if (job && job.value.trim()) set.project = job.value.trim();
+      save.disabled = true;
+      try { await api('library.bulk', { client: c.name, files, set }); d.close(); L.sel.clear(); L.changed = true; await load(); toast('Description saved on ' + files.length + ' photo' + (files.length === 1 ? '' : 's')); }
+      catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; save.disabled = false; }
+    };
+    setTimeout(() => desc.focus(), 0);
+  };
+  const bar = el('div', { class:'lib-bar' }, status, moveSel, describeBtn, clearBtn, restoreBtn, removeBtn);
   const done = el('button', { class:'btn primary' }, 'Done');
-  const dlg = dialog('Photo library: ' + (c.full || c.name), 'The photos graphics are made from. New photos are marked New for 45 days, and graphics lean towards them.', [drop, bar, sections],
-    [el('span', { class:'grow hint' }, 'Removed photos stay on graphics already made with them.'), done], 'wide');
+  const dlg = dialog('Photo library: ' + (c.full || c.name), 'The photos graphics are made from. New photos are marked New for 45 days, and graphics lean towards them.', [drop, folderBar, bar, sections],
+    [el('span', { class:'grow hint' }, 'Removed photos stay on graphics already made with them. Moving a photo between folders never changes a graphic.'), done], 'wide');
   const close = dlg.close;
   dlg.close = () => { close(); if (L.changed && WS.frame) WS.frame.contentWindow.postMessage({ from:'dashboard', type:'library' }, location.origin); };
   done.onclick = () => { if (!dlg.busy) dlg.close(); };
 
-  const visible = () => L.photos.filter(ph => !ph.removedAt);
+  const inView = ph => L.view === 'all' || (L.view === '' ? !fById(ph.folder) : within(L.view).has(ph.folder));
+  const visible = () => L.photos.filter(ph => !ph.removedAt && inView(ph));
+  const usedOn = ph => L.usage[ph.file] || L.usage['u/' + ph.file] || [];
   function tile(ph){
     const on = L.sel.has(ph.file);
     const t = el('div', { class:'lib-t' + (ph.removedAt ? ' off' : ''), role:'button', tabindex:'0', 'aria-pressed': String(on),
-      title: ph.desc || (ph.tags || []).join(', ') || ph.file,
+      title: (ph.desc || (ph.tags || []).join(', ') || ph.file) + (usedOn(ph).length ? '\nUsed on ' + usedOn(ph).length + ' post' + (usedOn(ph).length === 1 ? '' : 's') + ', last ' + usedOn(ph)[0].iso : ''),
       onclick: () => { on ? L.sel.delete(ph.file) : L.sel.add(ph.file); draw(); },
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } } },
       el('img', { src: src(ph), alt: ph.desc || '', loading:'lazy' }),
       el('span', { class:'tick' }, on ? icon('check') : null),
       ph.upload && (ph.tags || []).includes('new') && !ph.removedAt ? el('span', { class:'tag' }, 'New') : null,
       (ph.tags || []).includes('soft') && !ph.removedAt ? el('span', { class:'tag soft', title:'Soft (blurry): automatic picks skip it. It can still be picked by hand, and the studio\u2019s Sharpen helps a little.' }, 'Soft') : null,
+      usedOn(ph).length && !ph.removedAt ? el('span', { class:'tag', style:'left:auto;right:6px;top:auto;bottom:6px;background:rgba(0,0,0,.65);color:#fff' }, 'Used ' + usedOn(ph).length + '×') : null,
       el('button', { class:'edit', title:'Details', 'aria-label':'Details', onclick: e => { e.stopPropagation(); editPhoto(ph); } }, icon('gear')));
     return t;
   }
@@ -3583,6 +3654,20 @@ function openPhotos(){
       el('div', { class:'lib-grid' }, ...list.map(tile)));
   }
   function draw(){
+    const all = L.photos.filter(ph => !ph.removedAt), count = id => all.filter(ph => id === '' ? !fById(ph.folder) : within(id).has(ph.folder)).length;
+    const chip = (id, label, n, pad) => el('button', { class:'chip', type:'button', 'aria-pressed': String(L.view === id), style: pad ? 'margin-left:' + pad * 10 + 'px' : '', onclick: () => { L.view = id; L.sel.clear(); draw(); } }, label + ' (' + n + ')');
+    const cur = L.view !== 'all' && L.view !== '' ? fById(L.view) : null;
+    const enforce = el('input', { type:'checkbox', checked: !!L.folders.enforce });
+    enforce.onchange = async () => { L.folders.enforce = enforce.checked; try { await saveFolders(); toast(enforce.checked ? 'On: automatic picks now keep to each folder’s business, and skip unsorted photos' : 'Off: folders only organise the library'); } catch (err) { toast('Couldn’t save: ' + err.message); } };
+    folderBar.replaceChildren(chip('all', 'All photos', all.length),
+      ...(L.folders.list.length ? [chip('', 'Unsorted', count(''))] : []),
+      ...ordered().map(f => chip(f.id, f.name, count(f.id), depth(f))),
+      el('button', { class:'btn sm ghost', onclick: () => folderDialog(null) }, icon('plus'), cur ? 'New folder inside' : 'New folder'),
+      cur ? el('button', { class:'btn sm ghost', onclick: () => folderDialog(cur) }, icon('gear'), 'Rename or change') : null,
+      L.folders.list.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;flex-basis:100%;margin:2px 0 0', title:'Leave this off until the photos have been sorted and checked. Until then, folders change nothing about which photos are picked.' }, enforce, el('span', {}, 'Keep automatic picks to their folders (switch on once the folders are verified)')) : null);
+    const picked = L.photos.filter(ph => L.sel.has(ph.file) && !ph.removedAt).length;
+    moveSel.hidden = !picked || !L.folders.list.length; describeBtn.hidden = !picked;
+    moveSel.replaceChildren(el('option', { value:'-' }, 'Move ' + picked + ' to…'), el('option', { value:'' }, 'Unsorted'), ...ordered().map(f => el('option', { value:f.id }, ' '.repeat(depth(f)) + f.name)));
     const live = visible(), gone = L.photos.filter(ph => ph.removedAt);
     const byMonth = {};
     live.filter(ph => ph.upload).forEach(ph => (byMonth[monthOf(ph.added)] = byMonth[monthOf(ph.added)] || []).push(ph));
@@ -3604,7 +3689,7 @@ function openPhotos(){
   }
   async function load(){
     status.textContent = 'Loading…';
-    try { const j = await api('library.list', { client: c.name }); L.photos = j.photos; L.hasStages = j.hasStages; draw(); }
+    try { const j = await api('library.list', { client: c.name }); L.photos = j.photos; L.hasStages = j.hasStages; L.folders = j.folders || L.folders; L.usage = j.usage || {}; draw(); }
     catch (err) { status.textContent = 'Couldn’t load the library: ' + err.message; }
   }
   clearBtn.onclick = () => { L.sel.clear(); draw(); };
@@ -3655,29 +3740,34 @@ function openPhotos(){
   ['dragleave', 'drop'].forEach(t => scrimEl.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === scrimEl) drop.classList.remove('over'); }));
   scrimEl.addEventListener('drop', e => { if (!dlg.busy && e.dataTransfer.files.length) upload(e.dataTransfer.files); });
 
-  // One photo's details: uploads can be corrected; the original library's are shown as they are
+  // One photo's details. Any photo can be corrected, the studio's original ones included (their changes are kept beside them).
   function editPhoto(ph){
     const kinds = [...new Set(L.photos.map(p => p.kind).filter(Boolean).concat('other'))];
     const kind = el('select', { disabled: !ph.upload }, ...kinds.map(k => el('option', { value:k, selected: ph.kind === k }, k)));
-    const desc = el('textarea', { rows:2, value: ph.desc || '', disabled: !ph.upload, placeholder:'What is in the photo' });
-    const tags = el('input', { type:'text', value: (ph.tags || []).filter(t => t !== 'new').join(', '), disabled: !ph.upload, placeholder:'reading, younger, focus' });
-    const project = L.hasStages ? el('input', { type:'text', value: ph.project || '', disabled: !ph.upload, placeholder:'e.g. smith-kitchen' }) : null;
+    const desc = el('textarea', { rows:6, value: ph.desc || '', placeholder:'What is in the photo, and any project notes: materials, products, how it was done' });
+    const tags = el('input', { type:'text', value: (ph.tags || []).filter(t => t !== 'new').join(', '), placeholder:'reading, younger, focus' });
+    const project = L.hasStages ? el('input', { type:'text', value: ph.project || '', placeholder:'e.g. smith-kitchen' }) : null;
     const msg = el('span', { class:'grow' });
-    const save = ph.upload ? el('button', { class:'btn primary' }, 'Save') : null;
-    const d = dialog(ph.upload ? 'Photo details' : 'Original library photo', ph.upload ? 'Added ' + when(ph.added) + (ph.addedBy && ph.addedBy !== 'local' ? ' by ' + ph.addedBy : '') + (ph.name ? '. File: ' + ph.name : '') : 'Built into the studio. Its tags are set there.', [
+    const save = el('button', { class:'btn primary' }, 'Save');
+    const folder = L.folders.list.length ? el('select', {}, el('option', { value:'' }, 'Unsorted'), ...ordered().map(f => el('option', { value:f.id, selected: ph.folder === f.id }, '\u2003'.repeat(depth(f)) + f.name))) : null;
+    const used = usedOn(ph);
+    const d = dialog(ph.upload ? 'Photo details' : 'Original library photo', ph.upload ? 'Added ' + when(ph.added) + (ph.addedBy && ph.addedBy !== 'local' ? ' by ' + ph.addedBy : '') + (ph.name ? '. File: ' + ph.name : '') : 'One of the photos the studio started with. Changes here are saved for the whole team.', [
       el('div', { class:'lib-ed' }, el('img', { src: src(ph), alt: ph.desc || '' }), el('div', { style:'display:flex;flex-direction:column;gap:12px' },
-        el('div', { class:'field' }, el('label', {}, 'Description'), desc, el('p', { class:'hint' }, 'Posts are matched to photos on these words, so say what’s in it.')),
+        el('div', { class:'field' }, el('label', {}, 'Description'), desc, el('p', { class:'hint' }, 'Say what’s in it, then any project notes. Posts are matched to photos on these words, and Claude uses the notes for captions without adding to them.')),
         el('div', { class:'field' }, el('label', {}, 'Tags'), tags, el('p', { class:'hint' }, 'Separated by commas. Tag a photo weak to use it only when nothing else fits.')),
         el('div', { class:'field' }, el('label', {}, 'Kind'), kind),
+        folder ? el('div', { class:'field' }, el('label', {}, 'Folder'), folder) : null,
+        used.length ? el('p', { class:'hint' }, 'Used on: ' + used.map(u => u.iso + (u.title ? ' (' + u.title + ')' : '')).join(', ')) : el('p', { class:'hint' }, 'Not used on a calendar graphic yet.'),
         project ? el('div', { class:'field' }, el('label', {}, 'Job'), project, el('p', { class:'hint' }, 'Give a job’s before and after photos the same name so they can be paired.')) : null))],
       [msg, save].filter(Boolean));
     if (save) save.onclick = async () => {
       const body = { client: c.name, file: ph.file, kind: kind.value, desc: desc.value.trim(), tags: tags.value.split(',').map(t => t.trim()).filter(Boolean) };
       if (project) body.project = project.value.trim();
+      if (folder) body.folder = folder.value;
       save.disabled = true;
       try {
         await api('library.update', body);
-        Object.assign(ph, { kind: body.kind, desc: body.desc, tags: body.tags.concat((ph.tags || []).includes('new') ? ['new'] : []) }, project ? { project: body.project } : {});
+        Object.assign(ph, { kind: body.kind, desc: body.desc, tags: body.tags.concat((ph.tags || []).includes('new') ? ['new'] : []) }, project ? { project: body.project } : {}, folder ? { folder: body.folder } : {});
         L.changed = true; d.close(); draw(); toast('Photo details saved');
       } catch (err) { msg.textContent = 'Couldn’t save: ' + err.message; save.disabled = false; }
     };
