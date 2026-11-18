@@ -56,7 +56,7 @@
     if (el.type === 'text') return 'Type in the box below to change the words. Drag on the graphic to move them.';
     if (el.type === 'wave') return 'The border along the edge. Swap its style under Elements → Borders, or delete it.';
     if (el.type === 'logo') return 'Drag to move, corners to resize. Click a logo under Elements → Logos to swap it.';
-    if (el.type === 'fade') return 'A soft fade from the edge or corner. Drag the white handle on the graphic to set how far it reaches.';
+    if (el.type === 'fade') return 'A soft fade from the edge or corner. Pick its colour and how see-through it is, and drag the white handle on the graphic to set how far it reaches.';
     if (el.type === 'rule') return 'A line along the edge. Drag it to move it in from the edge.';
     if (el.type === 'sticker') return 'Drag to move, corners to resize, the round handle to tilt.';
     return 'Drag to move, corners to resize.';
@@ -347,20 +347,22 @@
     background.append(...[subh(/^paper/i), at('#artChips')].filter(Boolean));
     elements.append(...[subh(/^add to/i), at('#addPanes')].filter(Boolean));
     if (!elements.querySelector('#addPanes')) elements.append(...[subh(/^stickers/i), at('#stickerRow')].filter(Boolean));
-    // fades and lines (pieces.js) belong with the other things you add
-    const pc = document.getElementById('piecesSec');
-    if (pc) { elements.append(...[...pc.children].filter(n => n.tagName !== 'H2')); pc.remove(); }
     photos.append(...kids.slice(iPh));
     bgSec.after(photos, elements, background);
     if (adjSec) background.after(adjSec);
     bgSec.hidden = true;
-    const map = secs.filter(s => s !== bgSec && s !== pc).map(s => ({ sec:s, tab: s.id === 'calSec' ? 'calendar' : s.id === 'textSec' ? 'text' : s === adjSec ? 'background' : 'layouts' }));
+    const map = secs.filter(s => s !== bgSec).map(s => ({ sec:s, tab: s.id === 'calSec' ? 'calendar' : s.id === 'textSec' ? 'text' : s === adjSec || s.id === 'piecesSec' ? 'background' : 'layouts' }));
     map.push({ sec:photos, tab:'photos' }, { sec:elements, tab:'elements' }, { sec:background, tab:'background' });
     const names = { calendar:'Calendar', layouts:'Layouts', photos:'Photos', elements:'Elements', text:'Text', background:'Background' };
     const bar = h('div', { class:'rail-tabs cl-left-tabs', role:'tablist', 'aria-label':'Panels' });
     const calOn = !(old.querySelector('[data-tab="calendar"]') || {}).hidden;
     for (const t of Object.keys(names)) { if (t === 'calendar' && !calOn) continue; bar.append(h('button', { role:'tab', 'data-tab':t, onclick:() => pickLeft(t) }, names[t])); }
     old.hidden = true; old.before(bar);
+    // The row over the graphic keeps only what has no other home (undo, layers, help): new
+    // backgrounds, looks, grids, text and logos are all in the tabs here now.
+    ['shufPhoto', 'shufLook', 'collageQuick', 'addLogo'].forEach(id => { const b = document.getElementById(id); if (b) b.hidden = true; });
+    const addT = document.getElementById('addText');
+    if (addT) { addT.textContent = '+ Add text'; addT.classList.remove('has-i'); addT.style.width = '100%'; elements.append(h('div', { class:'subh' }, 'Text'), addT); }
     leftBuilt = { bar, secs:map };
     let saved = ''; try { saved = localStorage.getItem('cl-left') || ''; } catch {}
     pickLeft(names[saved] && (saved !== 'calendar' || calOn) ? saved : calOn ? 'calendar' : 'layouts');

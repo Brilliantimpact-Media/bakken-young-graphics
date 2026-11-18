@@ -395,9 +395,15 @@ canvas#c{border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.12),0 18px 48px rgba
 .help-pop b{display:block;margin-bottom:4px}
 .help-pop ul{margin:0;padding-left:18px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 
-@media (max-width:1180px){ .app{grid-template-columns:300px minmax(0,1fr)} #right{grid-column:1 / -1;position:static;max-height:none} }
+/* two columns: the right panel sits under the graphic, beside the left panel, never under it */
+@media (max-width:1180px){ .app{grid-template-columns:300px minmax(0,1fr)} #left{grid-column:1;grid-row:1 / span 2} .app > .stage{grid-column:2;grid-row:1} #right{grid-column:2;grid-row:2;position:static;max-height:none} }
+/* a row of choices never runs past its panel */
+.panel .seg{min-width:0;max-width:100%}
+.panel .row > .seg{flex:1 1 auto}
+.panel .seg button{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fadePos button{padding-left:5px;padding-right:5px;font-size:12px}
 @media (max-width:820px){
-  .app{grid-template-columns:1fr} .panel{position:static;max-height:none}
+  .app{grid-template-columns:1fr} .panel{position:static;max-height:none} #left,#right,.app > .stage{grid-column:auto;grid-row:auto}
   .top{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 12px} .top-actions{flex-wrap:wrap}
 }
 
@@ -430,9 +436,10 @@ html.embed .app{grid-template-columns:272px minmax(0,1fr) 248px;gap:10px;padding
 html.embed .panel{top:10px;max-height:calc(100vh - 20px)}
 html.embed .toolbar .tb-gap{flex:1}
 html.embed .stage{grid-column:auto;grid-row:auto}
-html.embed #right{grid-column:auto;position:sticky}
-@media (max-width:980px){ html.embed .app{grid-template-columns:240px minmax(0,1fr)} html.embed .stage{grid-column:2;grid-row:1} html.embed #left{grid-column:1;grid-row:1} html.embed #right{grid-column:1 / -1;position:static;max-height:none} }
-@media (max-width:700px){ html.embed .app{grid-template-columns:1fr} html.embed .panel{position:static;max-height:none} }
+html.embed #right{grid-column:auto;grid-row:auto;position:sticky}
+html.embed #left,html.embed .app > .stage{grid-column:auto;grid-row:auto}
+@media (max-width:980px){ html.embed .app{grid-template-columns:240px minmax(0,1fr)} html.embed .stage{grid-column:2;grid-row:1} html.embed #left{grid-column:1;grid-row:1 / span 2} html.embed #right{grid-column:2;grid-row:2;position:static;max-height:none} }
+@media (max-width:700px){ html.embed .app{grid-template-columns:1fr} html.embed .panel{position:static;max-height:none} html.embed .stage,html.embed #left,html.embed #right{grid-column:auto;grid-row:auto} }
 
 /* while a graphic is being built the canvas is covered, so nobody watches it assemble */
 #buildCover{position:absolute;inset:0;border-radius:inherit;background:var(--stage);color:var(--muted);font:500 14px var(--ui);
@@ -5134,39 +5141,39 @@ function fadeHandle(el){
     S.els.splice(i, 0, el);
     S.sel = el.id; renderInspector(); render(); save();
   }
-  function addFade(from){
+  // one fade per edge or corner: clicking a place that has one picks it up to adjust
+  function pickFade(from){
+    const had = S.els.find(e => isFade(e) && (e.from || 'top') === from);
+    if (had) { S.sel = had.id; renderInspector(); render(); return; }
     pushUndo();
     const dark = from === 'bottom' || fadeCorner(from);
     addAt({ id:'fade-' + Date.now().toString(36), type:'fade', from, color: from === 'top' ? '#ffffff' : '#000000', alpha: from === 'top' ? 0.92 : dark ? 0.7 : 0.6,
             depth: fadeCorner(from) ? 0.6 : 0.4, soft: 1, hold: 0, x:0, y:0, w:0, h:0 });
-    toast(pieceName({ type:'fade', from }) + ' added. Drag the white handle on the graphic to set how far it reaches.');
   }
-  function addRule(edge){
+  function pickRule(edge){
+    const had = S.els.find(e => isRule(e) && (e.edge || 'bottom') === edge);
+    if (had) { S.sel = had.id; renderInspector(); render(); return; }
     pushUndo();
     addAt({ id:'rule-' + Date.now().toString(36), type:'rule', edge, thick: 0.008, len: 1, inset: 0, color: accent(), x:0, y:0, w:0, h:0 });
-  }
-  function addStatement(){
-    pushUndo();
-    const w = W(), u = U(), fonts = typeof FONT_STACKS !== 'undefined' ? FONT_STACKS : null, id = 'st' + Date.now().toString(36);
-    const base = { x: w * 0.06, y: 0, w: w * 0.88, align:'center', upper:true, color:'#ffffff', shadow:false, keep:true, noShade:true };
-    const big = text('text-' + id + 'a', 'Beautiful', Object.assign({}, base, { size: 300 * u, weight: fonts && fonts.hand ? 400 : 800, font: fonts && fonts.hand ? 'hand' : 'sans', lh: 1.0, ls: 0,
-      fit:{ mode:'line', max:330 }, stack:{ id, i:0, gap:0, anchor:'bottom', at:0.925 }, role:'emphasis' }));
-    const sub = text('text-' + id + 'b', 'Floors that last', Object.assign({}, base, { size: 100 * u, weight: 800, font:'sans', lh: 1.0, ls: 0.02,
-      fit:{ mode:'line', max:118 }, stack:{ id, i:1, gap:0.004, anchor:'bottom', at:0.925 }, role:'support' }));
-    S.els.push(big, sub); S.sel = big.id;
-    renderInspector(); render(); save();
-    toast('Statement headline added. Type your own words on the right; the big word sizes itself.');
   }
 
   const css = document.createElement('style');
   css.textContent = `
-.pc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:132px;aspect-ratio:4/5;margin:0 0 8px}
+.pc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:120px;aspect-ratio:4/5;margin:0 0 8px}
 .pc-grid button{border:1px solid var(--line-strong);border-radius:6px;background:var(--panel-2);cursor:pointer;padding:0;position:relative;overflow:hidden}
 .pc-grid button:hover{border-color:${ACC}}
-.pc-grid button[aria-pressed="true"]{border-color:${ACC};box-shadow:0 0 0 1px ${ACC} inset}
+.pc-grid button[aria-pressed="true"]{border-color:${ACC};box-shadow:0 0 0 2px ${ACC} inset}
 .pc-grid button i{position:absolute;inset:0;display:block}
+.pc-grid button.on{border-color:${ACC}}
 .pc-grid span{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
-.pc-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pc-top{display:flex;gap:12px;align-items:flex-start}
+.pc-top .hint{margin:0;flex:1;min-width:0}
+.pc-ctl{margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
+.pc-ctl .row label{flex:0 0 86px}
+.pc-ctl .seg button{padding-left:6px;padding-right:6px;min-width:0;flex:1 1 auto}
+.pc-ctl details{margin:2px 0 8px}
+.pc-ctl summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.pc-name{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:8px}
 .pc-words{display:flex;gap:5px;flex-wrap:wrap}
 .pc-val{flex:0 0 38px;text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}`;
   document.head.append(css);
@@ -5177,46 +5184,29 @@ function fadeHandle(el){
     const at = { tl:'0 0', tr:'100% 0', bl:'0 100%', br:'100% 100%' }[f];
     return `radial-gradient(circle at ${at}, ${ink}, transparent 85%)`;
   };
-  function fromGrid(get, pick){
-    const g = h('div', { class:'pc-grid', role:'group', 'aria-label':'Where the fade starts' });
+  function fromGrid(){
+    const sel = selPiece(), g = h('div', { class:'pc-grid', role:'group', 'aria-label':'Fades: click an edge or a corner' });
     for (const f of ['tl', 'top', 'tr', 'left', '', 'right', 'bl', 'bottom', 'br']) {
       if (!f) { g.append(h('span', {}, 'your graphic')); continue; }
-      g.append(h('button', { type:'button', title: FADE_FROM[f], 'aria-label': FADE_FROM[f], 'aria-pressed': String(!!get && get() === f), onclick: () => pick(f) }, h('i', { style:'background:' + swatchBg(f) })));
+      const on = S.els.some(e => isFade(e) && (e.from || 'top') === f), cur = isFade(sel) && (sel.from || 'top') === f;
+      g.append(h('button', { type:'button', title: FADE_FROM[f] + (on ? ': click to adjust' : ': click to add a fade'), 'aria-label': FADE_FROM[f] + (on ? ' fade, on' : ' fade, off'), 'aria-pressed': String(cur),
+        class: on ? 'on' : '', onclick: () => pickFade(f) }, h('i', { style:'background:' + swatchBg(f) + (on ? '' : ';opacity:.28') })));
     }
     return g;
   }
-  const left = document.getElementById('left');
-  if (left && !(typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT)) {
-    left.append(h('div', { class:'sec', id:'piecesSec' },
-      h('h2', {}, 'Fades and lines'),
-      h('div', { class:'subh', style:'margin-top:0' }, 'Add a fade'),
-      fromGrid(null, addFade),
-      h('p', { class:'hint', style:'margin:0 0 10px' }, 'Click an edge or a corner. Add as many as you need, such as white at the top and dark at the bottom.'),
-      h('div', { class:'subh' }, 'Add a line'),
-      h('div', { class:'pc-row' }, h('button', { class:'btn sm', onclick: () => addRule('top') }, '+ Top'), h('button', { class:'btn sm', onclick: () => addRule('bottom') }, '+ Bottom'),
-        h('button', { class:'btn sm', onclick: () => addRule('left') }, '+ Left'), h('button', { class:'btn sm', onclick: () => addRule('right') }, '+ Right')),
-      h('div', { class:'subh' }, 'Statement headline'),
-      h('button', { class:'btn sm', style:'width:100%', title:'One big word with a smaller line under it', onclick: addStatement }, '+ Big word and a line'),
-      h('p', { class:'hint', style:'margin:6px 0 0' }, 'The big word fills the width and sizes itself to its length.')));
-  }
 
-  // ---------- the right panel ----------
+  // ---------- the controls for one fade or line (shown under Fades, and in the right panel) ----------
   const COLS = () => {
     const base = typeof SHADE_COLORS !== 'undefined' ? SHADE_COLORS : [['#000000', 'Black'], ['#ffffff', 'White']];
     const a = accent().toLowerCase(), have = new Set(base.map(([c]) => c.toLowerCase()));
     return have.has(a) ? base : base.concat([[a, 'Brand colour']]);
   };
-  let panelSync = [];
+  let panelSync = [], stepped = 0;
   function syncPanel(){ panelSync.forEach(fn => fn()); }
-  const _insp = renderInspector;
-  renderInspector = function(){
-    _insp.apply(this, arguments);
-    panelSync = [];
-    const box = $('#inspector'); if (!box) return;
-    const el = S.sel && byId(S.sel); if (!el) return;
+  const step = () => { if (Date.now() - stepped > 800) pushUndo(); stepped = Date.now(); };
+  const redraw = () => { render(); renderInspector(); save(); };
+  function controls(box, el){
     const row = (label, ...c) => h('div', { class:'row' }, h('label', {}, label), ...c);
-    let stepped = 0;
-    const step = () => { if (Date.now() - stepped > 800) pushUndo(); stepped = Date.now(); };
     const range = (label, min, max, get, set, unit) => {
       const out = h('span', { class:'pc-val' }), inp = h('input', { type:'range', min, max, 'aria-label': label });
       const show = () => { inp.value = get(); out.textContent = Math.round(get()) + (unit == null ? '%' : unit); };
@@ -5226,41 +5216,79 @@ function fadeHandle(el){
       show(); panelSync.push(show);
       return row(label, inp, out);
     };
+    // brand colours to click, and the colour tool for any other
     const colours = (get, set) => {
       const wrap = h('div', { class:'swatches' });
       for (const [hex, name] of COLS()) wrap.append(h('button', { class:'sw', title:name, style:'background:' + hex, 'aria-pressed': String(String(get()).toLowerCase() === hex.toLowerCase()),
-        onclick: () => { pushUndo(); set(hex); render(); renderInspector(); save(); } }));
-      wrap.append(colourButton(get, v => { step(); set(v); render(); }, (v, changed) => { if (changed) { renderInspector(); save(); } }));
+        onclick: () => { pushUndo(); set(hex); redraw(); } }));
+      const any = colourButton(get, v => { step(); set(v); render(); }, (v, changed) => { if (changed) redraw(); });
+      any.title = 'Any colour'; wrap.append(any);
       return wrap;
     };
-    const order = () => h('div', { class:'pc-row', style:'margin-top:10px' },
-      h('button', { class:'btn sm', title:'One layer up', onclick: () => shift(el, 1) }, 'Forward'),
-      h('button', { class:'btn sm', title:'One layer down', onclick: () => shift(el, -1) }, 'Back'),
-      h('button', { class:'btn sm', title:'Take it off the graphic', onclick: () => removeSel() }, 'Delete'));
-
+    const remove = h('button', { class:'btn sm link', title:'Take it off the graphic', onclick: () => { S.sel = el.id; removeSel(); } }, 'Remove');
+    const wrap = h('div', { class:'pc-ctl' }, h('div', { class:'pc-name' }, h('span', {}, pieceName(el)), remove));
     if (isFade(el)) {
-      box.innerHTML = '';
-      box.append(row('From', fromGrid(() => el.from || 'top', f => { pushUndo(); el.from = f; render(); renderInspector(); save(); })));
-      box.append(row('Colour', colours(() => el.color || '#000000', v => { el.color = v; })));
-      box.append(range('Opacity', 5, 100, () => (el.alpha == null ? 0.9 : el.alpha) * 100, v => { el.alpha = v / 100; }));
-      box.append(range('Reach', 4, 160, () => (el.depth == null ? 0.4 : el.depth) * 100, v => { el.depth = v / 100; }));
-      box.append(range('Softness', 3, 30, () => (el.soft == null ? 1 : el.soft) * 10, v => { el.soft = v / 10; }, ''));
-      box.append(range('Solid part', 0, 90, () => (el.hold || 0) * 100, v => { el.hold = v / 100; }));
-      box.append(h('p', { class:'hint' }, 'Reach is how far it comes into the graphic (or drag the white handle). Solid part keeps it full strength before it starts to fade, for a logo or headline to sit on.'));
-      box.append(order());
-    } else if (isRule(el)) {
-      box.innerHTML = '';
-      const seg = h('div', { class:'seg' });
-      for (const [v, l] of [['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']])
-        seg.append(h('button', { 'aria-pressed': String((el.edge || 'bottom') === v), onclick: () => { pushUndo(); el.edge = v; render(); renderInspector(); save(); } }, l));
-      box.append(row('Edge', seg));
-      box.append(row('Colour', colours(() => el.color || '#000000', v => { el.color = v; })));
-      box.append(range('Thickness', 1, 60, () => (el.thick == null ? 0.008 : el.thick) * 1000, v => { el.thick = v / 1000; }, ''));
-      box.append(range('Length', 5, 100, () => (el.len == null ? 1 : el.len) * 100, v => { el.len = v / 100; }));
-      box.append(range('From edge', 0, 92, () => (el.inset || 0) * 100, v => { el.inset = v / 100; }));
-      box.append(order());
-    } else if (el.type === 'text' && el.stack) {
-      // the statement headline: which word is the big one
+      wrap.append(row('Colour', colours(() => el.color || '#000000', v => { el.color = v; })),
+        range('Transparency', 0, 95, () => 100 - (el.alpha == null ? 0.9 : el.alpha) * 100, v => { el.alpha = (100 - v) / 100; }),
+        range('Reach', 4, 160, () => (el.depth == null ? 0.4 : el.depth) * 100, v => { el.depth = v / 100; }),
+        range('Softness', 3, 30, () => (el.soft == null ? 1 : el.soft) * 10, v => { el.soft = v / 10; }, ''),
+        h('details', { open: (el.hold || 0) > 0 ? '' : null }, h('summary', {}, 'More'),
+          range('Solid part', 0, 90, () => (el.hold || 0) * 100, v => { el.hold = v / 100; }),
+          h('p', { class:'hint', style:'margin:0' }, 'Keeps the fade full strength before it starts to thin, for a logo or headline to sit on.')),
+        h('p', { class:'hint', style:'margin:0' }, 'Or drag the white handle on the graphic to set how far it reaches.'));
+    } else {
+      wrap.append(row('Colour', colours(() => el.color || '#000000', v => { el.color = v; })),
+        range('Thickness', 1, 60, () => (el.thick == null ? 0.008 : el.thick) * 1000, v => { el.thick = v / 1000; }, ''),
+        range('Length', 5, 100, () => (el.len == null ? 1 : el.len) * 100, v => { el.len = v / 100; }),
+        range('From edge', 0, 92, () => (el.inset || 0) * 100, v => { el.inset = v / 100; }));
+    }
+    box.append(wrap);
+  }
+
+  // ---------- the Fades and lines section ----------
+  const left = document.getElementById('left');
+  const body = h('div', {});
+  let secKey = '';
+  function renderSec(){
+    const sel = selPiece();
+    const lines = h('div', { class:'seg', role:'group', 'aria-label':'Lines' });
+    for (const [v, l] of [['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']]) {
+      const on = S.els.some(e => isRule(e) && (e.edge || 'bottom') === v);
+      lines.append(h('button', { type:'button', title: on ? 'Click to adjust this line' : 'Add a thin line along this edge', 'aria-pressed': String(isRule(sel) && (sel.edge || 'bottom') === v),
+        style: on ? 'font-weight:700' : '', onclick: () => pickRule(v) }, (on ? '● ' : '') + l));
+    }
+    body.replaceChildren(
+      h('div', { class:'pc-top' }, fromGrid(), h('p', { class:'hint' }, 'Click an edge or a corner to fade it. Click it again to adjust that fade. Use as many as you need, such as white at the top and dark at the bottom.')),
+      h('div', { class:'subh' }, 'Thin line'), h('div', { class:'pc-ctl', style:'border:0;margin:0;padding:0' }, lines));
+    if (sel) controls(body, sel);
+  }
+  if (left && !(typeof CLIENT_EDIT !== 'undefined' && CLIENT_EDIT)) {
+    const sec = h('div', { class:'sec', id:'piecesSec' }, h('h2', {}, 'Fades and lines'), body);
+    // It takes the place of the old Edge fade box, in the same panel. Where that box no longer drew
+    // anything (the studios whose backgrounds are drawn their own way) it is put away; its
+    // controls stay in the page, unseen, because start-up code still reads them.
+    const pos = document.getElementById('fadePos'), old = pos && pos.closest('.sec');
+    if (old) {
+      old.after(sec);
+      if (typeof setGround === 'function') {
+        const kids = [...old.children], at = kids.findIndex(n => n.classList.contains('subh') && /edge fade/i.test(n.textContent));
+        if (at >= 0) kids.slice(at).forEach(n => { n.style.display = 'none'; });
+      }
+    } else left.append(sec);
+    renderSec();
+  }
+
+  // ---------- the right panel ----------
+  const _insp = renderInspector;
+  renderInspector = function(){
+    _insp.apply(this, arguments);
+    panelSync = [];
+    try { renderSec(); } catch {}
+    const box = $('#inspector'); if (!box) return;
+    const el = S.sel && byId(S.sel); if (!el) return;
+    if (isPiece(el)) { box.innerHTML = ''; controls(box, el); const c = box.querySelector('.pc-ctl'); if (c) { c.style.border = '0'; c.style.padding = '0'; } }
+    else if (el.type === 'text' && el.stack) {
+      // a two-part headline: which word is the big one
       const mates = S.els.filter(e => e.stack && e.stack.id === el.stack.id).sort((a, b) => (a.stack.i || 0) - (b.stack.i || 0));
       const big = mates.find(e => e.role === 'emphasis'), sub = mates.find(e => e.role === 'support');
       if (big && sub) {
@@ -5273,10 +5301,13 @@ function fadeHandle(el){
       }
     }
   };
-  function shift(el, by){
-    const i = S.els.indexOf(el), j = i + by; if (j < 0 || j >= S.els.length) return;
-    pushUndo(); S.els.splice(i, 1); S.els.splice(j, 0, el); render(); save();
-  }
+  // the section follows what's on the graphic (undo, a new layout, a template)
+  const _scene2 = drawScene;
+  drawScene = function(c, w, hh, forExport){
+    const r = _scene2.apply(this, arguments);
+    if (!forExport && c === ctx) { const k = (S.sel || '') + '|' + (S.els || []).filter(isPiece).map(e => e.id + (e.from || e.edge || '')).join(); if (k !== secKey) { secKey = k; try { renderSec(); } catch {} } }
+    return r;
+  };
 })();
 
 // ---------- saved templates (shared) ----------
@@ -5646,7 +5677,7 @@ async function tplCarousel(post, plan, offered, kit){
       if (TPL.online) { const b = h('button', { class:'tp-more', type:'button', title:'Rename, copy, archive…', 'aria-label':'Template options' }, '⋯'); b.addEventListener('click', e => { e.stopPropagation(); menuFor(t, b); }); card.append(b); }
       return card;
     }));
-    note.textContent = !TPL.online ? 'Open the studio from the calendar to save your own templates.' : list.length ? 'Click one to use it with this photo and these words.' : 'No templates yet. Design a graphic, then save it here to use again.';
+    note.textContent = !TPL.online ? 'Open the studio from the calendar to save your own templates.' : list.length ? 'Click one to use it with this photo and these words.' + (STUDIO.brandVariant ? ' They work for either business: the logo follows Brand.' : '') : 'No templates yet. Design a graphic, then save it here to use again.';
     saveBtn.hidden = !TPL.online;
   };
   const _render = render; let lastCur;
@@ -5780,7 +5811,7 @@ async function tplCarousel(post, plan, offered, kit){
     if (el.type === 'text') return 'Type in the box below to change the words. Drag on the graphic to move them.';
     if (el.type === 'wave') return 'The border along the edge. Swap its style under Elements → Borders, or delete it.';
     if (el.type === 'logo') return 'Drag to move, corners to resize. Click a logo under Elements → Logos to swap it.';
-    if (el.type === 'fade') return 'A soft fade from the edge or corner. Drag the white handle on the graphic to set how far it reaches.';
+    if (el.type === 'fade') return 'A soft fade from the edge or corner. Pick its colour and how see-through it is, and drag the white handle on the graphic to set how far it reaches.';
     if (el.type === 'rule') return 'A line along the edge. Drag it to move it in from the edge.';
     if (el.type === 'sticker') return 'Drag to move, corners to resize, the round handle to tilt.';
     return 'Drag to move, corners to resize.';
@@ -6071,20 +6102,22 @@ async function tplCarousel(post, plan, offered, kit){
     background.append(...[subh(/^paper/i), at('#artChips')].filter(Boolean));
     elements.append(...[subh(/^add to/i), at('#addPanes')].filter(Boolean));
     if (!elements.querySelector('#addPanes')) elements.append(...[subh(/^stickers/i), at('#stickerRow')].filter(Boolean));
-    // fades and lines (pieces.js) belong with the other things you add
-    const pc = document.getElementById('piecesSec');
-    if (pc) { elements.append(...[...pc.children].filter(n => n.tagName !== 'H2')); pc.remove(); }
     photos.append(...kids.slice(iPh));
     bgSec.after(photos, elements, background);
     if (adjSec) background.after(adjSec);
     bgSec.hidden = true;
-    const map = secs.filter(s => s !== bgSec && s !== pc).map(s => ({ sec:s, tab: s.id === 'calSec' ? 'calendar' : s.id === 'textSec' ? 'text' : s === adjSec ? 'background' : 'layouts' }));
+    const map = secs.filter(s => s !== bgSec).map(s => ({ sec:s, tab: s.id === 'calSec' ? 'calendar' : s.id === 'textSec' ? 'text' : s === adjSec || s.id === 'piecesSec' ? 'background' : 'layouts' }));
     map.push({ sec:photos, tab:'photos' }, { sec:elements, tab:'elements' }, { sec:background, tab:'background' });
     const names = { calendar:'Calendar', layouts:'Layouts', photos:'Photos', elements:'Elements', text:'Text', background:'Background' };
     const bar = h('div', { class:'rail-tabs cl-left-tabs', role:'tablist', 'aria-label':'Panels' });
     const calOn = !(old.querySelector('[data-tab="calendar"]') || {}).hidden;
     for (const t of Object.keys(names)) { if (t === 'calendar' && !calOn) continue; bar.append(h('button', { role:'tab', 'data-tab':t, onclick:() => pickLeft(t) }, names[t])); }
     old.hidden = true; old.before(bar);
+    // The row over the graphic keeps only what has no other home (undo, layers, help): new
+    // backgrounds, looks, grids, text and logos are all in the tabs here now.
+    ['shufPhoto', 'shufLook', 'collageQuick', 'addLogo'].forEach(id => { const b = document.getElementById(id); if (b) b.hidden = true; });
+    const addT = document.getElementById('addText');
+    if (addT) { addT.textContent = '+ Add text'; addT.classList.remove('has-i'); addT.style.width = '100%'; elements.append(h('div', { class:'subh' }, 'Text'), addT); }
     leftBuilt = { bar, secs:map };
     let saved = ''; try { saved = localStorage.getItem('cl-left') || ''; } catch {}
     pickLeft(names[saved] && (saved !== 'calendar' || calOn) ? saved : calOn ? 'calendar' : 'layouts');
@@ -6271,7 +6304,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611181724"></script>
+<script src="../clients.js?v=202611181743"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

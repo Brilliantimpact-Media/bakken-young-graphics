@@ -365,7 +365,7 @@ async function tplCarousel(post, plan, offered, kit){
       if (TPL.online) { const b = h('button', { class:'tp-more', type:'button', title:'Rename, copy, archive…', 'aria-label':'Template options' }, '⋯'); b.addEventListener('click', e => { e.stopPropagation(); menuFor(t, b); }); card.append(b); }
       return card;
     }));
-    note.textContent = !TPL.online ? 'Open the studio from the calendar to save your own templates.' : list.length ? 'Click one to use it with this photo and these words.' : 'No templates yet. Design a graphic, then save it here to use again.';
+    note.textContent = !TPL.online ? 'Open the studio from the calendar to save your own templates.' : list.length ? 'Click one to use it with this photo and these words.' + (STUDIO.brandVariant ? ' They work for either business: the logo follows Brand.' : '') : 'No templates yet. Design a graphic, then save it here to use again.';
     saveBtn.hidden = !TPL.online;
   };
   const _render = render; let lastCur;

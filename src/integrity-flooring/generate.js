@@ -28,6 +28,8 @@ const BANK = {
   thanks:    { label:'Thank you', heads:['Thank you!','Thank you to our customers!','Thank you for your service.','Meet our crew'],
                subs:['Veteran-owned. Locally trusted.'] },
 };
+// the topic picked in the Generate window (it was never declared here, so opening that window failed)
+let topic = 'any';
 function renderTopics(){
   const box = $('#topicChips'); box.innerHTML = '';
   for (const [k,l] of [['any','Any'],...Object.entries(BANK).map(([k,v]) => [k,v.label])])
