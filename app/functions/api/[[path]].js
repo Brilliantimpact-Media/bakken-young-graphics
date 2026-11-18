@@ -296,7 +296,7 @@ const ACTIONS = {
     const ch = builtinChanges(rows);
     const photos = rows.filter(r => !r.builtin).map(r => Object.assign(uploadEntry(r), { upload: true, addedBy: r.added_by, removedAt: r.removed_at || '' }))
       .concat(base.map(x => Object.assign(withChanges(x, ch.get(x.file)), { removedAt: gone.has(x.file) ? gone.get(x.file).removed_at : '' })));
-    return { ok: true, photos, hasStages: base.some(x => x.stage), folders: await folderConfig(env, b.client), usage: await photoUsage(env, b.client) };
+    return { ok: true, photos, hasStages: base.some(x => x.stage), folders: await folderConfig(env, b.client, (await builtinManifest(env, ctx, slug)).folders), usage: await photoUsage(env, b.client) };
   },
   // One new photo (the browser sends it already resized, with a thumbnail). Claude looks at it and
   // tags it with the library's own words, so the calendar can match it to posts straight away.
@@ -1151,7 +1151,7 @@ async function projectNotes(env, b) {
   if (!slug || !ctx) return '';
   try {
     const rows = await photoRows(env, b.client), ch = builtinChanges(rows), gone = new Set(rows.filter(r => r.removed_at).map(r => r.file));
-    const cfg = await folderConfig(env, b.client), fname = new Map(cfg.list.map(f => [f.id, f.name]));
+    const cfg = await folderConfig(env, b.client, (await builtinManifest(env, ctx, slug)).folders), fname = new Map(cfg.list.map(f => [f.id, f.name]));
     const all = rows.filter(r => !r.builtin && !r.removed_at).map(uploadEntry)
       .concat((await builtinPhotos(env, ctx, slug)).filter(x => !gone.has(x.file)).map(x => withChanges(x, ch.get(x.file))));
     const jobs = new Map();
@@ -1168,9 +1168,11 @@ async function projectNotes(env, b) {
       'If the notes do not say it, leave it out or keep it general.\n' + lines.join('\n').slice(0, 9000) + '\n\n';
   } catch { return ''; }
 }
+async function builtinManifest(env, ctx, slug) {
+  return staticManifest(await env.ASSETS.fetch(new Request(ctx.origin + '/' + slug + '/library/manifest.json')));
+}
 async function builtinPhotos(env, ctx, slug) {
-  const res = await env.ASSETS.fetch(new Request(ctx.origin + '/' + slug + '/library/manifest.json'));
-  return ((await staticManifest(res)).images || []).map(x => Object.assign({}, x, { builtin: true }));
+  return ((await builtinManifest(env, ctx, slug)).images || []).map(x => Object.assign({}, x, { builtin: true }));
 }
 // Claude describes and tags a new photo in the words the library already uses
 async function tagPhoto(env, b, base, b64) {

@@ -47,10 +47,13 @@ export const withChanges = (x, ch) => ch ? Object.assign({}, x, ch, { tags: ch.t
 // folders only organise; once it is on, a photo in a folder set to one business is only picked
 // for that business, and photos in no folder (or in a folder with automatic picks off) are left
 // out of automatic picks. They can always be picked by hand.
-export async function folderConfig(env, client) {
+// A studio's library can bring starting folders (manifest.json `folders`, with each built-in photo's
+// `folder`); once the team saves folders of their own, theirs are used.
+export async function folderConfig(env, client, defaults) {
   const r = await env.DB.prepare('SELECT data FROM settings WHERE client = ? AND key = ?').bind(client, 'folders').first();
   let d = null; try { d = r ? JSON.parse(r.data) : null; } catch {}
-  return { list: (d && Array.isArray(d.list)) ? d.list : [], enforce: !!(d && d.enforce) };
+  const list = (d && Array.isArray(d.list)) ? d.list : (Array.isArray(defaults) ? defaults : []);
+  return { list, enforce: !!(d && d.enforce) };
 }
 export function folderFlags(x, cfg) {
   if (!cfg.enforce) return x;
@@ -70,7 +73,7 @@ export async function libraryManifest(env, client, staticRes) {
   const rows = await photoRows(env, client);
   const gone = new Set(rows.filter(r => r.removed_at).map(r => r.file));
   const uploads = rows.filter(r => !r.builtin && !r.removed_at).sort((a, b) => a.added_at < b.added_at ? 1 : -1).map(uploadEntry);
-  const ch = builtinChanges(rows), cfg = await folderConfig(env, client);
+  const ch = builtinChanges(rows), cfg = await folderConfig(env, client, base.folders);
   const images = uploads.concat((base.images || []).filter(x => !gone.has(x.file)).map(x => withChanges(x, ch.get(x.file)))).map(x => folderFlags(x, cfg));
   return new Response(JSON.stringify(Object.assign({}, base, { images })), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }

@@ -3659,12 +3659,12 @@ function openPhotos(){
     const cur = L.view !== 'all' && L.view !== '' ? fById(L.view) : null;
     const enforce = el('input', { type:'checkbox', checked: !!L.folders.enforce });
     enforce.onchange = async () => { L.folders.enforce = enforce.checked; try { await saveFolders(); toast(enforce.checked ? 'On: automatic picks now keep to each folder’s business, and skip unsorted photos' : 'Off: folders only organise the library'); } catch (err) { toast('Couldn’t save: ' + err.message); } };
-    folderBar.replaceChildren(chip('all', 'All photos', all.length),
+    folderBar.replaceChildren(...[chip('all', 'All photos', all.length),
       ...(L.folders.list.length ? [chip('', 'Unsorted', count(''))] : []),
       ...ordered().map(f => chip(f.id, f.name, count(f.id), depth(f))),
       el('button', { class:'btn sm ghost', onclick: () => folderDialog(null) }, icon('plus'), cur ? 'New folder inside' : 'New folder'),
       cur ? el('button', { class:'btn sm ghost', onclick: () => folderDialog(cur) }, icon('gear'), 'Rename or change') : null,
-      L.folders.list.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;flex-basis:100%;margin:2px 0 0', title:'Leave this off until the photos have been sorted and checked. Until then, folders change nothing about which photos are picked.' }, enforce, el('span', {}, 'Keep automatic picks to their folders (switch on once the folders are verified)')) : null);
+      L.folders.list.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center;flex-basis:100%;margin:2px 0 0', title:'Leave this off until the photos have been sorted and checked. Until then, folders change nothing about which photos are picked.' }, enforce, el('span', {}, 'Keep automatic picks to their folders (switch on once the folders are verified)')) : null].filter(Boolean));
     const picked = L.photos.filter(ph => L.sel.has(ph.file) && !ph.removedAt).length;
     moveSel.hidden = !picked || !L.folders.list.length; describeBtn.hidden = !picked;
     moveSel.replaceChildren(el('option', { value:'-' }, 'Move ' + picked + ' to…'), el('option', { value:'' }, 'Unsorted'), ...ordered().map(f => el('option', { value:f.id }, ' '.repeat(depth(f)) + f.name)));
