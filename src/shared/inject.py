@@ -17,7 +17,7 @@ has one.
 import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SHARED = ROOT / 'src/shared'
-MODULES = ['clientmode.js', 'embed.js', 'gallery.js', 'calendar.js', 'options.js', 'month.js', 'calstore.js', 'clear.js', 'zoom.js', 'editing.js', 'sharpen.js', 'layers.js', 'pieces.js', 'templates.js', 'clarity.js']
+MODULES = ['clientmode.js', 'embed.js', 'gallery.js', 'calendar.js', 'options.js', 'month.js', 'calstore.js', 'clear.js', 'zoom.js', 'editing.js', 'sharpen.js', 'layers.js', 'pieces.js', 'snap.js', 'templates.js', 'clarity.js']
 
 CAL_SECTION = """    <div class="sec" id="calSec" hidden>
       <h2>Calendar <button class="btn link" id="calSync" title="Re-read the sheet now">Refresh</button> <button class="btn link" id="calOpen" title="Open the schedule in Google Sheets">Open calendar</button></h2>
