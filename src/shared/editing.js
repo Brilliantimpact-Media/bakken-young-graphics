@@ -69,7 +69,8 @@
   let barKey = '';
   function syncBar(){
     const el = selEl(), photo = el && el.type === 'image' ? el : null;
-    const show = !!photo || (!el && isBgPhoto());
+    // the full-page photo has its own bar now, with crop mode (compose.js)
+    const show = !!photo;
     const mode = photo ? (cropMode === photo.id ? 'photo' : 'frame') : 'bg';
     const key = show ? (photo ? photo.id : 'bg') + '|' + mode + '|' + (photo ? !!photo.pfx + '' + !!photo.pfy : '') : '';
     if (key === barKey) return;                      // nothing to change: no rebuilding while dragging
@@ -85,8 +86,10 @@
         h('span', { class:'sp' }), btn('Edit photo', 'Zoom, move, rotate or flip the photo inside its frame (or double-click it)', () => setPhotoMode(photo, true), { class:'btn sm primary' }));
       return;
     }
+    const zoomIn = h('input', { type:'range', id:'insp-zoom', min:100, max:400, value: Math.round((photo.zoom || 1) * 100), 'aria-label':'Zoom the photo',
+      oninput: e => { step(); photo.zoom = e.target.value / 100; render(); } });
     bar.replaceChildren(h('b', { class:'mode-photo' }, 'Photo mode'), h('span', { class:'hint' }, 'Drag to move · scroll or pinch to zoom · handle to rotate'),
-      h('span', { class:'sp' }),
+      h('span', {}, 'Zoom'), zoomIn,
       btn('⇆ Flip', 'Flip left to right', () => { pushUndo(); photo.pfx = !photo.pfx; after(); }, { 'aria-pressed': String(!!photo.pfx) }),
       btn('⇅ Flip', 'Flip upside down', () => { pushUndo(); photo.pfy = !photo.pfy; after(); }, { 'aria-pressed': String(!!photo.pfy) }),
       btn('Reset', 'The whole photo, centred, straight and unflipped', () => { pushUndo(); photo.zoom = 1; photo.px = photo.py = 0; photo.prot = 0; photo.pfx = photo.pfy = false; after(); }),
@@ -119,10 +122,10 @@
   function duplicate(el){
     if (!el || el.type === 'wave' || el.cell != null) { toast(el && el.cell != null ? 'Collage photos can’t be copied; swap them from the library instead' : 'This piece can’t be copied'); return; }
     pushUndo();
-    const copy = JSON.parse(JSON.stringify(el));
-    copy.id = el.type + '-copy-' + Date.now().toString(36); delete copy.kids;
-    const d = W() * 0.03; copy.x += d; copy.y += d;
-    S.els.splice(S.els.indexOf(el) + 1, 0, copy); S.sel = copy.id; after();
+    // a card comes with what it carries (its words, its checkmark), placed just in front of the original
+    const group = [el, ...(el.kids || []).map(byId).filter(Boolean)].sort((a, b) => S.els.indexOf(a) - S.els.indexOf(b));
+    const d = W() * 0.03, { copies, map } = cloneGroup(group, d, d);
+    S.els.splice(Math.max(...group.map(g => S.els.indexOf(g))) + 1, 0, ...copies); S.sel = map[el.id]; after();
   }
   // sliders the studio shows for things now done by hand on the graphic
   const HANDS_ON = { image:['Zoom', 'Width', 'Tilt'], sticker:['Size', 'Tilt'], note:['Tilt'], logo:['Width'] };
@@ -156,10 +159,11 @@
     if (el.type !== 'wave') box.append(row('Opacity', h('input', { type:'range', min:10, max:100, value: Math.round((el.opacity == null ? 1 : el.opacity) * 100), 'aria-label':'Opacity',
       oninput: e => { step(); el.opacity = e.target.value / 100; render(); } })));
     box.append(h('div', { class:'ed-grid' },
-      el.type !== 'wave' && el.cell == null ? btn('Duplicate', 'Make a copy (⌘D)', () => duplicate(el)) : null,
+      el.type !== 'wave' && el.cell == null ? btn('Duplicate', 'Make a copy (⌘D). ⌘C and ⌘V copy and paste, into another graphic too', () => duplicate(el)) : null,
       btn('Forward', 'One layer up (])', () => layer(el, 'up')),
       btn('Back', 'One layer down ([)', () => layer(el, 'down')),
-      btn('Center', 'Center it on the page', () => centre(el))));
+      btn('Center', 'Center it on the page', () => centre(el)),
+      !el.ulock && typeof setLock === 'function' ? btn('Lock', 'Keep it from being moved, resized or removed by accident', () => setLock(el, true)) : null));
     syncBar();
   };
 
@@ -373,7 +377,7 @@
   function norm180(d){ d = ((d + 180) % 360 + 360) % 360 - 180; return d; }
   const ROTATABLE = ['image', 'sticker', 'note'];
   const rotTarget = () => {
-    const el = selEl(); if (!el || !ROTATABLE.includes(el.type) || !canRotatePhoto) return null;
+    const el = selEl(); if (!el || el.ulock || !ROTATABLE.includes(el.type) || !canRotatePhoto) return null;
     return { el, photo: el.type === 'image' && cropMode === el.id };
   };
   const scale = () => W() / cv.getBoundingClientRect().width;

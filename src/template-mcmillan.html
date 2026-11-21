@@ -834,8 +834,9 @@ cv.addEventListener('pointerdown', e => {
     drag = { kind:'scale', el, anchor, b0:{...b}, d0:Math.hypot(x-anchor[0], y-anchor[1]), size0:el.size, w0:el.w, h0:el.h };
   } else {
     let el = hitEl(x,y);
-    // the words on a designed card: the first click picks up the whole card, a second gets the words
-    const card = el && el.type === 'text' && S.els.find(c => c.type === 'shape' && !c.lock && (c.kids||[]).includes(el.id));
+    // the words on a card (a designed card, a note, a checklist row): the first click picks up the whole
+    // card with everything on it, a second gets the words
+    const card = el && el.type === 'text' && S.els.find(c => (c.type === 'shape' || c.type === 'note') && !c.lock && !c.hidden && (c.kids||[]).includes(el.id));
     if (card && S.sel !== card.id && S.sel !== el.id) el = card;
     if (el) {
       S.sel = el.id;
@@ -919,7 +920,7 @@ async function setTemplate(t){
   syncControls(); renderInspector(); renderResults(); render();
 }
 $('#tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) { setTemplate(b.dataset.t); persist(); } });
-$('#size').addEventListener('change', e => { pushUndo(); S.size = e.target.value; S.bg.ox = S.bg.oy = 0; layout(); renderInspector(); fitCanvas(); persist(); });
+$('#size').addEventListener('change', e => { pushUndo(); const w0 = W(), h0 = H(); S.size = e.target.value; S.bg.ox = (S.bg.ox||0)*W()/w0; S.bg.oy = (S.bg.oy||0)*H()/h0; layout(); renderInspector(); fitCanvas(); persist(); });
 $('#textPos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pushUndo(); S.textPos = b.dataset.v; templateDefaults(); layout(); syncControls(); renderInspector(); render(); persist(); });
 $('#frameSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pushUndo(); S.frame = b.dataset.v; templateDefaults(); layout(); syncControls(); renderInspector(); render(); persist(); });
 $('#fadePos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.bg.fadePos = b.dataset.v; syncControls(); render(); });
@@ -1478,6 +1479,13 @@ $('#dlBtn').addEventListener('click', async () => {
   } finally { btn.disabled = false; btn.textContent = 'Download PNG'; }
 });
 
+// A photo's crop carried to another page size: the same zoom and the same spot, still covering the page.
+function cropFor(bg, w0, h0, w, h){
+  const img = IMG.bg; if (!img) return { ox:0, oy:0 };
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, s = Math.max(w/iw, h/ih) * (bg.zoom || 1);
+  const mx = Math.max(0, (iw*s - w)/2), my = Math.max(0, (ih*s - h)/2);
+  return { ox: Math.max(-mx, Math.min(mx, (bg.ox || 0)*w/w0)), oy: Math.max(-my, Math.min(my, (bg.oy || 0)*h/h0)) };
+}
 // Re-lay the current design out for another size, carrying over text, colors and style.
 function carryStyle(from, to){
   for (const el of to) {
@@ -1496,14 +1504,14 @@ $('#dlAllBtn').addEventListener('click', async () => {
     await fontsReady();
     const zip = new JSZip();
     const fromEls = clone(S.els), fromBg = clone(S.bg);
-    const extras = fromEls.filter(e => e.type === 'text' && !['headline','sub','quote','attr'].includes(e.id));
+    const extras = fromEls.filter(e => e.type === 'text' && !e.keep && !['headline','sub','quote','attr'].includes(e.id));
     for (const size of Object.keys(SIZES)) {
       S.size = size; S.sel = null;
       layout(); carryStyle(fromEls, S.els);
       const [w,hh] = SIZES[size];
       for (const ex of extras) S.els.push(Object.assign(clone(ex), { x: ex.x/w0*w, y: ex.y/h0*hh, w: ex.w/w0*w, size: ex.size*Math.min(w/w0, hh/h0) }));
       const pr = byId('product'), pr0 = fromEls.find(e => e.id === 'product'); if (pr && pr0) { pr.w = pr0.w/w0*w; pr.x = pr0.x/w0*w; pr.y = pr0.y/h0*hh; }
-      S.bg = Object.assign(clone(fromBg), { ox:0, oy:0, zoom:1 });
+      S.bg = Object.assign(clone(fromBg), cropFor(fromBg, w0, h0, w, hh));
       if (IMG.bg && S.bg.kind === 'photo') autoContrast(false);
       const blob = await renderBlob();
       zip.file(filename(size), blob);

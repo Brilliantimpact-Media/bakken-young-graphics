@@ -32,7 +32,13 @@
 .lyr-list li.drop-above::before,.lyr-list li.drop-below::after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:2px;background:var(--accent)}
 .lyr-list li.drop-above::before{top:-5px}.lyr-list li.drop-below::after{bottom:-5px}
 .lyr-list li.dragging{opacity:.4}
-.lyr .hint{margin:8px 16px 12px;font-size:12px;color:var(--muted)}`;
+.lyr .hint{margin:8px 16px 12px;font-size:12px;color:var(--muted)}
+.lyr-tools{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:2px}
+.lyr-tools button{width:26px;height:26px;border:0;border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.55}
+.lyr-tools button:hover,.lyr-tools button[aria-pressed="true"]{opacity:1}
+.lyr-tools button[aria-pressed="true"]{background:var(--accent-soft)}
+.lyr-tools svg{width:15px;height:15px}
+.lyr-list li.is-hidden .lyr-art{opacity:.35}`;
   document.head.append(css);
 
   const tb = document.querySelector('.toolbar'); if (!tb || typeof drawScene !== 'function') return;
@@ -67,7 +73,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden && panel.contains(document.activeElement)) { show(false); btn.focus(); } });
 
   // ---------- each piece drawn on its own, small ----------
-  const NAMES = { text:'Text', image:'Photo', logo:'Logo', sticker:'Sticker', shape:'Shape', note:'Note card', tape:'Tape', wave:'Frame', box:'Box', fade:'Fade', rule:'Line' };
+  const NAMES = { text:'Text', image:'Photo', logo:'Logo', sticker:'Sticker', shape:'Shape', note:'Note card', tape:'Tape', wave:'Frame', box:'Box', fade:'Fade', rule:'Line', pic:'Photo box' };
   const nameOf = el => el.type === 'text' ? String(el.text || 'Text').replace(/\s+/g, ' ').trim() || 'Text'
     : el.type === 'shape' && (el.kids || []).length ? 'Card' : (NAMES[el.type] || 'Piece');
   const cache = new Map();
@@ -85,7 +91,7 @@
     c.style.width = Math.round(bw * k) + 'px';
     const g = c.getContext('2d'); g.setTransform(k * dpr, 0, 0, k * dpr, -bx * k * dpr, -by * k * dpr);
     const keep = { els: S.els, sel: S.sel }, bg = drawBackground;
-    S.els = [el]; S.sel = null; drawBackground = () => {};
+    S.els = [el.hidden ? Object.assign({}, el, { hidden:false }) : el]; S.sel = null; drawBackground = () => {};
     try { drawScene(g, W(), H(), true); } catch { return null; }
     finally { S.els = keep.els; S.sel = keep.sel; drawBackground = bg; }
     if (cache.size > 300) cache.clear();
@@ -116,7 +122,12 @@
         const i = S.els.indexOf(el), j = e.key === 'ArrowUp' ? i + 1 : i - 1;
         if (S.els[j]) move(el.id, S.els[j].id, e.key === 'ArrowUp');
       });
-      const li = h('li', { 'data-id': el.id, draggable:'true' }, row, fixed ? h('span', { class:'lyr-tag' }, 'Fixed') : null);
+      // hide and lock, for anything the layout doesn't hold fixed
+      const tool = (on, label, offIcon, onIcon, fn) => { const b = h('button', { type:'button', class:'lyr-tool', 'aria-pressed': String(on), 'aria-label': label, title: label }); b.innerHTML = on ? onIcon : offIcon; b.addEventListener('click', e => { e.stopPropagation(); fn(); }); return b; };
+      const tools = fixed || typeof setHidden !== 'function' ? null : h('span', { class:'lyr-tools' },
+        tool(!!el.hidden, el.hidden ? 'Show it' : 'Hide it (not drawn or downloaded)', EYE, EYE_OFF, () => setHidden(el, !el.hidden)),
+        tool(!!el.ulock, el.ulock ? 'Unlock it' : 'Lock it in place', LOCK_OPEN, LOCK, () => setLock(el, !el.ulock)));
+      const li = h('li', { 'data-id': el.id, draggable:'true', class: el.hidden ? 'is-hidden' : '' }, row, fixed ? h('span', { class:'lyr-tag' }, 'Fixed') : null, tools);
       li.addEventListener('dragstart', e => { dragId = el.id; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', el.id); } catch {} });
       li.addEventListener('dragend', () => { dragId = null; list.querySelectorAll('li').forEach(n => n.classList.remove('dragging', 'drop-above', 'drop-below')); });
       li.addEventListener('dragover', e => {
@@ -136,6 +147,11 @@
     }));
     if (focusId) list.querySelector(`li[data-id="${CSS.escape(focusId)}"] .lyr-row`)?.focus();
   }
+  const ICON = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const EYE = ICON('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
+  const EYE_OFF = ICON('<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>');
+  const LOCK = ICON('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');
+  const LOCK_OPEN = ICON('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>');
   const cloneCanvas = c => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.style.width = c.style.width; n.getContext('2d').drawImage(c, 0, 0); return n; };
 
   // put a piece just in front of (or behind) another; a card takes its words along

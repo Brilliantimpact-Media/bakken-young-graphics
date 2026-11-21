@@ -17,7 +17,7 @@ has one.
 import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SHARED = ROOT / 'src/shared'
-MODULES = ['clientmode.js', 'embed.js', 'gallery.js', 'calendar.js', 'options.js', 'month.js', 'calstore.js', 'clear.js', 'zoom.js', 'editing.js', 'sharpen.js', 'layers.js', 'pieces.js', 'snap.js', 'templates.js', 'clarity.js']
+MODULES = ['clientmode.js', 'embed.js', 'gallery.js', 'calendar.js', 'options.js', 'month.js', 'calstore.js', 'clear.js', 'zoom.js', 'arrange.js', 'editing.js', 'sharpen.js', 'layers.js', 'pieces.js', 'snap.js', 'templates.js', 'clarity.js', 'compose.js']
 
 CAL_SECTION = """    <div class="sec" id="calSec" hidden>
       <h2>Calendar <button class="btn link" id="calSync" title="Re-read the sheet now">Refresh</button> <button class="btn link" id="calOpen" title="Open the schedule in Google Sheets">Open calendar</button></h2>
@@ -83,7 +83,7 @@ def apply(html, slug):
                 'saveBlob(blob, filename()); markUsed(); markPostDone(selectedPost()); galleryAfterDownload();')
     # fades and lines (pieces.js) are drawn in layer order with everything else
     html = _rep(html, "    else if (el.type === 'logo') drawLogo(ctx, el);",
-                "    else if (el.type === 'logo') drawLogo(ctx, el);\n    else if (el.type === 'fade' || el.type === 'rule') drawPiece(ctx, el);")
+                "    else if (el.type === 'logo') drawLogo(ctx, el);\n    else if (el.type === 'fade' || el.type === 'rule') drawPiece(ctx, el);\n    else if (el.type === 'pic') drawPic(ctx, el);")
     html = _rep(html, '// ---------- misc ----------', js + '\n// ---------- misc ----------')
     # a signal that start-up has finished, for anything that must run after it (client editing)
     html = _rep(html, '  await fontsReady(); render();\n  try { document.fonts.ready.then(render); } catch {}\n})();',
