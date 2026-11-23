@@ -535,7 +535,7 @@ const ACTIONS = {
       '- no text overlaps other text, the logo, the tape on a note card, or a face\n' +
       '- there is no stray, duplicate or placeholder text that does not belong to this post\n' +
       '- the headline reads easily at phone size (strong contrast, not crammed, at most about 7 words)\n' +
-      (b.qaRules ? '- ' + String(b.qaRules).slice(0, 600) + '\n' :
+      (b.qaRules ? '- ' + String(b.qaRules).slice(0, 1500) + '\n' :
       '- it visibly fits THIS post: the photo shows what the caption and image idea describe (for example kids writing, building, reading or with families). ' +
         'A graphic with no photo passes only if it is a short value phrase, a list of tips, or an illustrated card whose doodles clearly fit the topic; a plain text card for a post about people or an activity fails with rebuild: true\n') +
       '- doodle stickers never cover the words\n' +

@@ -150,7 +150,7 @@ let EMBED_API = null;
   // shrunk until nothing runs off the page, out of its card or onto other text). With AI on,
   // Claude then looks at the rendered graphics; one that fails gets a shorter headline or a
   // rebuild and is checked again, and failures are dropped when better options exist.
-  const MANAGED = /^(headline|sub|quote|attr|item-\d+|num-\d+)$/;
+  const MANAGED = /^(headline|sub|body|quote|attr|item-\d+|num-\d+)$/;
   const overlaps = (a, b) => a.x + 4 < b.x + b.w && b.x + 4 < a.x + a.w && a.y + 4 < b.y + b.h && b.y + 4 < a.y + a.h;
   function tidy(){
     const note = S.els.find(e => e.type === 'note' && (e.kids || []).includes('headline'));

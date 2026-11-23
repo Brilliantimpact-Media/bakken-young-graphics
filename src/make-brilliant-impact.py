@@ -185,9 +185,17 @@ rep("""function drawShade(ctx, sh, b){
     ctx.save(); ctx.globalAlpha = Math.min(1, sh.alpha);
     ctx.drawImage(im, b.x - px, b.y + b.h*0.12, b.w + px*2, b.h*0.95);
     ctx.restore(); return;
+  }
+  // a marker loop drawn around the words, sized to them
+  if (sh.style === 'ring') {
+    const im = IMG.stickers[sh.art || 'circle-blue']; if (!im) return;
+    const px = b.h*0.55 + b.w*0.06, py = b.h*0.45;
+    ctx.save(); ctx.globalAlpha = Math.min(1, sh.alpha);
+    ctx.drawImage(im, b.x - px, b.y - py, b.w + px*2, b.h + py*2);
+    ctx.restore(); return;
   }""")
 rep("box.append(row('Style', seg([['none','None'],['glow','Soft fade'],['box','Box']], ()=>el.shade.style, v=>el.shade.style=v)));",
-    "box.append(row('Style', seg([['none','None'],['brush','Brush'],['glow','Soft fade'],['box','Box']], ()=>el.shade.style, v=>{ el.shade.style=v; if (v === 'brush' && el.shade.alpha < 0.6) el.shade.alpha = 1; })));")
+    "box.append(row('Style', seg([['none','None'],['brush','Brush'],['ring','Circle'],['glow','Soft fade'],['box','Box']], ()=>el.shade.style, v=>{ el.shade.style=v; if ((v === 'brush' || v === 'ring') && el.shade.alpha < 0.6) el.shade.alpha = 1; })));")
 s = s.replace("// integrity-flooring/library/manifest.json", "// brilliant-impact/library/manifest.json")
 
 # ================= sticker colour =================

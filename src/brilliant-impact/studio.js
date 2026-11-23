@@ -16,10 +16,16 @@ const STUDIO = {
   templateRules: 'Give three different options using three different templates, each true to the post. Their graphics are mostly words on their own designed pages, so a photo is never required. ' +
     'Follow each template’s own description of when to use it. Write headlines the way their graphics do: a short punchy line with its key word or phrase after a slash as the accent, for example "Ready to fix the / gap?" or "Website feels / off". ' +
     'Use a quote template only for a real quote that appears in the caption, copied exactly into quote, with the speaker’s name as the headline. ' +
+    'Split a headline only where the accent is a complete word or phrase that lands the point ("Website feels / off"); never split a phrase in the middle ("One real / person?" is wrong). ' +
+    'When a template takes a supporting sentence, give one in items: a full sentence from the caption’s meaning, not a fragment. ' +
     'Headlines: at most 8 words in all, true to the hook and caption; never add facts, numbers or claims that are not in them. Never use em dashes.',
   carouselRules: 'Design the carousel slide by slide. Give one option (it is used only as a fallback), then for each slide a template and a headline. ' +
-    'Use a cover template for the first slide, point or tip templates for the middle slides, and a closing template for the last slide when it asks people to comment, share or take a next step. ' +
-    'Each slide headline follows the slide’s own title, with its accent word after a slash; the slide’s supporting text is added for you.',
+    'Keep every slide in ONE look so the carousel reads as a set: either the purple low-poly set (Statement for the cover, Point and Point light for the middle slides, Closing slide last), ' +
+    'the lavender tips set (Tips cover, then Tips slide for each numbered tip), or the gradient set (Gradient headline for the cover, Gradient tip for the middle slides). Never mix sets. ' +
+    'Middle slides must use a template that holds the slide’s own text (Point, Point light, Tips slide or Gradient tip), so nothing the slide says is lost; the slide’s text is added for you. ' +
+    'Use the Closing slide only when the last slide asks people to comment, share or take a next step. ' +
+    'Headlines: for Statement and Point templates, the slide’s title as "main words / accent", splitting only where the accent is a complete word or phrase that lands the point; never split a phrase in the middle. ' +
+    'For Tips slide the headline is ONE short label (One, Two, Three); for Gradient tip it is the tip itself with no slash. Never repeat the slide text in the headline.',
   optionLabel: o => ({ headline:'Statement', photo:'Photo + words', quote:'Quote', list:'Tips', note:'Soft quote', collage:'Collage', logo:'Photo only' })[o.template] || o.template,
   photoTemplates: ['photo', 'logo', 'collage'],
   // from their Canva posts and website: why stories matter for ministries, the signs a brand or
@@ -69,7 +75,10 @@ const STUDIO = {
   aiRules: 'Give three different options using different layouts. Their graphics are mostly words on their own designed pages, so a photo is never required. ' +
     'Headlines: at most 8 words in all, written as "main words / accent" with the key word or phrase as the accent, true to the hook and caption; never add facts. Never use em dashes.',
   aiBrandNote: 'Brilliant Impact is a story-driven marketing partner for ministries (websites, video storytelling and marketing), run by Johnathan and Karissa. Faith is central and said plainly. Their graphics are bold and friendly: big grey capitals with one accent phrase in purple marker.',
-  qaRules: 'it visibly fits THIS post. These graphics are words on designed pages by design: a graphic with no photo passes when its words are clear, true to the post and well placed',
+  qaRules: 'it visibly fits THIS post and reads as a finished, professional graphic. These are words on designed pages, so no photo is needed, but fail it (rebuild: true) when: ' +
+    'the words read as a broken phrase (a sentence cut in two, like "One real" over "person?"); the slide’s point is missing or the page is mostly empty with only a word or two of content; ' +
+    'a circle, brush or arrow does not fit the words it marks (words running outside a circle, a brush much longer or shorter than its word); ' +
+    'small supporting text is too small to read on a phone; or the text crowds the logo at the foot. A carousel slide also fails when it does not look like part of the same set as the others',
   aiStickers: () => [],
   logoNames: { lockup:'Logo', mark:'Bulb' },
   aiCandidates: (p, offered) => rankPhotos(p, offered || new Set()).filter(ph => !ph.tags.includes('weak')).slice(0, 12),
