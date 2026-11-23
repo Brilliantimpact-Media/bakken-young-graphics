@@ -220,6 +220,33 @@ rep("""    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A sticker
     box.append(row('Colour', swatches(COLORS, ()=>el.tint||'', v=>el.tint=v)));
     if (el.tint) box.append(row('', h('button',{class:'btn sm',onclick:()=>{ pushUndo(); delete el.tint; render(); renderInspector(); }}, 'Original colours')));""")
 
+# ================= double-click: the brush or circle comes off the words =================
+# A sticker can be stretched (sy, its height against its natural shape), so a brush taken off
+# its words keeps exactly the size it had behind them.
+rep("  const hh = el.w * (im.naturalHeight/im.naturalWidth);\n  ctx.translate(el.x + el.w/2, el.y + hh/2);",
+    "  const hh = el.w * (im.naturalHeight/im.naturalWidth) * (el.sy || 1);\n  ctx.translate(el.x + el.w/2, el.y + hh/2);")
+rep("  if (el.type === 'sticker') return { x:el.x, y:el.y, w:el.w, h:el.w*stickerAspect(el) };",
+    "  if (el.type === 'sticker') return { x:el.x, y:el.y, w:el.w, h:el.w*stickerAspect(el)*(el.sy || 1) };")
+rep("function toDesign(e){ const r = cv.getBoundingClientRect(); return [ (e.clientX-r.left)*W()/r.width, (e.clientY-r.top)*H()/r.height ]; }\n",
+"""function toDesign(e){ const r = cv.getBoundingClientRect(); return [ (e.clientX-r.left)*W()/r.width, (e.clientY-r.top)*H()/r.height ]; }
+// Double-click words that carry a brush or circle: it becomes its own sticker, right where it
+// was, just under the words, so either can then be dragged on its own.
+cv.addEventListener('dblclick', e => {
+  const [x, y] = toDesign(e), el = hitEl(x, y), sh = el && el.shade;
+  if (!el || el.type !== 'text' || !sh || (sh.style !== 'brush' && sh.style !== 'ring')) return;
+  const art = sh.art || (sh.style === 'ring' ? 'circle-blue' : 'brush-teal'), im = IMG.stickers[art]; if (!im) return;
+  e.stopImmediatePropagation(); pushUndo();
+  const b = textExtent(ctx, el); let r;
+  if (sh.style === 'brush') { const px = b.h*0.25 + b.h*(sh.size || 0)*0.5; r = { x:b.x - px, y:b.y + b.h*0.12, w:b.w + px*2, h:b.h*0.95 }; }
+  else { const px = b.h*0.55 + b.w*0.06, py = b.h*0.45; r = { x:b.x - px, y:b.y - py, w:b.w + px*2, h:b.h + py*2 }; }
+  const mark = { id:'mark-' + Date.now().toString(36), type:'sticker', name:art, x:r.x, y:r.y, w:r.w, sy:r.h / (r.w * im.naturalHeight/im.naturalWidth), rot:0 };
+  el.shade = NO_SHADE();
+  S.els.splice(S.els.indexOf(el), 0, mark);
+  S.sel = el.id; renderInspector(); render(); try { persist(); } catch {}
+  toast((sh.style === 'ring' ? 'The circle' : 'The brush') + ' is its own piece now. Drag the words or it on its own.');
+});
+""")
+
 # ================= fonts / boot =================
 i = s.index("  try { await Promise.all([document.fonts.load('400 40px \"Anton\"'),"); j = s.index("catch {}", i) + len("catch {}")
 s = s[:i] + ("  try { await Promise.all(['300 40px','400 40px','600 40px','700 40px','900 40px'].map(f => document.fonts.load(`${f} \"Titillium Web\"`))\n"
