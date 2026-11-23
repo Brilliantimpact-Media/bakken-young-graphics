@@ -1543,7 +1543,11 @@ function openGenerate(){
   const prog = el('div', { class:'prog' }), msg = el('p', { class:'hint', style:'color:var(--no)' });
   const go = el('button', { class:'btn primary' }, icon('sparkle'), 'Generate');
   const chips = () => el('div', { class:'gt-chips', role:'group', 'aria-label':'Usual posting days' }, ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d =>
-    el('button', { type:'button', 'aria-pressed': String(wd.has(d)), onclick: () => { wd.has(d) ? wd.delete(d) : wd.add(d); draw(); } }, d)));
+    el('button', { type:'button', 'aria-pressed': String(wd.has(d)), onclick: () => {
+      wd.has(d) ? wd.delete(d) : wd.add(d);
+      // the button decides every day of that weekday: days tapped by hand follow it again
+      for (const iso of [...sel.keys()]) if (DAYS[dateOf(iso).getDay()] === d) sel.delete(iso);
+      draw(); } }, d)));
   const calendar = () => {
     const first = new Date(ST.y, ST.m, 1), cells = [];
     for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells.push(el('span'));
