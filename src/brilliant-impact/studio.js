@@ -13,6 +13,8 @@ const STUDIO = {
   keepWithTemplates: [],
   // a carousel slide's own text fills a template's second line
   slideTextSub: true,
+  // a template's lines sit together until someone drags one; then each is its own text box
+  looseStacks: true,
   templateRules: 'Give three different options using three different templates, each true to the post. Their graphics are mostly words on their own designed pages, so a photo is never required. ' +
     'Follow each template’s own description of when to use it. Write headlines the way their graphics do: a short punchy line with its key word or phrase after a slash as the accent, for example "Ready to fix the / gap?" or "Website feels / off". ' +
     'Use a quote template only for a real quote that appears in the caption, copied exactly into quote, with the speaker’s name as the headline. ' +
