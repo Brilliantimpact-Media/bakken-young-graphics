@@ -190,6 +190,28 @@ rep("box.append(row('Style', seg([['none','None'],['glow','Soft fade'],['box','B
     "box.append(row('Style', seg([['none','None'],['brush','Brush'],['glow','Soft fade'],['box','Box']], ()=>el.shade.style, v=>{ el.shade.style=v; if (v === 'brush' && el.shade.alpha < 0.6) el.shade.alpha = 1; })));")
 s = s.replace("// integrity-flooring/library/manifest.json", "// brilliant-impact/library/manifest.json")
 
+# ================= sticker colour =================
+# Any sticker can be recoloured: the drawing keeps its shape and texture (its transparency), and
+# takes one colour. "Original" puts its own colours back.
+rep("""function drawSticker(ctx, el){
+  const im = IMG.stickers[el.name]; if (!im) return;""", """const TINTED = {};
+function tinted(im, name, hex){
+  const key = name + hex;
+  if (!TINTED[key]) {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = hex; x.fillRect(0, 0, c.width, c.height);
+    c.naturalWidth = c.width; c.naturalHeight = c.height; TINTED[key] = c;
+  }
+  return TINTED[key];
+}
+function drawSticker(ctx, el){
+  let im = IMG.stickers[el.name]; if (!im) return;
+  if (el.tint) im = tinted(im, el.name, el.tint);""")
+rep("""    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A sticker. Drag to move, corners to resize.'));""",
+    """    box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A sticker. Drag to move, corners to resize.'));
+    box.append(row('Colour', swatches(COLORS, ()=>el.tint||'', v=>el.tint=v)));
+    if (el.tint) box.append(row('', h('button',{class:'btn sm',onclick:()=>{ pushUndo(); delete el.tint; render(); renderInspector(); }}, 'Original colours')));""")
+
 # ================= fonts / boot =================
 i = s.index("  try { await Promise.all([document.fonts.load('400 40px \"Anton\"'),"); j = s.index("catch {}", i) + len("catch {}")
 s = s[:i] + ("  try { await Promise.all(['300 40px','400 40px','600 40px','700 40px','900 40px'].map(f => document.fonts.load(`${f} \"Titillium Web\"`))\n"

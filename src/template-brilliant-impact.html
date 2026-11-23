@@ -706,8 +706,19 @@ function waveCeiling(x0, x1){ const v = waveEdge(x0, x1, 'ceiling'); return v <=
 
 // ---------- stickers ----------
 // The hand-drawn marks from their sticker sheet. They are placed by hand, never scattered.
+const TINTED = {};
+function tinted(im, name, hex){
+  const key = name + hex;
+  if (!TINTED[key]) {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = hex; x.fillRect(0, 0, c.width, c.height);
+    c.naturalWidth = c.width; c.naturalHeight = c.height; TINTED[key] = c;
+  }
+  return TINTED[key];
+}
 function drawSticker(ctx, el){
-  const im = IMG.stickers[el.name]; if (!im) return;
+  let im = IMG.stickers[el.name]; if (!im) return;
+  if (el.tint) im = tinted(im, el.name, el.tint);
   ctx.save();
   const hh = el.w * (im.naturalHeight/im.naturalWidth);
   ctx.translate(el.x + el.w/2, el.y + hh/2); ctx.rotate(el.rot || 0); ctx.translate(-el.w/2, -hh/2);
@@ -1438,6 +1449,8 @@ function renderInspector(){
   }
   else if (el.type === 'sticker') {
     box.append(h('p',{class:'hint',style:'margin-bottom:8px'}, 'A sticker. Drag to move, corners to resize.'));
+    box.append(row('Colour', swatches(COLORS, ()=>el.tint||'', v=>el.tint=v)));
+    if (el.tint) box.append(row('', h('button',{class:'btn sm',onclick:()=>{ pushUndo(); delete el.tint; render(); renderInspector(); }}, 'Original colours')));
     box.append(row('Size', h('input',{type:'range',min:Math.round(W()*0.04),max:Math.round(W()*0.45),value:Math.round(el.w),oninput:change(e=>{guard();el.w=+e.target.value;})})));
     box.append(row('Tilt', h('input',{type:'range',min:-40,max:40,value:Math.round((el.rot||0)*100),oninput:change(e=>{guard();el.rot=e.target.value/100;})})));
   }
