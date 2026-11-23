@@ -364,6 +364,13 @@
     ['shufPhoto', 'shufLook', 'collageQuick', 'addLogo'].forEach(id => { const b = document.getElementById(id); if (b) b.hidden = true; });
     const addT = document.getElementById('addText');
     if (addT) { addT.textContent = '+ Add text'; addT.classList.remove('has-i'); addT.style.width = '100%'; elements.append(h('div', { class:'subh' }, 'Text'), addT); }
+    // the Text tab starts with the same button, so a new text box is where people look for one
+    // (its own section, since the headline fields hide themselves when a layout has none)
+    if (addT) {
+      const textAdd = h('div', { class:'sec cl-made' }, h('button', { class:'btn sm', style:'width:100%', title: addT.title, onclick:() => addT.click() }, '+ Add a text box'));
+      const tsec = document.getElementById('textSec');
+      if (tsec) { tsec.before(textAdd); map.push({ sec:textAdd, tab:'text' }); }
+    }
     leftBuilt = { bar, secs:map };
     let saved = ''; try { saved = localStorage.getItem('cl-left') || ''; } catch {}
     pickLeft(names[saved] && (saved !== 'calendar' || calOn) ? saved : calOn ? 'calendar' : 'layouts');
