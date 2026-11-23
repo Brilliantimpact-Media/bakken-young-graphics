@@ -1484,34 +1484,74 @@ async function loadExamples(beforeKey){
   got.forEach(g => { if (g && g.data) (g.data.posts || []).forEach(p => { if ((p.status === 'approved' || p.approved) && p.post && !byAI(p)) out.push({ bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post }); }); });
   return out;
 }
-// Spring Forth only: no heading on a graphic more than once in 60 days, and the same for each of
-// its lines about guides (Jenny's feedback, Nov 2026). The AI sees past posts without dates, so the
-// headings and lines from the 60 days before the first date being written go to it as a note.
-const NO_REPEAT = { springforth: { days: 60, lines: [
+// No repeats within 60 days, for every client: no heading, topic, carousel slide title or caption
+// opening used within 60 days either side of a post's date (Jenny asked for headings at Spring
+// Forth, Nov 2026; the team wants it everywhere). The AI sees past posts without dates, so what
+// was used near the dates being written goes to it as a note, and new posts are checked after.
+// Spring Forth also has its lines about guides, which must not come back within 60 days either.
+const NO_REPEAT_DAYS = 60;
+const NO_REPEAT = { springforth: { lines: [
   ['Guides lead with questions, not just answers.', 'lead with questions'],
   ['Guides create the environment. Learners take ownership of the journey.', 'create the environment'],
   ['Guides know each learner’s story, and challenge them to write their next chapter.', 'next chapter'],
   ['Guides see the hero within each learner, and challenge them to discover it.', 'hero within each learner'],
   ['Guides know when to challenge, when to encourage, and when to step aside.', 'when to step aside'],
   ['known by name and story', 'by name and story']] } };
-async function noRepeatNote(fromIso, skipId){
-  const rule = NO_REPEAT[ST.slug]; if (!rule) return '';
-  const c = client(), start = new Date(dateOf(fromIso)); start.setDate(start.getDate() - rule.days);
-  const from = isoOf(start), j = await api('cal.list', { client: c.name }).catch(() => ({}));
-  const keys = (j.months || []).map(x => x.month).filter(k => k >= from.slice(0, 7) && k <= fromIso.slice(0, 7));
+const plainWords = t => String(t || '').toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+// a caption's first sentence (or line): where a repeated caption shows
+const openingOf = t => String(t || '').trim().split(/(?<=[.!?])\s+|\n+/)[0].trim().slice(0, 140);
+// every post within NO_REPEAT_DAYS of the dates fromIso..toIso, from the server, but this one
+async function postsNear(fromIso, toIso, skipId){
+  const c = client(), a = new Date(dateOf(fromIso)), b = new Date(dateOf(toIso || fromIso));
+  a.setDate(a.getDate() - NO_REPEAT_DAYS); b.setDate(b.getDate() + NO_REPEAT_DAYS);
+  const from = isoOf(a), to = isoOf(b), j = await api('cal.list', { client: c.name }).catch(() => ({}));
+  const keys = (j.months || []).map(x => x.month).filter(k => k >= from.slice(0, 7) && k <= to.slice(0, 7));
   const got = await Promise.all(keys.map(k => api('cal.get', { client: c.name, month: k }).catch(() => null)));
-  const heads = new Map(), used = new Set();
-  got.forEach(g => { if (g && g.data) (g.data.posts || []).forEach(p => {
-    if (!p.iso || p.iso < from || p.iso >= fromIso || p.id === skipId) return;
-    const h = String(p.noHead ? '' : p.hook || '').trim();
-    if (h) heads.set(h.toLowerCase(), h);
+  const out = [];
+  got.forEach(g => { if (g && g.data) (g.data.posts || []).forEach(p => { if (p.iso && p.iso >= from && p.iso <= to && p.id !== skipId && p.status !== 'rejected') out.push(p); }); });
+  return out;
+}
+// the words of a post that must not come back: heading, topic, slide titles, caption opening
+function repeatables(p){
+  const out = [];
+  if (!p.noHead && p.hook) out.push(['heading', p.hook]);
+  if (p.title) out.push(['topic', p.title]);
+  (p.slides || []).forEach(sl => { if (sl.title) out.push(['slide title', sl.title]); });
+  const o = openingOf(p.post); if (o.split(' ').length >= 4) out.push(['caption opening', o]);
+  return out;
+}
+async function noRepeatNote(fromIso, skipId, toIso){
+  const rule = NO_REPEAT[ST.slug] || { lines: [] }, near = await postsNear(fromIso, toIso, skipId);
+  const seen = { heading:new Map(), topic:new Map(), 'slide title':new Map(), 'caption opening':new Map() }, used = new Set();
+  near.forEach(p => {
+    repeatables(p).forEach(([k, v]) => seen[k].set(plainWords(v), v.trim()));
     const text = [p.hook, p.post].concat((p.slides || []).map(s => (s.title || '') + ' ' + (s.text || ''))).join(' ').toLowerCase().replace(/[‘’]/g, "'");
     rule.lines.forEach(([line, key]) => { if (text.includes(key)) used.add(line); });
-  }); });
-  const out = [];
-  if (heads.size) out.push('Headings used in the last ' + rule.days + ' days. Do not reuse any of them or a close variation:\n' + [...heads.values()].map(h => '- ' + h).join('\n'));
-  if (used.size) out.push('Lines about guides used in the last ' + rule.days + ' days. Do not use them again yet:\n' + [...used].map(h => '- ' + h).join('\n'));
+  });
+  const list = (k, title) => seen[k].size ? title + ':\n' + [...seen[k].values()].map(h => '- ' + h).join('\n') : '';
+  const out = [list('heading', 'Headings'), list('topic', 'Topics'), list('slide title', 'Carousel slide titles'), list('caption opening', 'Caption openings')].filter(Boolean);
+  if (out.length) out.unshift('Already used within ' + NO_REPEAT_DAYS + ' days of these dates. Do not reuse any heading, topic, slide title or caption opening below, or a close variation of one; find a fresh angle and fresh words.');
+  if (used.size) out.push('Lines about guides used in the last ' + NO_REPEAT_DAYS + ' days. Do not use them again yet:\n' + [...used].map(h => '- ' + h).join('\n'));
   return out.join('\n\n');
+}
+// After writing: a new post that still repeats something from within 60 days gets a note saying
+// what and when, so it's rewritten before anyone approves it. Returns how many were flagged.
+function flagRepeats(fresh, near){
+  let n = 0;
+  for (const p of fresh) {
+    const mine = repeatables(p), hits = [];
+    for (const q of near.concat(fresh)) {
+      if (q === p || q.id === p.id) continue;
+      const days = Math.abs(dateOf(q.iso) - dateOf(p.iso)) / 864e5; if (days > NO_REPEAT_DAYS) continue;
+      const theirs = repeatables(q).map(([, v]) => plainWords(v));
+      for (const [k, v] of mine) if (plainWords(v) && theirs.includes(plainWords(v))) hits.push(k + ' “' + v.trim() + '” (also on ' + shortDay(q.iso) + ')');
+    }
+    if (!hits.length) continue;
+    n++;
+    p.feedback = p.feedback || [];
+    p.feedback.push(teamNote('Repeats within ' + NO_REPEAT_DAYS + ' days: ' + [...new Set(hits)].slice(0, 3).join('; ') + '. Rewrite it before approving.', 'review'));
+  }
+  return n;
 }
 // Generating a month: pick the usual days, then adjust the calendar. With two businesses on one
 // calendar (Integrity and Larry's until March 2027) each day is red or yellow for its business:
@@ -1612,8 +1652,9 @@ async function generateMonth(m, slots, notes, replace, progress){
   if (!todo.length) { touch(null, m); render(); return 0; }
   progress('Reading recent posts for the voice…');
   const examples = await pastExamples(m.key);
-  const avoid = await noRepeatNote(todo[0].iso);
+  const avoid = await noRepeatNote(todo[0].iso, null, todo[todo.length - 1].iso);
   if (avoid) notes = [notes, avoid].filter(Boolean).join('\n\n');
+  const freshPosts = [];
   const base = { client: c.name, clientFull: c.full || c.name, month: MONTHS[ST.m] + ' ' + ST.y, monthKey: m.key,
     buckets: categories().map(k => k.label), formats: a.formats, platforms: a.platforms, strategy: a.strategy, examples, notes };
   const weeks = []; const off = (new Date(ST.y, ST.m, 1).getDay() + 6) % 7;
@@ -1637,10 +1678,14 @@ async function generateMonth(m, slots, notes, replace, progress){
       const p = norm(Object.assign({ id: newId(), status:'review', source:'ai', createdAt: new Date().toISOString() }, x,
         { format: a.formats.includes(x.format) ? x.format : a.formats[0], slides: x.format === 'carousel' ? (x.slides || []) : [], brand: sl.brand }));
       p.platforms = brandPlatforms(p, p.platforms);
-      m.data.posts.push(p); m.dirty.add(p.id); made++;
+      m.data.posts.push(p); m.dirty.add(p.id); made++; freshPosts.push(p);
     });
     touch(null, m); render();
   }
+  progress('Checking for repeats\u2026');
+  const near = (await postsNear(todo[0].iso, todo[todo.length - 1].iso).catch(() => [])).filter(q => !freshPosts.some(p => p.id === q.id));
+  const repeats = flagRepeats(freshPosts, near.concat(staying().filter(q => !freshPosts.includes(q) && !near.some(x => x.id === q.id))));
+  if (repeats) { touch(null, m); render(); toast(repeats + ' new post' + (repeats === 1 ? ' repeats' : 's repeat') + ' something from the last 60 days. Each one has a note saying what.'); }
   progress('Saving\u2026'); await saveAll();
   return made;
 }
@@ -2083,9 +2128,10 @@ async function writePost(id, about, btn){
     p.textAt = new Date().toISOString(); statusNow(p);
     p.aiWritten = true;
     p.feedback.push({ note: 'Written with AI' + (about ? ': ' + about : ''), name: reviewer(), at: p.textAt, decision:'review' });
+    const again = flagRepeats([p], (await postsNear(p.iso, p.iso, id).catch(() => [])).concat(m.data.posts.filter(x => x.id !== id)));
     touch(p);
     if (ST.open && ST.open.id === id) renderWorkspace(true);
-    render(); toast('Post written. Edit anything you like, then approve it.');
+    render(); toast(again ? 'Post written, but it repeats something from within 60 days. Its note says what.' : 'Post written. Edit anything you like, then approve it.');
   } catch (err) { toast('Couldn\u2019t write the post: ' + err.message); btn.disabled = false; btn.lastChild.textContent = 'Write this post with AI'; }
 }
 
