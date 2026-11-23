@@ -46,11 +46,11 @@ function tplLoad(force){
 
 // ---------- what a design's pieces are for ----------
 const tplSlot = el => el.type !== 'text' ? '' : el.role === 'emphasis' ? 'headline' : el.role === 'support' ? 'sub'
-  : /^(headline|sub|quote|attr|item-\d+)$/.test(el.id) ? el.id : '';
+  : /^(headline|sub|body|quote|attr|item-\d+)$/.test(el.id) ? el.id : '';
 function tplSlots(state){
   const els = state.els || [], has = k => els.some(e => tplSlot(e) === k);
   return { photos: (state.bg && state.bg.kind === 'photo' ? 1 : 0) + els.filter(e => e.type === 'image' && e.cell == null).length,
-    headline: has('headline'), sub: has('sub'), twoStyle: els.some(e => e.role === 'emphasis') && els.some(e => e.role === 'support'),
+    headline: has('headline'), sub: has('sub'), body: has('body'), twoStyle: els.some(e => e.role === 'emphasis') && els.some(e => e.role === 'support'),
     quote: has('quote'), items: els.filter(e => /^item-\d+$/.test(tplSlot(e))).length };
 }
 // What the art director is told a template is: the team's own description, then what it takes.
@@ -60,6 +60,8 @@ function tplHint(t){
   if (s.twoStyle) takes.push('a two-part headline written as "WORD / supporting phrase": one strong word of at most 11 letters that is shown huge, then a slash, then 2 to 5 words shown smaller under it (for example "BEAUTIFUL / floors that last")');
   else if (s.headline) takes.push('a headline' + (s.sub ? ' (a second line may follow a slash)' : ''));
   else takes.push('no words at all: leave the headline empty');
+  // a body is the supporting sentence under the headline: a carousel slide's own text, or one the art director writes
+  if (s.body) takes.push('one supporting sentence of at most 22 words, true to the caption, as the first entry in items (on a carousel slide the slide’s own text is used instead)');
   if (s.items) takes.push(s.items + ' short lines in items');
   if (s.quote) takes.push('a quote copied from the caption');
   return 'saved template “' + t.name + '”. ' + (t.description ? t.description.replace(/\s+/g, ' ').trim().replace(/[.]?$/, '. ') : '') + 'Takes ' + takes.join('; ') + '.';
@@ -137,11 +139,16 @@ async function tplApply(t, fill){
   S.els = S.els.filter(e => e.type !== 'image' || e.src);
   const slots = t.data.slots || tplSlots(st);
   let head = fill.headline, sub = fill.sub;
+  // a template with no second line shows the whole headline as one phrase, never a stray slash
+  if (head != null && !slots.sub) head = String(head).replace(/\s+\/\s+/g, ' ');
   if (head != null && slots.twoStyle && !sub) [head, sub] = tplTwo(head);
   else if (head != null && slots.sub && !sub && /\s\/\s/.test(head)) [head, sub] = tplTwo(head);
   const put = (k, v) => { if (v == null) return; S.els.forEach(e => { if (tplSlot(e) === k) e.text = String(v); }); };
   put('headline', head); put('sub', head != null ? (sub || '') : sub); put('quote', fill.quote); put('attr', fill.attr);
-  (fill.items || []).forEach((v, i) => put('item-' + (i + 1), v));
+  // a body takes the slide's text, or the art director's supporting sentence; with new words and none, the sample goes
+  const body = fill.body != null ? fill.body : slots.body && (fill.items || [])[0] != null ? fill.items[0] : head != null ? '' : undefined;
+  put('body', body);
+  (fill.items || []).forEach((v, i) => { if (!(slots.body && i === 0 && fill.body == null)) put('item-' + (i + 1), v); });
   S.els.forEach(e => { if (e.type === 'logo') delete e.tbFor; });
   tplBrand();
   if (STUDIO.photoChanged) try { STUDIO.photoChanged(); } catch {}
@@ -153,13 +160,13 @@ function tplCurrentFill(){
   if (S.bg.kind === 'photo' && IMG.src) photos.push(IMG.src.data ? { data: IMG.src.data, img: IMG.bg } : IMG.src);
   S.els.forEach(e => { if (e.type === 'image' && e.src && e.cell == null) photos.push(lib.find(p => p.url === e.src) || { url: e.src, id: e.libId }); });
   const head = txt('headline'), sub = txt('sub');
-  return { photos, headline: head, sub, quote: txt('quote'), attr: txt('attr'), brand: S.brand };
+  return { photos, headline: head, sub, body: txt('body'), quote: txt('quote'), attr: txt('attr'), brand: S.brand };
 }
 async function tplUse(t){
   pushUndo();
   const fill = tplCurrentFill();
   // words that were only the old layout's sample text don't follow; the template's own stand in
-  if (!fill.headline) { delete fill.headline; delete fill.sub; }
+  if (!fill.headline) { delete fill.headline; delete fill.sub; delete fill.body; }
   await tplApply(t, fill);
   try { currentDraftId = null; } catch {}
   syncControls(); renderQuickFields(); renderInspector(); renderResults(); fitCanvas(); render();
@@ -185,7 +192,7 @@ if (typeof renderQuickFields === 'function') {
   renderQuickFields = function(){
     if (!tplOn()) return _qf.apply(this, arguments);
     const box = $('#quickFields'), sec = $('#textSec'); if (!box) return;
-    const names = { headline:'Headline', sub:'Second line', quote:'Quote', attr:'Name' };
+    const names = { headline:'Headline', sub:'Second line', body:'Supporting text', quote:'Quote', attr:'Name' };
     const list = S.els.filter(e => tplSlot(e));
     if (sec) sec.style.display = list.length ? '' : 'none';
     box.innerHTML = '';
@@ -236,7 +243,7 @@ function tplSpec(t, p, photos, head){
   if (base.build) STUDIO.buildOption = async function(o){
     if (!o.tpl) { tplOff(); return base.build(o); }
     const t = tplById(o.tpl); if (!t) throw new Error('That template is no longer there');
-    await tplApply(t, { photos: o.photos, headline: o.headline, sub: o.sub, items: o.items, quote: o.quote || undefined, brand: o.brand });
+    await tplApply(t, { photos: o.photos, headline: o.headline, sub: o.sub, body: o.body, items: o.items, quote: o.quote || undefined, brand: o.brand });
     return { label: o.label, state: JSON.parse(snapshot()), bg: IMG.bg, src: IMG.src ? clone(IMG.src) : null, thumb: thumb(), photos: (o.photos || []).map(x => x.id) };
   };
   if (base.specs) STUDIO.specsFor = function(p, offered){
@@ -274,6 +281,13 @@ async function tplCarousel(post, plan, offered, kit){
     if (set && !set.archivedAt) return set;
     const a = ai[i] && /^tpl:/.test(String(ai[i].template || '')) && tplById(ai[i].template.slice(4));
     if (a) return a;
+    // templates marked with a carousel role (cover, point, closing) take their own place
+    const role = r => all.filter(x => x.data.role === r);
+    if (role('cover').length) {
+      const last = i === slides.length - 1 && /comment|share|tag|your turn|next step|let us know|tell us/i.test((slides[i].title || '') + ' ' + (slides[i].text || ''));
+      const set = i === 0 ? role('cover') : last && role('closing').length ? role('closing') : role('point').length ? role('point') : role('cover');
+      return set[(i ? i - 1 : 0) % set.length];
+    }
     if (i === 0) return withHead[0] || all[0];
     return bare.length ? bare[(i - 1) % bare.length] : all[i % all.length];
   };
@@ -285,8 +299,10 @@ async function tplCarousel(post, plan, offered, kit){
     if (ph) offered.add(ph.id);
     const p = kit.postLike(post, i), head = (ai[i] && ai[i].headline) || slides[i].title || '';
     const sp = tplSpec(t, p, ph ? [ph] : [], head);
-    // a studio whose templates carry a second line fills it from the slide's own text
-    if (STUDIO.slideTextSub && (t.data.slots || {}).sub && slides[i].text && !/\s\/\s/.test(head)) sp.sub = slides[i].text;
+    // the slide's own text goes in a template's body; a studio whose templates carry a second line
+    // (and no body) fills that from it instead
+    if ((t.data.slots || {}).body) sp.body = slides[i].text || '';
+    else if (STUDIO.slideTextSub && (t.data.slots || {}).sub && slides[i].text && !/\s\/\s/.test(head)) sp.sub = slides[i].text;
     const b = await kit.buildClean(sp);
     b.label = 'Slide ' + (i + 1);
     built.push(b);

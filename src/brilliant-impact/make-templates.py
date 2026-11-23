@@ -39,15 +39,17 @@ def state(ground, els, template='headline', photo=False):
                     'fadeSize':0.55, 'fadeColor':'#000000', 'pageSet':True, 'cells':None }, 'els':els }
 def slots(els, photos=0):
     ids = [e['id'] for e in els if e['type'] == 'text']
-    return { 'photos':photos, 'headline':'headline' in ids, 'sub':'sub' in ids, 'twoStyle':False, 'quote':'quote' in ids,
+    return { 'photos':photos, 'headline':'headline' in ids, 'sub':'sub' in ids, 'body':'body' in ids, 'twoStyle':False, 'quote':'quote' in ids,
              'items':sum(1 for i in ids if i.startswith('item-')) }
 
 T = []
-def add(id, name, description, st, photos=0, fallback=True):
+def add(id, name, description, st, photos=0, fallback=True, role=None):
     # fallback: False keeps a template out of the options offered when AI art direction is off,
     # for templates whose words only the art director can supply (a quote, a closing slide)
     d = { 'state':st, 'slots':slots(st['els'], photos), 'size':'portrait' }
     if not fallback: d['fallback'] = False
+    # role: where it goes in a carousel when no one picks (cover first, points, a closing slide)
+    if role: d['role'] = role
     T.append({ 'id':id, 'name':name, 'description':description, 'data':d })
 
 # 1. Their carousel cover: big grey capitals, the accent in purple marker on the teal brush
@@ -56,15 +58,26 @@ els = [sticker('arrow', 'arrow-blue', -70, 470, 230),
        txt('sub', 'gap?', 150, 600, 850, 128, font='hand', weight=400, color=PURPLE, upper=True, lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':128, 'min':48, 'maxH':0.17 }, stack={ 'id':'st', 'i':1, 'gap':0.012, 'anchor':'top', 'at':0.2 })] + footer()
 add('bi-statement', 'Statement',
     'Their signature look and the usual first choice: big grey capitals on their purple low-poly page with a blue brush arrow, and the key word or phrase in purple marker on a teal brush stroke. '
-    'For bold statements, questions and hooks, and the cover slide of a carousel. Write the headline as "main words / accent", for example "Website feels / off".', state('lowpoly', els))
+    'For bold statements, questions and hooks, and the cover slide of a carousel. Write the headline as "main words / accent", for example "Website feels / off".', state('lowpoly', els), role='cover')
 
-# 2. The same, in their light weight with the dark band across the top (their pages 3 and 5)
-els = [sticker('arrow', 'arrow-blue', -70, 560, 230),
-       txt('headline', 'We had no idea', 150, 400, 850, 140, weight=300, upper=True, lh=0.98, fit={ 'mode':'box', 'max':140, 'min':60, 'maxH':0.34 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.3 }),
-       txt('sub', 'you did all this', 150, 700, 850, 118, font='hand', weight=400, color=PURPLE, upper=True, lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':118, 'min':48, 'maxH':0.2 }, stack={ 'id':'st', 'i':1, 'gap':0.012, 'anchor':'top', 'at':0.3 })] + footer()
-add('bi-statement-light', 'Statement, light',
-    'Light grey capitals under a dark violet band, with the accent in purple marker on the teal brush. For reflective statements, things people say, and the middle slides of a carousel. Write the headline as "main words / accent".',
-    state('lowpoly-band', els))
+# 2. A point slide in their light weight under the violet band: a line of context first, then the
+#    statement and its accent (their "People say we had no idea you did all this" slide)
+els = [txt('body', 'People say “we had no idea you did all this” after they finally find you.', 150, 260, 780, 54, font='sans', weight=400, lh=1.28, fit={ 'mode':'box', 'max':54, 'min':34, 'maxH':0.2 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.2 }),
+       txt('headline', 'We had no idea', 150, 400, 850, 140, weight=300, upper=True, lh=0.98, fit={ 'mode':'box', 'max':140, 'min':60, 'maxH':0.3 }, stack={ 'id':'st', 'i':1, 'gap':0.035, 'anchor':'top', 'at':0.2 }),
+       txt('sub', 'you did all this', 150, 700, 850, 118, font='hand', weight=400, color=PURPLE, upper=True, lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':118, 'min':48, 'maxH':0.18 }, stack={ 'id':'st', 'i':2, 'gap':0.012, 'anchor':'top', 'at':0.2 }),
+       sticker('arrow', 'arrow-blue', 880, 1010, 230)] + footer()
+add('bi-statement-light', 'Point, light',
+    'A middle slide of a carousel: a sentence of context in small type, then a statement in light grey capitals with its accent in purple marker on the teal brush. Write the headline as "main words / accent"; the slide’s own text is the context sentence.',
+    state('lowpoly-band', els), role='point')
+
+# 2b. Their "Website feels off" slide: the statement and accent, then the supporting line under it
+els = [sticker('arrow', 'arrow-blue', -70, 470, 230),
+       txt('headline', 'Website feels', 150, 300, 850, 150, upper=True, lh=0.96, fit={ 'mode':'box', 'max':150, 'min':60, 'maxH':0.3 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.18 }),
+       txt('sub', 'off', 150, 600, 850, 128, font='hand', weight=400, color=PURPLE, upper=True, lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':128, 'min':48, 'maxH':0.16 }, stack={ 'id':'st', 'i':1, 'gap':0.012, 'anchor':'top', 'at':0.18 }),
+       txt('body', 'Your website doesn’t match the quality of your work.', 150, 800, 800, 56, font='sans', weight=400, lh=1.28, fit={ 'mode':'box', 'max':56, 'min':34, 'maxH':0.24 }, stack={ 'id':'st', 'i':2, 'gap':0.04, 'anchor':'top', 'at':0.18 })] + footer()
+add('bi-point', 'Point',
+    'A middle slide of a carousel on their purple low-poly page: a statement in grey capitals with its accent in purple marker, then a supporting sentence under it. Write the headline as "main words / accent"; the slide’s own text is the supporting sentence.',
+    state('lowpoly', els), role='point')
 
 # 3. The closing slide: take your next step and comment on this post, with the social icons
 els = [sticker('arrow', 'arrow-blue', -70, 560, 230),
@@ -75,7 +88,7 @@ els = [sticker('arrow', 'arrow-blue', -70, 560, 230),
        sticker('icons', 'social-icons', 90, 900, 210)] + footer()
 add('bi-closing', 'Closing slide',
     'The last slide of a carousel: an invitation in purple marker ("Take your / next step") above "& comment on this post!" and the like, comment, save and share icons. Use only for a closing slide that asks people to comment, share or take a next step.',
-    state('lowpoly-band', els), fallback=False)
+    state('lowpoly-band', els), fallback=False, role='closing')
 
 # 4. Their gradient quote: big pink marks, the words in white serif, the speaker in marker
 els = [sticker('marks', 'quote-marks', 700, 70, 290),
@@ -96,10 +109,10 @@ add('bi-gradient', 'Gradient headline',
 
 # 6. Their numbered tips on the gradient: the tip in serif, the explanation small beneath it
 els = [txt('headline', 'Share it to your personal profile', 90, 420, 900, 92, font='serif', weight=500, color='#ffffff', lh=1.12, fit={ 'mode':'box', 'max':92, 'min':40, 'maxH':0.28 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.3 }),
-       txt('sub', 'Your friends, family and network see it as a personal recommendation.', 420, 700, 570, 42, font='sans', weight=400, color='#ffffff', align='right', lh=1.3, fit={ 'mode':'box', 'max':42, 'min':24, 'maxH':0.22 }, stack={ 'id':'st', 'i':1, 'gap':0.05, 'anchor':'top', 'at':0.3 }),
+       txt('body', 'Your friends, family and network see it as a personal recommendation.', 300, 700, 690, 50, font='sans', weight=400, color='#ffffff', align='right', lh=1.3, fit={ 'mode':'box', 'max':50, 'min':32, 'maxH':0.26 }, stack={ 'id':'st', 'i':1, 'gap':0.05, 'anchor':'top', 'at':0.3 }),
        logo('mark-white', x=W/2 - 24, w=48, y=H - 140)]
 add('bi-tip', 'Gradient tip',
-    'One tip or point in white serif on their gradient, with a short explanation in small type under it, right aligned. For the middle slides of a tips carousel, or a single practical tip. The headline is the tip; the explanation goes after a slash.',
+    'One tip or point in white serif on their gradient, with a short explanation in small type under it, right aligned. For the middle slides of a tips carousel, or a single practical tip. The headline is the tip itself, with no slash; the explanation is the supporting sentence.',
     state('grain', els))
 
 # 7. Their pastel quote card: dark serif, the last words in purple italics, sparkles and an orbit
@@ -121,12 +134,12 @@ add('bi-tips-cover', 'Tips cover',
     state('lavender', els))
 
 # 9. A tips slide: a word circled in marker, then the tip in plain type, with teal arrows
-els = [sticker('circle', 'circle-blue', 110, 250, 380), sticker('zig-l', 'zigzag-teal', -40, 640, 170), sticker('zig-r', 'zigzag-teal', 880, 660, 220),
-       txt('headline', 'One', 150, 300, 300, 92, font='hand', weight=400, color=GREY, align='center', upper=True, lh=1.0, fit={ 'mode':'line', 'max':92, 'min':40 }),
-       txt('sub', 'Sort your tasks into important and urgent so you can plan the week around what matters most.', 170, 520, 740, 50, font='sans', weight=400, lh=1.32, fit={ 'mode':'box', 'max':50, 'min':26, 'maxH':0.42 }),
+els = [sticker('zig-l', 'zigzag-teal', -40, 640, 170), sticker('zig-r', 'zigzag-teal', 880, 660, 220),
+       txt('headline', 'One', 200, 320, 300, 92, font='hand', weight=400, color=GREY, align='left', upper=True, lh=1.0, shade={ 'style':'ring', 'art':'circle-blue', 'color':BLUE, 'alpha':1, 'size':0 }, fit={ 'mode':'line', 'max':92, 'min':40 }),
+       txt('body', 'Sort your tasks into important and urgent so you can plan the week around what matters most.', 170, 520, 740, 56, font='sans', weight=400, lh=1.32, fit={ 'mode':'box', 'max':56, 'min':32, 'maxH':0.42 }),
        logo('lockup', x=W/2 - 160, w=320, y=H - 200)]
 add('bi-tips-slide', 'Tips slide',
-    'A middle slide of a tips carousel on their lavender page: a short label (One, Two, Three, or a one or two word step name) circled in blue marker as the headline, then the tip itself in plain type as the second line after a slash.',
+    'A middle slide of a tips carousel on their lavender page: a one word label circled in blue marker as the headline (One, Two, Three, or Step 1), then the tip itself in plain type. Never put a phrase or sentence in the headline: it must be one short word or number. The slide’s own text is the tip.',
     state('lavender', els), fallback=False)
 
 # 10. Their patriotic quotes: a soft serif quote on the red, white and blue wash, the name in bold capitals
