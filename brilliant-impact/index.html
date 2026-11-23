@@ -2397,6 +2397,8 @@ const STUDIO = {
   keepWithTemplates: [],
   // a carousel slide's own text fills a template's second line
   slideTextSub: true,
+  // a template's lines sit together until someone drags one; then each is its own text box
+  looseStacks: true,
   templateRules: 'Give three different options using three different templates, each true to the post. Their graphics are mostly words on their own designed pages, so a photo is never required. ' +
     'Follow each template’s own description of when to use it. Write headlines the way their graphics do: a short punchy line with its key word or phrase after a slash as the accent, for example "Ready to fix the / gap?" or "Website feels / off". ' +
     'Use a quote template only for a real quote that appears in the caption, copied exactly into quote, with the speaker’s name as the headline. ' +
@@ -6015,6 +6017,9 @@ if (typeof drawImageEl === 'function' && typeof drawCover === 'function') {
     const stacks = {};
     for (const el of els) if (el.stack && el.stack.id) { (stacks[el.stack.id] = stacks[el.stack.id] || []).push(el); any = true; }
     for (const list of Object.values(stacks)) {
+      // a studio whose lines are separate text boxes (STUDIO.looseStacks): dragging one by hand lets
+      // the whole group go, so each stays exactly where it is and moves on its own from then on
+      if (STUDIO.looseStacks && drag && drag.kind === 'move' && list.includes(drag.el)) { list.forEach(el => { delete el.stack; }); continue; }
       list.sort((a, b) => (a.stack.i || 0) - (b.stack.i || 0));
       const st = list[0].stack, hh = H(), hs = list.map(el => _bbox(ctx, el).h), gaps = list.map(el => (el.stack.gap || 0) * hh);
       const total = hs.reduce((a, b) => a + b, 0) + gaps.slice(1).reduce((a, b) => a + b, 0);
@@ -8271,7 +8276,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611231841"></script>
+<script src="../clients.js?v=202611231845"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

@@ -245,6 +245,9 @@ if (typeof drawImageEl === 'function' && typeof drawCover === 'function') {
     const stacks = {};
     for (const el of els) if (el.stack && el.stack.id) { (stacks[el.stack.id] = stacks[el.stack.id] || []).push(el); any = true; }
     for (const list of Object.values(stacks)) {
+      // a studio whose lines are separate text boxes (STUDIO.looseStacks): dragging one by hand lets
+      // the whole group go, so each stays exactly where it is and moves on its own from then on
+      if (STUDIO.looseStacks && drag && drag.kind === 'move' && list.includes(drag.el)) { list.forEach(el => { delete el.stack; }); continue; }
       list.sort((a, b) => (a.stack.i || 0) - (b.stack.i || 0));
       const st = list[0].stack, hh = H(), hs = list.map(el => _bbox(ctx, el).h), gaps = list.map(el => (el.stack.gap || 0) * hh);
       const total = hs.reduce((a, b) => a + b, 0) + gaps.slice(1).reduce((a, b) => a + b, 0);
