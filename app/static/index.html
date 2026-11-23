@@ -107,6 +107,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nitem .nt{color:var(--ink)}
 .nitem .nt b{font-weight:700}
 .nitem.k-mention .nc{color:var(--accent)}
+.eyebrow .foryou{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;vertical-align:1px}
 .mention{color:var(--accent);font-weight:700}
 .mpick{position:fixed;z-index:60;min-width:220px;max-width:320px;max-height:240px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:4px;display:flex;flex-direction:column}
 .mpick[hidden]{display:none}
@@ -597,13 +598,13 @@ details.sec.small .in{padding:12px 14px}
 <div class="wrap">
   <header class="head">
     <div>
-      <div class="eyebrow"><a class="home" href="/" title="All clients">&larr; All clients</a> &middot; Content calendar</div>
+      <div class="eyebrow"><a class="home" href="/" title="All clients" id="homeLink">&larr; All clients<span class="foryou" id="forYou" hidden></span></a> &middot; Content calendar</div>
       <div class="clientpick"><img class="logo" id="logo" alt="" hidden><select id="client" aria-label="Client account"></select></div>
     </div>
     <div class="head-actions">
       <span class="saving" id="saving" aria-live="polite"></span>
       <div class="menu-wrap">
-        <button class="btn icon bell" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bellPanel" title="Client activity"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="bellCount" hidden></span></button>
+        <button class="btn icon bell" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bellPanel" title="This client's activity"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="bellCount" hidden></span></button>
         <div class="npanel" id="bellPanel" role="region" aria-label="Client activity" hidden></div>
       </div>
       <button class="btn primary" id="genCal"><svg class="i"><use href="#i-sparkle"/></svg>Generate Content Calendar</button>
@@ -981,7 +982,7 @@ async function boot(){
   sel.value = ST.slug; fitClientPick();
   if (document.fonts) document.fonts.ready.then(fitClientPick);
   addEventListener('resize', fitClientPick);
-  sel.onchange = () => { ST.slug = sel.value; store.set('cal-client', ST.slug); fitClientPick(); go(); };
+  sel.onchange = () => { ST.slug = sel.value; store.set('cal-client', ST.slug); fitClientPick(); go().then(() => livePoll()); };
   $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
   $('#today').onclick = () => { ST.y = now.getFullYear(); ST.m = now.getMonth(); go(); };
   $('#planNext').onclick = () => { step(1, true); };
@@ -1041,7 +1042,9 @@ async function go(first, plan){
 // While the calendar is open (and the tab is showing) it asks the server every 15 seconds for two
 // numbers: the month's revision and the newest client response. A new revision brings the month
 // in, merged with anything not yet saved here; a new response refreshes the bell.
-const LIVE = { timer:null, busy:false, latest:null, items:null, every:15000 };
+// The bell holds only the client that's open; notes that @mention someone are theirs alone and
+// wait on the all-clients page (For you), with a count beside "All clients" here.
+const LIVE = { timer:null, busy:false, latest:null, items:null, client:null, mine:null, every:15000 };
 function startLive(){
   if (ST.signin || ST.offline) return;
   livePoll();
@@ -1052,10 +1055,12 @@ async function livePoll(){
   if (LIVE.busy || document.hidden || ST.signin || ST.offline) return;
   LIVE.busy = true;
   try {
-    const m = cur();
-    const j = await api('live', { client: client().name, month: curKey() });
+    const m = cur(), name = client().name;
+    // a different client: its bell starts over, without calling its older activity new
+    if (LIVE.client !== name) { LIVE.client = name; LIVE.items = null; LIVE.latest = null; renderBell(); }
+    const j = await api('live', { client: name, month: curKey() });
     if (m && m.loaded && m.key === curKey() && j.rev > m.rev) await refreshMonth(m);
-    if (j.latest !== LIVE.latest) await loadNotices(LIVE.latest !== null);
+    if (j.latest !== LIVE.latest && LIVE.client === name) await loadNotices(LIVE.latest !== null);
   } catch (err) { if (err.status === 401) { ST.signin = true; clearInterval(LIVE.timer); render(); } }
   finally { LIVE.busy = false; }
 }
@@ -1196,13 +1201,22 @@ async function openTeam(){
 }
 
 async function loadNotices(announce){
-  const first = !LIVE.items, known = new Set((LIVE.items || []).map(n => n.id));
-  const j = await api('notices.list', {});
+  const name = client().name, known = new Set((LIVE.items || []).map(n => n.id));
+  const knownMine = LIVE.mine ? new Set(LIVE.mine.map(n => n.id)) : null;
+  const j = await api('notices.list', { client: name });
+  if (LIVE.client !== name) return;
   LIVE.items = j.items; LIVE.latest = j.latest;
   renderBell();
-  // on opening the calendar, mentions waiting from while this person was away pop up too
-  const fresh = announce ? j.items.filter(n => !n.read && !known.has(n.id)) : first ? j.items.filter(n => !n.read && n.kind === 'mention') : [];
-  if (fresh.length) toast(fresh.length === 1 ? n2text(fresh[0]) : fresh.every(n => n.kind === 'mention') ? 'You were mentioned in ' + fresh.length + ' notes. Open the bell to see them.' : fresh.length + ' new notifications. Open the bell to see them.');
+  // notes for this person: counted beside "All clients"; one that arrives while the calendar is
+  // open pops up (on first opening, any waiting do too)
+  const mine = (j.mine && j.mine.fresh) || [], unreadMine = (j.mine && j.mine.unread) || 0;
+  LIVE.mine = mine;
+  const fy = $('#forYou'); fy.hidden = !unreadMine; fy.textContent = unreadMine + ' for you';
+  $('#homeLink').title = unreadMine ? 'All clients. ' + unreadMine + (unreadMine === 1 ? ' note for you waits' : ' notes for you wait') + ' there, under For you' : 'All clients';
+  const newMine = knownMine ? mine.filter(n => !knownMine.has(n.id)) : mine;
+  if (newMine.length) toast(newMine.length === 1 ? n2text(newMine[0]) + ' It’s under For you on the All clients page.' : 'You were mentioned in ' + newMine.length + ' notes. They’re under For you on the All clients page.');
+  const fresh = announce ? j.items.filter(n => !n.read && !known.has(n.id)) : [];
+  if (fresh.length) toast(fresh.length === 1 ? n2text(fresh[0]) : fresh.length + ' new notifications for ' + (client().full || name) + '. Open the bell to see them.');
 }
 const fullWhen = at => new Date(at).toLocaleString('en-US', { month:'long', day:'numeric', hour:'numeric', minute:'2-digit' });
 const monthName = key => MONTHS[Number(key.slice(5)) - 1] + ' ' + key.slice(0, 4);
@@ -1221,18 +1235,18 @@ function renderBell(){
   const unread = (LIVE.items || []).filter(n => !n.read).length, badge = $('#bellCount'), bell = $('#bellBtn');
   badge.hidden = !unread; badge.textContent = unread > 9 ? '9+' : String(unread);
   bell.setAttribute('aria-label', 'Notifications' + (unread ? ', ' + unread + ' unread' : ''));
-  bell.title = unread ? unread + ' new' : 'Notifications: client activity and @mentions';
+  bell.title = (client().full || client().name) + ' activity' + (unread ? ': ' + unread + ' new' : '');
   const panel = $('#bellPanel'); if (panel.hidden) return;
   const items = LIVE.items;
   panel.replaceChildren(
-    el('div', { class:'nh' }, el('b', {}, 'Notifications'),
+    el('div', { class:'nh' }, el('b', {}, (client().full || client().name) + ' activity'),
       unread ? el('button', { class:'btn link', onclick: () => markRead(items.filter(n => !n.read)) }, 'Mark all as read') : null),
     ...(!items ? [el('div', { class:'nempty' }, 'Loading\u2026')]
-      : !items.length ? [el('div', { class:'nempty' }, 'Nothing yet. When a client approves, comments on or asks for changes to a post, or someone @mentions you in a note, it shows here.')]
+      : !items.length ? [el('div', { class:'nempty' }, 'Nothing yet. When ' + (client().full || client().name) + ' approves, comments on or asks for changes to a post, it shows here. Notes that @mention you are on the All clients page, under For you.')]
       : items.map(n => el('div', { class:'nitem k-' + n.kind + (n.read ? '' : ' unread') },
           el('span', { class:'ndot', 'aria-hidden':'true' }),
           el('div', { class:'nb' },
-            el('span', { class:'nc' }, (n.kind === 'mention' ? '@ Mention \u00b7 ' : '') + n.clientFull + (n.read ? '' : ' \u00b7 New')),
+            n.read ? null : el('span', { class:'nc' }, 'New'),
             el('span', { class:'nt' }, ...noticeLine(n)),
             n.note && n.kind !== 'edited' ? el('span', { class:'nq' }, '\u201c' + n.note + '\u201d') : null,
             el('div', { class:'nf' }, el('time', { datetime: n.at }, fullWhen(n.at)),
