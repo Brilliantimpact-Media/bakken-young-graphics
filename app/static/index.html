@@ -824,8 +824,10 @@ function titleOf(p){
 const anyGraphic = p => !!(p.graphic && p.graphic.id) || (p.slideGraphics || []).some(g => g && g.graphic);
 const shown = p => p.status === 'approved' && hasGraphic(p) ? 'graphic' : p.status;
 const coverOf = p => (p.graphic && p.graphic.url) || ((p.slideGraphics || []).find(g => g && g.graphic) || {}).graphic?.url || null;
+// When a post's status last changed here, so a teammate's newer approval (or this one) wins a merge
+const statusNow = p => { p.statusAt = new Date().toISOString(); };
 function setStatus(p, status, why){
-  p.status = status; p.approved = status === 'approved';
+  p.status = status; p.approved = status === 'approved'; statusNow(p);
   if (why) p.feedback.push(teamNote(why, status));
   touch(p);
   if (why) notifyMentions(p, why);
@@ -888,9 +890,15 @@ function mergeClient(was, p) {
 // Two people on the team changing the same post: the words and the graphic are kept apart, and
 // each side keeps whichever was changed more recently, so a caption edit and a graphic upload
 // made at the same time both survive. Earlier graphics from both sides are kept.
-const TEXT_FIELDS = ['title', 'description', 'hook', 'post', 'notes', 'photoIdea', 'event', 'platforms', 'noHead', 'bucket', 'revisedAt', 'aiWritten'];
+const TEXT_FIELDS = ['title', 'description', 'hook', 'post', 'notes', 'photoIdea', 'event', 'platforms', 'noHead', 'bucket', 'revisedAt', 'aiWritten', 'iso', 'format', 'brand', 'wordsFor', 'previous'];
 const GFX_FIELDS = ['graphic', 'design', 'slideGraphics', 'graphicError'];
 function mergeTeam(theirs, local){
+  // notes and review history from both sides are all kept
+  const notes = (theirs.feedback || []).concat(local.feedback || []), seenN = new Set();
+  if (notes.length) local.feedback = notes.filter(f => { const k = (f.at || '') + '|' + (f.name || '') + '|' + (f.note || ''); if (seenN.has(k)) return false; seenN.add(k); return true; })
+    .sort((a, b) => (a.at || '') < (b.at || '') ? -1 : 1);
+  // the status set most recently wins (an approval made by a teammate while this copy was open stays)
+  if ((theirs.statusAt || '') > (local.statusAt || '')) { local.status = theirs.status; local.approved = theirs.approved; local.statusAt = theirs.statusAt; }
   const hist = (theirs.graphicHistory || []).concat(local.graphicHistory || []);
   const seen = new Set(), keyOfH = h => h.at + '|' + ((h.graphic && h.graphic.id) || ((h.slideGraphics || []).find(s => s && s.graphic) || {}).graphic?.id || '');
   if (hist.length) local.graphicHistory = hist.filter(h => { const k = keyOfH(h); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.at < b.at ? -1 : 1).slice(-HISTORY_MAX);
@@ -1617,7 +1625,7 @@ function approveAll(){
   const held = m.data.posts.filter(p => p.status === 'revision' || p.status === 'rejected' || p.status === 'draft');
   if (!todo.length) { toast(held.length ? 'Nothing is waiting for review. ' + held.length + ' post' + (held.length === 1 ? ' is' : 's are') + ' a draft, need' + (held.length === 1 ? 's' : '') + ' revision or ' + (held.length === 1 ? 'was' : 'were') + ' rejected.' : 'Nothing to approve this month.'); return; }
   const approve = () => {
-    todo.forEach(p => { p.status = 'approved'; p.approved = true; p.feedback.push({ note: 'Approved with the whole month', name: reviewer(), at: new Date().toISOString(), decision:'approved' }); m.dirty.add(p.id); });
+    todo.forEach(p => { p.status = 'approved'; p.approved = true; statusNow(p); p.feedback.push({ note: 'Approved with the whole month', name: reviewer(), at: new Date().toISOString(), decision:'approved' }); m.dirty.add(p.id); });
     touch(); render();
   };
   const only = el('button', { class:'btn' }, 'Approve only');
@@ -1637,8 +1645,16 @@ async function reviewLink(){
   try {
     await saveAll();
     const j = await api('review.create', { client: client().name, month: m.key });
+    refreshMonth(m).catch(() => {});      // the posts just shared, marked on this copy too
     // the link in a window of its own, ready to copy into an email or text to the client
     const c = client();
+    const held = j.held || [];
+    const sharing = el('div', { class:'box' },
+      el('h4', {}, (j.shared || 0) + ' post' + (j.shared === 1 ? '' : 's') + ' on the link' + (j.newlyShared ? ' (' + j.newlyShared + ' just added)' : '')),
+      el('p', { class:'hint' }, 'The client sees only posts that were ready when the month was sent. Posts written or moved out of draft later wait until you open this window again.'),
+      held.length ? el('p', { class:'hint' }, 'Held back until their [CONFIRM: …] notes are filled in:') : null,
+      held.length ? el('ul', {}, ...held.slice(0, 10).map(h => el('li', {}, shortDay(h.iso) + ': ' + (h.title || 'Untitled post')))) : null,
+      j.waiting ? el('p', { class:'hint' }, j.waiting + ' draft' + (j.waiting === 1 ? ' isn’t' : 's aren’t') + ' shared.') : null);
     const link = el('input', { type:'text', class:'linkbox', value: j.url, readonly: true, 'aria-label':'Client review link', onfocus: e => { e.target.select(); e.target.scrollLeft = 0; } });
     const copy = el('button', { class:'btn primary' }, icon('link'), 'Copy link');
     copy.onclick = async () => {
@@ -1649,7 +1665,7 @@ async function reviewLink(){
     };
     const done = el('button', { class:'btn' }, 'Done');
     const dlg = dialog('Send for client review', (c.full || c.name) + ', ' + MONTHS[ST.m] + ' ' + ST.y, [
-      el('div', { class:'linkrow' }, link, copy),
+      el('div', { class:'linkrow' }, link, copy), sharing,
       el('p', { class:'hint' }, 'Paste this into an email or text to the client. It opens their ' + MONTHS[ST.m] + ' posts with no login, and asks for their name first so you know who to contact about their feedback. Their answers show on each post here.')],
       [el('a', { class:'btn ghost', href: j.url, target:'_blank', rel:'noopener', style:'margin-right:auto;text-decoration:none' }, icon('open'), 'Preview as the client'), done]);
     done.onclick = () => dlg.close();
@@ -2037,7 +2053,7 @@ async function writePost(id, about, btn){
       platforms: brandPlatforms(p, x.platforms && x.platforms.length ? x.platforms : p.platforms), event: x.event || '', hook: x.hook || '', post: x.post || '',
       slides: x.format === 'carousel' && a.formats.includes('carousel') ? (x.slides || []).map(sl => Object.assign({ id: 'sl' + Math.random().toString(36).slice(2, 9) }, sl)) : [],
       notes: x.notes || '', photoIdea: x.photoIdea || '', status: 'review', approved: false });
-    p.textAt = new Date().toISOString();
+    p.textAt = new Date().toISOString(); statusNow(p);
     p.aiWritten = true;
     p.feedback.push({ note: 'Written with AI' + (about ? ': ' + about : ''), name: reviewer(), at: p.textAt, decision:'review' });
     touch(p);
@@ -2280,7 +2296,7 @@ function applyRewrite(p, x, note){
   }
   Object.assign(p, { title: x.title, description: x.description, bucket: x.bucket || p.bucket, format: fmt, platforms: brandPlatforms(p, x.platforms && x.platforms.length ? x.platforms : p.platforms),
     event: x.event || '', hook: p.noHead ? '' : x.hook, post: x.post, slides, notes: x.notes, photoIdea: x.photoIdea, status: 'review', approved: false });
-  p.feedback.push({ note: note, name: reviewer(), at: new Date().toISOString(), decision:'review' }); p.textAt = new Date().toISOString();
+  p.feedback.push({ note: note, name: reviewer(), at: new Date().toISOString(), decision:'review' }); p.textAt = new Date().toISOString(); statusNow(p);
   touch(p);
 }
 // Moves one slide, its words and its image together, to a new place in the carousel
@@ -2603,7 +2619,7 @@ async function rewriteCaption(id, from){
     p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
     p.post = j.post; p.aiWritten = true;
     p.revisedAt = p.textAt = new Date().toISOString();
-    p.status = 'review'; p.approved = false;
+    p.status = 'review'; p.approved = false; statusNow(p);
     p.feedback.push({ note: 'Caption rewritten from ' + (from === 'client' ? 'the client\u2019s feedback' : notes.length + ' revision note' + (notes.length === 1 ? '' : 's')), name: reviewer(), at: p.revisedAt, decision:'review' });
     WS.undo = { id, before, what: 'Caption rewritten from ' + (from === 'client' ? 'the client\u2019s feedback' : 'the revision notes') };
     touch(p); toast('Caption rewritten. Check it, then approve it or Undo.');
@@ -2678,7 +2694,7 @@ function undoRewrite(p){
   p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
   const b = u.before;
   WORD_FIELDS.forEach(k => { if (b[k] !== undefined) p[k] = clone(b[k]); });
-  p.status = b.status; p.approved = p.status === 'approved'; p.revisedAt = b.revisedAt;
+  p.status = b.status; p.approved = p.status === 'approved'; p.revisedAt = b.revisedAt; statusNow(p);
   if (b.wordsFor) p.wordsFor = b.wordsFor;
   p.textAt = new Date().toISOString();
   p.feedback.push({ note: 'Undid: ' + u.what.toLowerCase(), name: reviewer(), at: p.textAt, decision: p.status });
@@ -2695,7 +2711,7 @@ function slidesChanged(p){ if (WS.ready && WS.frameFor === p.id && p.format === 
 async function moveDate(p, v, input){
   if (!v || v === p.iso) return;
   const from = findMonth(p), key = v.slice(0, 7);
-  if (key === from.key) { p.iso = v; touch(p); renderWorkspace(); render(); return; }
+  if (key === from.key) { p.iso = v; p.textAt = new Date().toISOString(); touch(p); renderWorkspace(); render(); return; }
   // to another month: it moves to that month's calendar
   try {
     const to = await loadMonth(ST.slug, key);
@@ -3174,7 +3190,7 @@ async function restoreVersion(p, v){
   p.previous = (p.previous || []).concat([versionOf(p, 'team')]).slice(-8);
   ['title', 'description', 'bucket', 'format', 'hook', 'post', 'notes', 'photoIdea'].forEach(f => { if (v[f] != null && v[f] !== '') p[f] = v[f]; });
   if (Array.isArray(v.slides) && v.slides.length) p.slides = clone(v.slides);
-  if (p.status === 'approved') { p.status = 'review'; p.approved = false; }
+  if (p.status === 'approved') { p.status = 'review'; p.approved = false; statusNow(p); }
   p.textAt = new Date().toISOString();
   p.feedback.push({ note: 'Restored the version from ' + when(v.at), name: reviewer(), at: new Date().toISOString(), decision: p.status });
   touch(p); renderWorkspace(true); render(); toast('Earlier version restored');

@@ -33,6 +33,12 @@ const now = () => new Date().toISOString();
 export async function onRequest({ request, env, params, waitUntil }) {
   const parts = params.path || [];
   const url = new URL(request.url);
+  // Writes only from the app's own pages. A browser always sends Origin on a cross-site POST, so a
+  // page elsewhere can't make a signed-in team member's browser change anything here.
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const origin = request.headers.get('origin');
+    if (origin && origin !== url.origin) return json({ ok: false, error: 'Requests from other sites aren’t allowed' }, 403);
+  }
   try {
     if (parts[0] === 'review') {
       if (parts[1] === 'file' && request.method === 'GET') return reviewFile(env, url);
@@ -250,6 +256,9 @@ const ACTIONS = {
     if (cur) for (const p of data.posts || []) { const was = (cur.posts || []).find(x => x.id === p.id); if (!was) continue;
       mergeClient(was, p); }
     if (cur && cur.clientApproved && !data.clientApproved) data.clientApproved = cur.clientApproved;
+    // what's been shared with the client is set by sending the month, never undone by a team save
+    if (cur && cur.sharing && !data.sharing) data.sharing = cur.sharing;
+    if (cur) for (const p of data.posts || []) { const was = (cur.posts || []).find(x => x.id === p.id); if (was && was.sharedAt && !p.sharedAt) p.sharedAt = was.sharedAt; }
     const res = await env.DB.prepare(
       `INSERT INTO months (client, month, data, rev, updated_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (client, month) DO UPDATE SET data = excluded.data, rev = excluded.rev, updated_at = excluded.updated_at
@@ -372,12 +381,19 @@ const ACTIONS = {
 
   // ---------- the messaging guide ----------
   'guide.save': async (env, b) => {
-    const ext = b.mime === 'application/pdf' ? 'pdf' : 'txt';
-    const key = ['guides', b.client, 'messaging-guide.' + ext].join('/');
-    await env.FILES.put(key, b64ToBytes(b.data), { httpMetadata: { contentType: b.mime } });
+    // a PDF or plain text only, whatever type the browser claims, so the file can never be a web page
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'Unknown client' };
+    const bytes = b64ToBytes(String(b.data || ''));
+    if (!bytes.length) return { ok: false, error: 'That file is empty' };
+    if (bytes.length > 20 * 1024 * 1024) return { ok: false, error: 'That file is too big (20 MB max)' };
+    const pdf = b.mime === 'application/pdf';
+    if (pdf && !(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) return { ok: false, error: 'That file isn’t a PDF' };
+    const mime = pdf ? 'application/pdf' : 'text/plain; charset=utf-8';
+    const key = ['guides', b.client, 'messaging-guide.' + (pdf ? 'pdf' : 'txt')].join('/');
+    await env.FILES.put(key, bytes, { httpMetadata: { contentType: mime } });
     await env.DB.prepare(`INSERT INTO guides (client, r2_key, mime, name, updated_at) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT (client) DO UPDATE SET r2_key = excluded.r2_key, mime = excluded.mime, name = excluded.name, updated_at = excluded.updated_at`)
-      .bind(b.client, key, b.mime, b.name, now()).run();
+      .bind(b.client, key, pdf ? 'application/pdf' : 'text/plain', String(b.name || 'Messaging guide').slice(0, 200), now()).run();
     return { ok: true };
   },
   'guide.get': async (env, b) => {
@@ -608,7 +624,27 @@ const ACTIONS = {
     const token = had ? had.token : randomToken();
     if (!had) await env.DB.prepare('INSERT INTO reviews (token, client, month, created_by, created_at) VALUES (?, ?, ?, ?, ?)')
       .bind(token, b.client, b.month, ctx.user, now()).run();
-    return { ok: true, url: ctx.origin + '/review/?t=' + token };
+    // Sending the month shares every post that's ready: out of draft, not rejected, and not still
+    // asking the team to [CONFIRM] a fact. Posts written later wait until the month is sent again.
+    const r = await reviewByToken(env, token);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const data = await monthData(env, b.client, b.month);
+      if (!data) return { ok: true, url: ctx.origin + '/review/?t=' + token, shared: 0, newlyShared: 0, held: [], waiting: 0 };
+      const posts = data.posts || [], at = now();
+      // (a month sent before posts were shared one by one also keeps whatever its client could already see)
+      const legacy = !!had && data.sharing !== 'posts';
+      const fresh = posts.filter(p => !p.sharedAt && reviewable(p) && (!needsConfirm(p) || (legacy && forClient(p, data, r))));
+      fresh.forEach(p => { p.sharedAt = at; });
+      data.sharing = 'posts';
+      const held = posts.filter(p => reviewable(p) && needsConfirm(p) && !p.sharedAt).map(p => ({ id: p.id, iso: p.iso, title: p.title || p.hook || '' }));
+      const waiting = posts.filter(p => !reviewable(p) && !p.sharedAt).length;
+      const rev = data.rev + 1, store = Object.assign({}, data); delete store.rev; delete store.month; delete store.updatedAt;
+      const res = await env.DB.prepare('UPDATE months SET data = ?, rev = ?, updated_at = ? WHERE client = ? AND month = ? AND rev = ?')
+        .bind(JSON.stringify(store), rev, at, b.client, b.month, data.rev).run();
+      if (!res.meta.changes) continue;
+      return { ok: true, url: ctx.origin + '/review/?t=' + token, rev, shared: posts.filter(p => forClient(p, data, r)).length, newlyShared: fresh.length, held, waiting };
+    }
+    return { ok: false, error: 'Someone else was saving this month. Please try again' };
   },
 
   // ---------- live updates and notifications ----------
@@ -831,7 +867,18 @@ function clientAt(p) {
   return times.filter(Boolean).sort().pop() || '';
 }
 // The posts a client sees on their review link: not drafts, and not posts the team turned down
-const forClient = p => p.status !== 'draft' && !(p.status === 'rejected' && !(p.client && p.client.decision === 'declined'));
+// What a client's review link shows. A post reaches the client only once the team has shared it
+// ("Send for client review" marks each ready post with sharedAt), so a draft written or rewritten
+// after the link went out stays with the team until they share again. Months sent before posts
+// were shared one by one show the posts that were on the calendar when their link was made.
+const reviewable = p => p.status !== 'draft' && !(p.status === 'rejected' && !(p.client && p.client.decision === 'declined'));
+const forClient = (p, data, r) => {
+  if (!p || !reviewable(p)) return false;
+  if (data && data.sharing === 'posts') return !!p.sharedAt;
+  return !(p.createdAt && r && r.created_at && p.createdAt > r.created_at);
+};
+// a post that still asks the team to confirm a fact isn't ready for a client
+const needsConfirm = p => /\[CONFIRM/i.test([p.title, p.hook, p.post, p.description].concat((p.slides || []).flatMap(sl => [sl.title, sl.text])).join(' '));
 async function monthData(env, client, month) {
   const r = await env.DB.prepare('SELECT data, rev, updated_at FROM months WHERE client = ? AND month = ?').bind(client, month).first();
   if (!r) return null;
@@ -840,10 +887,19 @@ async function monthData(env, client, month) {
 function guideRow(env, client) {
   return client ? env.DB.prepare('SELECT * FROM guides WHERE client = ?').bind(client).first() : null;
 }
+// Stored files open as images, PDFs or plain text only. Anything else (including an older file
+// saved with another type) downloads instead of opening, and no stored file can ever run script.
+const INLINE_TYPES = /^(image\/(png|jpeg|webp|gif)|application\/pdf|text\/plain)(;|$)/i;
 async function fileGet(env, key) {
-  const obj = await env.FILES.get(decodeURIComponent(key));
+  let name; try { name = decodeURIComponent(key); } catch { return new Response('Not found', { status: 404 }); }
+  const obj = await env.FILES.get(name);
   if (!obj) return new Response('Not found', { status: 404 });
-  return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType || 'application/octet-stream', 'cache-control': 'private, max-age=3600' } });
+  const type = obj.httpMetadata?.contentType || 'application/octet-stream', inline = INLINE_TYPES.test(type);
+  const headers = { 'content-type': inline ? type : 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' };
+  // (a PDF is left out: browsers won't show one in a sandboxed page, and a PDF can't run page script)
+  if (!/^application\/pdf/i.test(type)) headers['content-security-policy'] = "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'";
+  if (!inline) headers['content-disposition'] = 'attachment';
+  return new Response(obj.body, { headers });
 }
 // Every file a post points at: its graphic, its slides, the client's original, and earlier graphics.
 function graphicsOf(p) {
@@ -1224,7 +1280,7 @@ async function reviewGet(env, t) {
     .map(x => ({ decision: x.decision, note: x.note, name: x.name, at: x.created_at }));
   const full = (CLIENT_NAMES[r.client] || r.client);
   return { ok: true, client: r.client, clientFull: full, slug: CLIENT_SLUGS[r.client] || null, month: r.month, label, clientApproved: data.clientApproved || null,
-    posts: (data.posts || []).filter(forClient).sort((a, b2) => a.iso < b2.iso ? -1 : 1).map(p => ({
+    posts: (data.posts || []).filter(p => forClient(p, data, r)).sort((a, b2) => a.iso < b2.iso ? -1 : 1).map(p => ({
       id: p.id, iso: p.iso, bucket: p.bucket, hook: p.noHead ? '' : p.hook, post: p.post, title: p.title || '', format: p.format || '',
       description: p.description || '', photoIdea: p.photoIdea || '', platforms: p.platforms || [],
       slides: (p.slides || []).map((sl, i) => ({ title: sl.title, text: sl.text,
@@ -1239,7 +1295,7 @@ async function reviewFile(env, url) {
   const data = await monthData(env, r.client, r.month);
   // only the graphics on this link's own month
   const ids = p => [p.graphic && p.graphic.id].concat((p.slideGraphics || []).map(g => g && g.graphic && g.graphic.id));
-  if (!data || !(data.posts || []).some(p => ids(p).includes(k))) return new Response('Not found', { status: 404 });
+  if (!data || !(data.posts || []).some(p => forClient(p, data, r) && ids(p).includes(k))) return new Response('Not found', { status: 404 });
   return fileGet(env, encodeURIComponent(k));
 }
 async function reviewRespond(env, b) {
@@ -1250,12 +1306,11 @@ async function reviewRespond(env, b) {
   if ((b.decision === 'changes' || b.decision === 'comment') && !String(b.note || '').trim()) return { ok: false, error: 'Please write your feedback first' };
   const at = now(), note = String(b.note || '').slice(0, 4000), name = String(b.name || '').slice(0, 120);
   if (b.postId === '*') return reviewApproveAll(env, r, b.t, name, at);
-  await env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(b.t, b.postId, b.decision, note, name, at).run();
-  // the answer also goes on the post itself, so the team sees it in the calendar
+  // the answer goes on the post itself, so the team sees it in the calendar, and into the
+  // responses (the team's notifications) once it's saved, so a post that's gone sends no alert
   for (let attempt = 0; attempt < 3; attempt++) {
     const data = await monthData(env, r.client, r.month);
-    const post = data && (data.posts || []).find(p => p.id === b.postId);
+    const post = data && (data.posts || []).find(p => p.id === b.postId && forClient(p, data, r));
     if (!post) return { ok: false, error: 'That post isn’t on this month any more' };
     if (b.decision !== 'comment') { post.client = { decision: b.decision, note, name, at }; setStatusFromClient(post, b.decision); }
     post.clientComments = (post.clientComments || []).concat(note ? [{ decision: b.decision, note, name, at }] : []).slice(-30);
@@ -1263,6 +1318,8 @@ async function reviewRespond(env, b) {
     const res = await env.DB.prepare('UPDATE months SET data = ?, rev = ?, updated_at = ? WHERE client = ? AND month = ? AND rev = ?')
       .bind(JSON.stringify(store), rev, at, r.client, r.month, data.rev).run();
     if (res.meta.changes) {
+      await env.DB.prepare('INSERT INTO responses (token, post_id, decision, note, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(b.t, b.postId, b.decision, note, name, at).run();
       const verb = { approved: 'approved', changes: 'asked for changes on', declined: 'declined', comment: 'left feedback on' }[b.decision];
       await alertTeam(env, r, (name || 'The client') + ' ' + verb + ' a post', [(post.title || post.hook || post.iso) + ' (' + post.iso + ')', note ? '\u201c' + note + '\u201d' : '']);
       return { ok: true, client: post.client || null, entry: { decision: b.decision, note, name, at } };
@@ -1273,10 +1330,13 @@ async function reviewRespond(env, b) {
 
 // A client's answer moves the post along the same workflow the team uses. A post that already has
 // its graphic stays approved when the client approves it.
-function setStatusFromClient(p, decision) {
+function setStatusFromClient(p, decision, at) {
   const to = { approved: 'approved', changes: 'revision', declined: 'rejected' }[decision];
   if (!to) return;
-  p.status = to; p.approved = to === 'approved';
+  // a client's approval can't overrule the team: a post the team sent back for revision or
+  // rejected keeps that status (the client's answer is still on the post for the team to see)
+  if (to === 'approved' && p.status !== 'review' && p.status !== 'approved') return;
+  p.status = to; p.approved = to === 'approved'; p.statusAt = at || now();
 }
 
 // "Approve the whole month": every post the client hasn't answered yet is approved. Posts they
@@ -1285,7 +1345,7 @@ async function reviewApproveAll(env, r, t, name, at) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const data = await monthData(env, r.client, r.month);
     if (!data) return { ok: false, error: 'This month isn’t available' };
-    const open = (data.posts || []).filter(p => forClient(p) && (!p.client || p.client.decision === 'edited'));
+    const open = (data.posts || []).filter(p => forClient(p, data, r) && !needsConfirm(p) && (!p.client || p.client.decision === 'edited'));
     open.forEach(p => {
       p.client = { decision: 'approved', note: '', name, at }; setStatusFromClient(p, 'approved');
       p.clientComments = (p.clientComments || []).concat([{ decision: 'approved', note: 'Approved with the whole month', name, at }]).slice(-30);
@@ -1313,7 +1373,7 @@ async function reviewText(env, b) {
   const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
   for (let attempt = 0; attempt < 3; attempt++) {
     const data = await monthData(env, r.client, r.month);
-    const post = data && (data.posts || []).find(p => p.id === b.postId);
+    const post = data && (data.posts || []).find(p => p.id === b.postId && forClient(p, data, r));
     if (!post) return { ok: false, error: 'That post isn’t on this month any more' };
     post.previous = (post.previous || []).concat([{ title: post.title || '', hook: post.hook || '', post: post.post || '', slides: clone(post.slides || []), at, by: name || 'Client' }]).slice(-8);
     if (b.title != null) post.title = clip(b.title, 200);
@@ -1339,7 +1399,7 @@ async function reviewDesign(env, t, postId) {
   const r = await reviewByToken(env, t);
   if (!r) return { ok: false, error: 'This review link isn’t valid' };
   const data = await monthData(env, r.client, r.month);
-  const post = data && (data.posts || []).find(p => p.id === postId);
+  const post = data && (data.posts || []).find(p => p.id === postId && forClient(p, data, r));
   if (!post || !post.design || !post.design.state) return { ok: false, error: 'This graphic can’t be edited here' };
   return { ok: true, design: post.design, label: r.client + ', ' + post.iso };
 }
@@ -1355,14 +1415,14 @@ async function reviewGraphic(env, b) {
   // a new file each time (written once, before any retry); the team's original stays in storage
   // and is remembered on the post
   const first = await monthData(env, r.client, r.month);
-  const post0 = first && (first.posts || []).find(p => p.id === b.postId);
+  const post0 = first && (first.posts || []).find(p => p.id === b.postId && forClient(p, first, r));
   if (!post0) return { ok: false, error: 'That post isn\u2019t on this month any more' };
   const base = (post0.graphic && post0.graphic.id ? post0.graphic.id.split('/').pop() : post0.iso + '_' + post0.id + '.png').replace(/(-client-\d+)?\.png$/, '');
   const key = ['graphics', r.client, label, base + '-client-' + Date.now() + '.png'].join('/');
   await env.FILES.put(key, b64ToBytes(b.png), { httpMetadata: { contentType: 'image/png' } });
   for (let attempt = 0; attempt < 3; attempt++) {
     const data = attempt === 0 ? first : await monthData(env, r.client, r.month);
-    const post = data && (data.posts || []).find(p => p.id === b.postId);
+    const post = data && (data.posts || []).find(p => p.id === b.postId && forClient(p, data, r));
     if (!post) return { ok: false, error: 'That post isn\u2019t on this month any more' };
     if (post.graphic && !post.graphicOriginal) post.graphicOriginal = post.graphic;
     post.graphic = { id: key, url: '/api/file/' + encodeURIComponent(key), savedAt: at, by: 'client' };

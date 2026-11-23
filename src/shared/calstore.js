@@ -156,7 +156,7 @@ function calEditor(detail, p, month){
     const [y, mo] = v.split('-').map(Number); if (y !== month.y || mo-1 !== month.m) { toast('Keep the date inside ' + month.label); e.target.value = p.iso; return; }
     edit(()=>{ Object.assign(p, postFromStore(Object.assign({}, p, { iso:v }))); CAL.view = { kind:'day', iso:v }; }); renderCalendar(); }});
   const approved = h('label',{class:'ce-check'}, h('input',{type:'checkbox', checked:p.approved,
-    onchange:e=>edit(()=>{ p.approved = e.target.checked; p.status = p.approved ? 'approved' : 'review'; renderCalendar(); })}), ' Approved');
+    onchange:e=>edit(()=>{ p.approved = e.target.checked; p.status = p.approved ? 'approved' : 'review'; p.statusAt = new Date().toISOString(); renderCalendar(); })}), ' Approved');
   const graphic = p.graphic
     ? h('div',{class:'ce-graphic'},
         h('img',{src:graphicSrc(p.graphic, 400), alt:'Saved graphic', loading:'lazy'}),
