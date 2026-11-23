@@ -460,6 +460,8 @@ table.evs input,table.evs select{padding:5px 7px;font-size:13px}
 .fb-empty{text-align:center;color:var(--muted);padding:24px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;max-width:280px}
 .fb-empty b{color:var(--ink);font-size:15px}
 .fb-empty .i{width:30px;height:30px;stroke-width:1.5}
+.fb-empty .btn.go-approve{font-size:16px;padding:12px 22px;border-radius:12px;margin:8px 0 2px;gap:8px}
+.fb-empty .btn.go-approve .i{width:20px;height:20px;stroke-width:2.4}
 .fb-count{position:absolute;top:10px;right:10px;background:rgba(10,14,16,.68);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums}
 .fb-nav{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#16202a;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0}
 .fb-nav.l{left:8px} .fb-nav.r{right:8px}
@@ -827,6 +829,13 @@ const shown = p => p.status === 'approved' && hasGraphic(p) ? 'graphic' : p.stat
 const coverOf = p => (p.graphic && p.graphic.url) || ((p.slideGraphics || []).find(g => g && g.graphic) || {}).graphic?.url || null;
 // When a post's status last changed here, so a teammate's newer approval (or this one) wins a merge
 const statusNow = p => { p.statusAt = new Date().toISOString(); };
+// Approving a post builds its graphic (or, with a choice of looks, opens the style chooser)
+function approveAndBuild(p){
+  const was = p.status; setStatus(p, 'approved');
+  if (was !== 'approved' && hasStyles()) { render(); return setMode('graphic', 'generate'); }
+  if (was !== 'approved') autoGraphic(p);
+  renderWorkspace(); render();
+}
 function setStatus(p, status, why){
   p.status = status; p.approved = status === 'approved'; statusNow(p);
   if (why) p.feedback.push(teamNote(why, status));
@@ -1830,6 +1839,8 @@ function previewSide(p){
       : el('div', { class:'fb-empty' }, icon('image'), el('b', {}, n > 1 ? 'Slide ' + (WS.pv + 1) + ': no graphic yet' : 'No graphic added yet'),
           el('span', {}, p.status === 'approved' ? (canAI ? 'Create one now, open the Graphic Editor, or upload your own design.' : 'Open the Graphic Editor, or upload your own design.')
             : canAI ? (hasStyles() ? 'Approve the post to choose a style for its graphic. You can also upload your own design.' : 'The graphic is created when the post is approved. You can also upload your own design.') : hasStudio() ? 'Upload your own design, or make one in the Graphic Editor.' : 'Upload the design or photo for this post.'),
+          // the next step, big and green: approving is what builds the graphic
+          canAI && p.status !== 'approved' ? el('button', { class:'btn ok go-approve', onclick: () => approveAndBuild(p) }, icon('check'), hasStyles() ? 'Approve to choose a graphic style' : 'Approve to generate graphic') : null,
           el('span', { class:'hint' }, 'Use the buttons below.')),
     n > 1 ? el('span', { class:'fb-count' }, (WS.pv + 1) + '/' + n) : null,
     n > 1 && WS.pv > 0 ? el('button', { class:'fb-nav l', 'aria-label':'Previous slide', onclick: () => { WS.pv--; renderWorkspace(); } }, icon('left')) : null,
@@ -1900,9 +1911,7 @@ function editorSide(p){
 
   // review
   const decide = el('div', { class:'decide' },
-    el('button', { class:'btn ok', onclick: () => { const was = p.status; setStatus(p, 'approved');
-      if (was !== 'approved' && hasStyles()) { render(); return setMode('graphic', 'generate'); }
-      if (was !== 'approved') autoGraphic(p); renderWorkspace(); render(); } }, icon('check'), p.status === 'approved' ? 'Approved' : 'Approve'),
+    el('button', { class:'btn ok', onclick: () => approveAndBuild(p) }, icon('check'), p.status === 'approved' ? 'Approved' : 'Approve'),
     el('button', { class:'btn warn', onclick: () => askNote(p, 'revision') }, 'Needs revision'),
     el('button', { class:'btn no', onclick: () => askNote(p, 'rejected') }, 'Reject'));
   const back = p.status !== 'review' ? el('button', { class:'btn link', onclick: () => { setStatus(p, 'review'); renderWorkspace(); render(); } }, 'Move back to Needs review') : null;
