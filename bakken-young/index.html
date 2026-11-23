@@ -2123,7 +2123,8 @@ let EMBED_API = null;
   }
   async function aiPlan(post, offered){
     const pl = postLike(post), cands = STUDIO.aiCandidates(pl, offered);
-    if (!cands.length) throw new Error('No photos to choose from');
+    // a words-first studio (Brilliant Impact) is designed with or without photos
+    if (!cands.length && !STUDIO.wordsFirst) throw new Error('No photos to choose from');
     coverText('Choosing the layout and photos\u2026');
     const imgs = await Promise.all(cands.map(thumbB64));
     const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
@@ -2133,7 +2134,7 @@ let EMBED_API = null;
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
       candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
       templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
-      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [],
+      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [], groundsNote: STUDIO.aiGroundsNote || '',
       templateHints: STUDIO.aiHints, designRules: STUDIO.aiRules, brandNote: STUDIO.aiBrandNote,
       // a studio whose carousels take a template per slide says so, and how to choose them
       slideTemplates: tplPreferred() && tplActive().length ? STUDIO.aiTemplates.filter(t => /^tpl:/.test(t)) : [],
@@ -2224,7 +2225,7 @@ let EMBED_API = null;
     const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
     coverText('Checking the design\u2026');
     const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
-      action:'ai.qa', client: STUDIO.name, clientFull: c.full || STUDIO.name, carousel: post.format === 'carousel',
+      action:'ai.qa', client: STUDIO.name, clientFull: c.full || STUDIO.name, carousel: post.format === 'carousel', qaRules: STUDIO.qaRules || '',
       post: { title: post.title, bucket: post.bucket, hook: post.hook, photoIdea: post.photoIdea },
       items: items.map(it => ({ label: it.label, headline: it.headline, image: it.qaImg })) }) });
     const j = await r.json();
@@ -3764,7 +3765,7 @@ function calEditor(detail, p, month){
     const [y, mo] = v.split('-').map(Number); if (y !== month.y || mo-1 !== month.m) { toast('Keep the date inside ' + month.label); e.target.value = p.iso; return; }
     edit(()=>{ Object.assign(p, postFromStore(Object.assign({}, p, { iso:v }))); CAL.view = { kind:'day', iso:v }; }); renderCalendar(); }});
   const approved = h('label',{class:'ce-check'}, h('input',{type:'checkbox', checked:p.approved,
-    onchange:e=>edit(()=>{ p.approved = e.target.checked; p.status = p.approved ? 'approved' : 'review'; renderCalendar(); })}), ' Approved');
+    onchange:e=>edit(()=>{ p.approved = e.target.checked; p.status = p.approved ? 'approved' : 'review'; p.statusAt = new Date().toISOString(); renderCalendar(); })}), ' Approved');
   const graphic = p.graphic
     ? h('div',{class:'ce-graphic'},
         h('img',{src:graphicSrc(p.graphic, 400), alt:'Saved graphic', loading:'lazy'}),
@@ -6102,9 +6103,10 @@ function tplSpec(t, p, photos, head){
     // the photos the studio ranked for this post, in order, one shoot each
     const photos = [], seen = new Set();
     own.forEach(s => [s.photo].concat(s.photos || []).forEach(ph => { if (ph && !seen.has(ph.id) && ph.stage !== 'before' && ph.stage !== 'during') { seen.add(ph.id); photos.push(ph); } }));
-    if (!photos.length) return own;
     const head = p.noHead ? '' : (p.hook || '');
-    const fits = tplActive().filter(t => { const s = t.data.slots || {}; return head ? true : !s.headline; });
+    // with no photo, only templates that need none can be offered (a words-first studio's pages)
+    const fits = tplActive().filter(t => { const s = t.data.slots || {}; return (head ? true : !s.headline) && (photos.length || !s.photos) && t.data.fallback !== false; });
+    if (!fits.length) return own;
     // words lead with a headline template, a photo-only post with one that has none; the day of
     // the month turns the order so a calendar doesn't repeat one template
     const day = p.date ? p.date.getDate() : 0;
@@ -6140,7 +6142,10 @@ async function tplCarousel(post, plan, offered, kit){
     const ph = want && want.stage !== 'before' && want.stage !== 'during' && !offered.has(want.id) && !groups.has(want.group || want.id) ? want : kit.freshPhoto(post, i, offered);
     if (ph) offered.add(ph.id);
     const p = kit.postLike(post, i), head = (ai[i] && ai[i].headline) || slides[i].title || '';
-    const b = await kit.buildClean(tplSpec(t, p, ph ? [ph] : [], head));
+    const sp = tplSpec(t, p, ph ? [ph] : [], head);
+    // a studio whose templates carry a second line fills it from the slide's own text
+    if (STUDIO.slideTextSub && (t.data.slots || {}).sub && slides[i].text && !/\s\/\s/.test(head)) sp.sub = slides[i].text;
+    const b = await kit.buildClean(sp);
     b.label = 'Slide ' + (i + 1);
     built.push(b);
   }
@@ -6369,7 +6374,8 @@ async function tplCarousel(post, plan, offered, kit){
   const tornPhoto = () => { const p = byId('photo'); return p && p.style === 'torn' ? p : null; };
   // the frame on this layout that's waiting for a photo, if any
   function emptyFrame(){
-    if (!HAS_LIB) return null;
+    // a words-first studio's headline page has no photo frame to fill
+    if (!HAS_LIB || STUDIO.wordsFirst) return null;
     const w = W(), h = H(), pw = w*0.42, ph = h*0.06;
     if (HAS_TORN && S.template === 'scene' && !tornPhoto()) {
       return { kind:'tear', box:tornPhotoBox(w, h), pill:{ x:(w - pw)/2, y:(TORN.hills + 0.06)*h, w:pw, h:ph } };
@@ -7626,7 +7632,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611201933"></script>
+<script src="../clients.js?v=202611231807"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

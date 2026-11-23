@@ -496,7 +496,7 @@ const ACTIONS = {
       (carousel ? '\n\nCarousel slides (keep their order and meaning):\n' + (p.slides || []).map((sl, i) => (i + 1) + '. ' + sl.title + (sl.text ? ' / ' + sl.text : '')).join('\n') : '') +
       '\n\nLayouts you can use:\n' + templates.map(t => '- ' + t + ': ' + hints[t]).join('\n') +
       '\nBorders: ' + (b.frames || []).join(', ') + ', or none.' +
-      (grounds.length ? '\nPage backgrounds: ' + grounds.join(', ') + ' (paper is their crumpled paper and the usual choice; sky and deep are their blues and mint and cream their card colours). Vary them across options so the feed is not all paper; keep strong contrast.' : '') +
+      (grounds.length ? '\nPage backgrounds: ' + grounds.join(', ') + ' (' + (b.groundsNote || 'paper is their crumpled paper and the usual choice; sky and deep are their blues and mint and cream their card colours') + '). Vary them across options so the feed is not all paper; keep strong contrast.' : '') +
       (stickers.length ? '\nDoodle stickers for the illustrated and scene layouts: ' + stickers.map(x => x.name + ' (' + (x.themes || []).join(', ') + ')').join('; ') + '.' : '') + '\n\n' +
       (carousel && slideT.length && b.carouselRules ? b.carouselRules
         : carousel
@@ -535,8 +535,9 @@ const ACTIONS = {
       '- no text overlaps other text, the logo, the tape on a note card, or a face\n' +
       '- there is no stray, duplicate or placeholder text that does not belong to this post\n' +
       '- the headline reads easily at phone size (strong contrast, not crammed, at most about 7 words)\n' +
+      (b.qaRules ? '- ' + String(b.qaRules).slice(0, 600) + '\n' :
       '- it visibly fits THIS post: the photo shows what the caption and image idea describe (for example kids writing, building, reading or with families). ' +
-        'A graphic with no photo passes only if it is a short value phrase, a list of tips, or an illustrated card whose doodles clearly fit the topic; a plain text card for a post about people or an activity fails with rebuild: true\n' +
+        'A graphic with no photo passes only if it is a short value phrase, a list of tips, or an illustrated card whose doodles clearly fit the topic; a plain text card for a post about people or an activity fails with rebuild: true\n') +
       '- doodle stickers never cover the words\n' +
       '- the photo is clear, well lit, and not a near-duplicate of another graphic here\n' +
       '- spacing looks balanced and intentional, like a professional brand post\n' +
@@ -649,17 +650,25 @@ const ACTIONS = {
 
   // ---------- live updates and notifications ----------
   // The open calendar asks every few seconds: the month's revision (did anyone, often a client,
-  // save it?) and the newest client response. Two one-row reads; the full list is only fetched
-  // when the newest response changes.
+  // save it?), the newest response from this client and the newest note for this team member.
+  // Three one-row reads; the full lists are only fetched when one of those changes.
+  // A client's activity shows only in that client's calendar (its bell); notes that @mention
+  // someone are theirs alone and show on the all-clients page, under For you.
   live: async (env, b, ctx) => {
     await ensureTeam(env);
     const [m, r, n] = await env.DB.batch([
       env.DB.prepare('SELECT rev FROM months WHERE client = ? AND month = ?').bind(b.client || '', b.month || ''),
-      env.DB.prepare('SELECT MAX(id) AS latest FROM responses'),
-      env.DB.prepare('SELECT MAX(id) AS latest FROM mentions WHERE to_user = ?').bind(ctx.user)]);
+      env.DB.prepare('SELECT MAX(r.id) AS latest FROM responses r JOIN reviews v ON v.token = r.token WHERE v.client = ?').bind(b.client || ''),
+      env.DB.prepare('SELECT MAX(id) AS latest FROM mentions WHERE to_user = ?').bind(String(ctx.user).toLowerCase())]);
     return { ok: true, rev: m.results[0] ? m.results[0].rev : 0, latest: latestKey(r, n) };
   },
-  'notices.list': async (env, b, ctx) => ({ ok: true, ...(await notices(env, ctx.user)) }),
+  // one client's activity, for its calendar's bell
+  'notices.list': async (env, b, ctx) => {
+    if (!(b.client in CLIENT_SLUGS)) return { ok: false, error: 'bad request' };
+    return { ok: true, ...(await notices(env, ctx.user, b.client)) };
+  },
+  // this team member's own notifications, across every client, for the all-clients page
+  'notices.mine': async (env, b, ctx) => ({ ok: true, ...(await myNotices(env, ctx.user)) }),
   'notices.read': async (env, b, ctx) => {
     const all = (Array.isArray(b.ids) ? b.ids : []).slice(0, 100);
     const ids = all.map(Number).filter(n => Number.isInteger(n) && n > 0);
@@ -728,14 +737,16 @@ const ACTIONS = {
   },
 };
 
-// What clients did on their review links, newest first, for the team's bell. Each response row is
-// one notification; the rows written together by "Approve the whole month" become one. A
-// notification is unread until this team member opens or marks it (anything older than 30 days
-// counts as read, so a first visit isn't a wall of old activity).
+// What one client did on their review links, newest first, for the bell in that client's calendar.
+// Each response row is one notification; the rows written together by "Approve the whole month"
+// become one. A notification is unread until this team member opens or marks it (anything older
+// than 30 days counts as read, so a first visit isn't a wall of old activity). The notes that
+// @mention this team member aren't listed here (they're on the all-clients page); only how many
+// are unread, and the newest few, so the calendar can say one arrived.
 const MONTH_NOTE = 'Approved with the whole month';
-async function notices(env, user) {
+async function notices(env, user, client) {
   const rows = (await env.DB.prepare(`SELECT r.id, r.post_id, r.decision, r.note, r.name, r.created_at, v.client, v.month
-    FROM responses r JOIN reviews v ON v.token = r.token ORDER BY r.id DESC LIMIT 200`).all()).results;
+    FROM responses r JOIN reviews v ON v.token = r.token WHERE v.client = ? ORDER BY r.id DESC LIMIT 200`).bind(client).all()).results;
   const items = [], months = new Map();
   for (const x of rows) {
     const whole = x.note === MONTH_NOTE;
@@ -764,15 +775,19 @@ async function notices(env, user) {
     i.gone = !!i.postId && !p;
     i.read = read.has(i.id) || i.at < old;
   });
-  // and the notes that @mentioned this team member
+  const mine = await myNotices(env, user);
+  const latest = (rows.length ? rows[0].id : 0) + '-' + mine.newest;
+  return { items, latest, unread: items.filter(i => !i.read).length,
+    mine: { unread: mine.unread, fresh: mine.items.filter(i => !i.read).slice(0, 5) } };
+}
+// The notes that @mentioned this team member, from every client, newest first
+async function myNotices(env, user) {
   await ensureTeam(env);
-  const mine = (await env.DB.prepare('SELECT * FROM mentions WHERE to_user = ? ORDER BY id DESC LIMIT 50').bind(String(user).toLowerCase()).all()).results;
-  for (const x of mine) items.push({ id: 'm' + x.id, kind: 'mention', client: x.client, clientFull: CLIENT_NAMES[x.client] || x.client, slug: CLIENT_SLUGS[x.client] || null,
-    month: x.month, postId: x.post_id, name: x.by_name || prettyName(x.by_user || ''), note: x.note || '', at: x.created_at, count: 1,
-    topic: x.topic || '', iso: x.iso, gone: false, read: !!x.read_at });
-  items.sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
-  const latest = (rows.length ? rows[0].id : 0) + '-' + (mine.length ? mine[0].id : 0);
-  return { items, latest, unread: items.filter(i => !i.read).length };
+  const mine = (await env.DB.prepare('SELECT * FROM mentions WHERE to_user = ? ORDER BY id DESC LIMIT 100').bind(String(user).toLowerCase()).all()).results;
+  const items = mine.map(x => ({ id: 'm' + x.id, kind: 'mention', client: x.client, clientFull: CLIENT_NAMES[x.client] || x.client, slug: CLIENT_SLUGS[x.client] || null,
+    month: x.month, postId: x.post_id, name: x.by_name || prettyName(x.by_user || ''), note: x.note || '', at: x.created_at,
+    topic: x.topic || '', iso: x.iso, read: !!x.read_at }));
+  return { items, newest: mine.length ? mine[0].id : 0, unread: items.filter(i => !i.read).length };
 }
 const latestKey = (r, n) => ((r.results[0] && r.results[0].latest) || 0) + '-' + ((n.results[0] && n.results[0].latest) || 0);
 

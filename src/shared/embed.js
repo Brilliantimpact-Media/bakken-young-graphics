@@ -104,7 +104,8 @@ let EMBED_API = null;
   }
   async function aiPlan(post, offered){
     const pl = postLike(post), cands = STUDIO.aiCandidates(pl, offered);
-    if (!cands.length) throw new Error('No photos to choose from');
+    // a words-first studio (Brilliant Impact) is designed with or without photos
+    if (!cands.length && !STUDIO.wordsFirst) throw new Error('No photos to choose from');
     coverText('Choosing the layout and photos\u2026');
     const imgs = await Promise.all(cands.map(thumbB64));
     const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
@@ -114,7 +115,7 @@ let EMBED_API = null;
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
       candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
       templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
-      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [],
+      stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [], groundsNote: STUDIO.aiGroundsNote || '',
       templateHints: STUDIO.aiHints, designRules: STUDIO.aiRules, brandNote: STUDIO.aiBrandNote,
       // a studio whose carousels take a template per slide says so, and how to choose them
       slideTemplates: tplPreferred() && tplActive().length ? STUDIO.aiTemplates.filter(t => /^tpl:/.test(t)) : [],
@@ -205,7 +206,7 @@ let EMBED_API = null;
     const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
     coverText('Checking the design\u2026');
     const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
-      action:'ai.qa', client: STUDIO.name, clientFull: c.full || STUDIO.name, carousel: post.format === 'carousel',
+      action:'ai.qa', client: STUDIO.name, clientFull: c.full || STUDIO.name, carousel: post.format === 'carousel', qaRules: STUDIO.qaRules || '',
       post: { title: post.title, bucket: post.bucket, hook: post.hook, photoIdea: post.photoIdea },
       items: items.map(it => ({ label: it.label, headline: it.headline, image: it.qaImg })) }) });
     const j = await r.json();

@@ -88,11 +88,17 @@ window.BI_CLIENTS = [
     slug: 'brilliant-impact',
     name: 'Brilliant Impact',
     full: 'Brilliant Impact',
-    tagline: 'Captions',
-    accent: '#1ea4e2',
-    accent2: '#a44fd6',
+    tagline: 'Social graphics',
+    accent: '#0595ce',
+    accent2: '#7f54c2',
     logo: 'brilliant-impact/logo.png',
-    // captions only: the content calendar and AI writing, with no graphic studio
-    graphics: false
+    // the calendar lives in the app. Their Canva work is single graphics and word carousels;
+    // posting days and platforms can be changed in the app's account settings.
+    calendar: {
+      postDays: ['Mon', 'Wed'],
+      formats: ['static', 'carousel'],
+      platforms: ['Facebook', 'Instagram', 'LinkedIn'],
+      driveEndpoint: null
+    }
   }
 ];

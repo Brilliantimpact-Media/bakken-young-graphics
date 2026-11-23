@@ -11,6 +11,7 @@ const app = join(here, '..'), root = join(app, '..'), out = join(app, 'public');
 
 execFileSync('python3', [join(root, 'src/make-springforth.py')], { stdio: 'inherit' });
 execFileSync('python3', [join(root, 'src/make-integrity.py')], { stdio: 'inherit' });
+execFileSync('python3', [join(root, 'src/make-brilliant-impact.py')], { stdio: 'inherit' });
 execFileSync('python3', [join(root, 'src/build.py')], { stdio: 'inherit' });
 
 rmSync(out, { recursive: true, force: true });
@@ -51,6 +52,8 @@ swap('Which client are we making graphics for today?<small>Each client has its o
      'Which client are we planning for today?<small>Pick a client to open their content calendar: posts, approvals and graphics in one place.</small>');
 // old links (bookmarks, earlier alert emails) went to /?client=…: send them on to the calendar
 swap('<script src="clients.js', '<script>if (/[?&]client=/.test(location.search)) location.replace(\'calendar/\' + location.search + location.hash);</script>\n<script src="clients.js');
+// For you: each person's own @mention notes from every client, apart from client activity
+swap('</body>', '<script src="foryou.js?v=' + stamp + '"></script>\n</body>');
 writeFileSync(join(out, 'index.html'), welcome);
 
 // Every client gets the app's calendar, AI drafting, saving and review links.

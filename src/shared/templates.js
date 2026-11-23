@@ -245,9 +245,10 @@ function tplSpec(t, p, photos, head){
     // the photos the studio ranked for this post, in order, one shoot each
     const photos = [], seen = new Set();
     own.forEach(s => [s.photo].concat(s.photos || []).forEach(ph => { if (ph && !seen.has(ph.id) && ph.stage !== 'before' && ph.stage !== 'during') { seen.add(ph.id); photos.push(ph); } }));
-    if (!photos.length) return own;
     const head = p.noHead ? '' : (p.hook || '');
-    const fits = tplActive().filter(t => { const s = t.data.slots || {}; return head ? true : !s.headline; });
+    // with no photo, only templates that need none can be offered (a words-first studio's pages)
+    const fits = tplActive().filter(t => { const s = t.data.slots || {}; return (head ? true : !s.headline) && (photos.length || !s.photos) && t.data.fallback !== false; });
+    if (!fits.length) return own;
     // words lead with a headline template, a photo-only post with one that has none; the day of
     // the month turns the order so a calendar doesn't repeat one template
     const day = p.date ? p.date.getDate() : 0;
@@ -283,7 +284,10 @@ async function tplCarousel(post, plan, offered, kit){
     const ph = want && want.stage !== 'before' && want.stage !== 'during' && !offered.has(want.id) && !groups.has(want.group || want.id) ? want : kit.freshPhoto(post, i, offered);
     if (ph) offered.add(ph.id);
     const p = kit.postLike(post, i), head = (ai[i] && ai[i].headline) || slides[i].title || '';
-    const b = await kit.buildClean(tplSpec(t, p, ph ? [ph] : [], head));
+    const sp = tplSpec(t, p, ph ? [ph] : [], head);
+    // a studio whose templates carry a second line fills it from the slide's own text
+    if (STUDIO.slideTextSub && (t.data.slots || {}).sub && slides[i].text && !/\s\/\s/.test(head)) sp.sub = slides[i].text;
+    const b = await kit.buildClean(sp);
     b.label = 'Slide ' + (i + 1);
     built.push(b);
   }
