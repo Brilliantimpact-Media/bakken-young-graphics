@@ -68,7 +68,8 @@
   const tornPhoto = () => { const p = byId('photo'); return p && p.style === 'torn' ? p : null; };
   // the frame on this layout that's waiting for a photo, if any
   function emptyFrame(){
-    if (!HAS_LIB) return null;
+    // a words-first studio's headline page has no photo frame to fill
+    if (!HAS_LIB || STUDIO.wordsFirst) return null;
     const w = W(), h = H(), pw = w*0.42, ph = h*0.06;
     if (HAS_TORN && S.template === 'scene' && !tornPhoto()) {
       return { kind:'tear', box:tornPhotoBox(w, h), pill:{ x:(w - pw)/2, y:(TORN.hills + 0.06)*h, w:pw, h:ph } };
