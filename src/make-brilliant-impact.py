@@ -174,6 +174,8 @@ rep("// Stickers: five stars and a check mark. One click drops one on the page; 
     "// Stickers: their brush highlights, arrows, marker scribbles, sparkles and line drawings. One\n// click drops one on the page; from there it is an ordinary element you can drag, resize and tilt.\n")
 
 # ================= their teal brush behind an accent word =================
+# a line left empty has no brush either
+rep("if (el.shade && el.shade.style !== 'none') drawShade(ctx, el.shade, textExtent", "if (el.shade && el.shade.style !== 'none' && String(el.text || '').trim()) drawShade(ctx, el.shade, textExtent")
 # A text shading style of its own: the brush sticker stretched behind the words, so it always
 # fits the accent however long it becomes.
 rep("""function drawShade(ctx, sh, b){

@@ -109,17 +109,19 @@ let EMBED_API = null;
     coverText('Choosing the layout and photos\u2026');
     const imgs = await Promise.all(cands.map(thumbB64));
     const c = (window.BI_CLIENTS || []).find(x => x.slug === STUDIO.slug) || {};
+    // a studio that turns through its looks is only offered the ones the nearby posts aren't wearing
+    const offer = tplOffer(post, true), tpls = offer ? offer.templates.map(t => 'tpl:' + t.id) : STUDIO.aiTemplates || ['headline'];
     const r = await fetch('/api', { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({
       action:'ai.design', client: STUDIO.name, clientFull: c.full || STUDIO.name,
       post: { title: post.title, bucket: post.bucket, format: post.format, hook: post.hook, noHead: !!post.noHead, description: post.description,
               notes: post.notes, photoIdea: post.photoIdea, post: post.post, slides: post.slides || [] },
       candidates: cands.map((ph, i) => ({ id: ph.id, desc: ph.desc || '', tags: ph.tags.filter(t => !/^\d{4}-/.test(t)), image: imgs[i] })),
-      templates: STUDIO.aiTemplates || ['headline'], frames: (STUDIO.frames || []).map(f => f.name),
+      templates: tpls, frames: (STUDIO.frames || []).map(f => f.name),
       stickers: STUDIO.aiStickers ? STUDIO.aiStickers() : [], grounds: STUDIO.aiGrounds || [], groundsNote: STUDIO.aiGroundsNote || '',
-      templateHints: STUDIO.aiHints, designRules: STUDIO.aiRules, brandNote: STUDIO.aiBrandNote,
+      templateHints: STUDIO.aiHints, designRules: varietyRules(post, post.format === 'carousel' ? null : offer, STUDIO.aiRules), brandNote: STUDIO.aiBrandNote,
       // a studio whose carousels take a template per slide says so, and how to choose them
-      slideTemplates: tplPreferred() && tplActive().length ? STUDIO.aiTemplates.filter(t => /^tpl:/.test(t)) : [],
-      carouselRules: tplPreferred() && tplActive().length ? (STUDIO.carouselRules || '') : '' }) });
+      slideTemplates: tplPreferred() && tplActive().length ? tpls.filter(t => /^tpl:/.test(t)) : [],
+      carouselRules: tplPreferred() && tplActive().length ? (post.format === 'carousel' ? varietyRules(post, offer, STUDIO.carouselRules) : STUDIO.carouselRules || '') : '' }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Art direction didn\u2019t answer');
     return j;
@@ -354,6 +356,7 @@ let EMBED_API = null;
     if (ai && canAI()) { try { plan = await aiPlan(post, offered); } catch (err) { console.warn('art direction', err); } }
     if (post.format === 'carousel') {
       const { built } = await carouselWithQA(post, plan, ai);
+      varietyMade(post, built);
       const out = [];
       for (let k = 0; k < built.length; k++) { useBuilt(built[k]); const u = await upload(post, k); delete u.snap; out.push(u); tell(Object.assign({ type:'saved' }, u)); }
       return out;
@@ -366,6 +369,7 @@ let EMBED_API = null;
     const first = Object.assign({}, all[0]);
     if (!first.frame && order.length) first.frame = order[i % order.length];
     const { built } = await staticWithQA(post, [first], all.slice(1), ai, offered);
+    varietyMade(post, built.slice(0, 1));
     useBuilt(built[0]);
     const saved = await upload(post, null); delete saved.snap;
     tell(Object.assign({ type:'saved' }, saved));
@@ -441,7 +445,7 @@ let EMBED_API = null;
   EMBED_API = { restyle, carousel: () => CUR && CUR.slide != null && CUR.post.format === 'carousel' ? { total: (CUR.post.slides || []).length, after: (CUR.post.slides || []).length - 1 - CUR.slide } : null };
   async function handle(msg){
     const post = msg.post;
-    if (['generate', 'batch', 'slides'].includes(msg.type)) await tplLoad();
+    if (['generate', 'batch', 'slides'].includes(msg.type)) { await tplLoad(); varietyContext(msg); if (varietyOn()) await loadGallery(); }
     switch (msg.type) {
       case 'flush': {
         await flush();
@@ -475,7 +479,7 @@ let EMBED_API = null;
           // three options in the studio's Options panel, the first one on the canvas
           if (CTX.iso !== post.iso) { CTX.iso = post.iso; CTX.offered = new Set(); }
           // the art director's options first, then the studio's own to make three
-          const fromAI = plan ? (plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean) : [];
+          const fromAI = plan ? varietySpread((plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean)) : [];
           const all = preferFresh(fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered)), post.iso, post.id);
           const specs = all.slice(0, 3);
           assignFrames(specs);
