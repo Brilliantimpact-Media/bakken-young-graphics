@@ -442,5 +442,8 @@ if __name__ == '__main__':
     felt('scribble-magenta', [[(24 + t * 262 + 26 * math.sin(t * 55), 100 + 74 * math.cos(t * 55) * (0.75 + 0.25 * math.sin(t * 9))) for t in np.linspace(0, 1, 900)]], 320, 200, MAGENTA, 5, ['doodle'])
     felt('question-felt', [[(96 + 66 * math.cos(a), 96 + 66 * math.sin(a)) for a in np.linspace(-2.9, 0.9, 60)] + [(104, 182), (98, 226)], [(98, 286), (99, 287)]], 200, 320, (1, 200, 222), 32, ['doodle'])
     mesh('mesh-purple', PURPLE); grid_patch('grid-magenta', MAGENTA)
-    json.dump(STICKERS, open(art('stickers', 'index.json'), 'w'))
+    # the holiday stickers (make-holiday-stickers.py) stay in the list
+    try: holiday = [x for x in json.load(open(art('stickers', 'index.json'))) if 'holiday' in (x.get('themes') or [])]
+    except Exception: holiday = []
+    json.dump(STICKERS + holiday, open(art('stickers', 'index.json'), 'w'))
     print(len(STICKERS), 'stickers, 11 pages')
