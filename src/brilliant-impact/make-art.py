@@ -164,15 +164,17 @@ def arrow(name, seed, w=520, h=150, colour=ARROW):
     save(im, name, ['arrow'])
 
 def zigzag(name, seed, colour=TEAL):
+    """A zigzag brush arrow pointing right: the last stroke runs up into an open arrowhead."""
     rng = random.Random(seed); im = Image.new('RGBA', (560, 220)); d = ImageDraw.Draw(im)
-    pts = []
-    for t in np.linspace(0, 1, 120):
-        x = 30 + t * 430; y = 130 - 55 * abs(((t * 2.5) % 1) * 2 - 1) - t * 30
-        pts.append((x, y))
-    brush_stroke(d, pts, 30, colour, rng, bristles=14, gap=0.04)
-    tip = pts[-1]
-    for ang in (-2.4, 2.1):
-        brush_stroke(d, [(tip[0] - math.cos(ang) * s * 80, tip[1] - math.sin(ang) * s * 80) for s in np.linspace(1, 0, 25)], 24, colour, rng, bristles=10, gap=0.04)
+    knots = [(30, 120), (110, 165), (200, 95), (290, 155), (380, 85), (505, 110)]
+    pts = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) for (x0, y0), (x1, y1) in zip(knots, knots[1:]) for t in np.linspace(0, 1, 24)]
+    brush_stroke(d, pts, 26, colour, rng, bristles=16, gap=0.01)
+    (x0, y0), tip = knots[-2], knots[-1]
+    back = math.atan2(y0 - tip[1], x0 - tip[0])
+    for side in (-1, 1):
+        # from the tip outwards, starting a little past it so the two sides and the shaft meet
+        a = back + side * 0.72
+        brush_stroke(d, [(tip[0] + 10 + math.cos(a) * t, tip[1] + math.sin(a) * t) for t in np.linspace(-8, 100, 30)], 24, colour, rng, bristles=14, gap=0.03)
     save(im, name, ['arrow'])
 
 def scribble_circle(name, seed, colour, w=520, h=260):

@@ -137,7 +137,7 @@ add('bi-tips-cover', 'Tips cover',
     state('lavender', els), role='cover')
 
 # 9. A tips slide: a word circled in marker, then the tip in plain type, with teal arrows
-els = [sticker('zig-l', 'zigzag-teal', -40, 640, 170), sticker('zig-r', 'zigzag-teal', 880, 660, 220),
+els = [sticker('zig-l', 'zigzag-teal', -40, 600, 180), sticker('zig-r', 'zigzag-teal', 860, 1140, 180),
        txt('headline', 'One', 200, 320, 300, 92, font='hand', weight=400, color=GREY, align='left', upper=True, lh=1.0, shade={ 'style':'ring', 'art':'circle-blue', 'color':BLUE, 'alpha':1, 'size':0 }, fit={ 'mode':'line', 'max':92, 'min':40 }),
        txt('body', 'Sort your tasks into important and urgent so you can plan the week around what matters most.', 170, 520, 740, 56, font='sans', weight=400, lh=1.32, fit={ 'mode':'box', 'max':56, 'min':32, 'maxH':0.42 }),
        logo('lockup', x=W/2 - 160, w=320, y=H - 200)]
@@ -197,7 +197,7 @@ add('bi-three', 'Three takeaways',
 
 # ---------- slides and words-only pages that let every look be used (November 2026) ----------
 # 16. The lavender set's other slide: the title in blue marker, then the slide's text
-els = [sticker('zig-l', 'zigzag-teal', -40, 1120, 170), sticker('zig-r', 'zigzag-teal', 880, 190, 220),
+els = [sticker('zig-l', 'zigzag-teal', -80, 370, 185), sticker('zig-r', 'zigzag-teal', 860, 1140, 180),
        txt('headline', 'Say it simply', 130, 330, 820, 112, font='hand', weight=400, color=BLUE, upper=True, lh=1.04, fit={ 'mode':'box', 'max':112, 'min':52, 'maxH':0.3 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.25 }),
        txt('body', 'If a new donor cannot explain your work in a sentence, simplify it.', 130, 640, 790, 58, font='sans', weight=400, lh=1.32, fit={ 'mode':'box', 'max':58, 'min':36, 'maxH':0.22 }, stack={ 'id':'st', 'i':1, 'gap':0.04, 'anchor':'top', 'at':0.25 }),
        logo('lockup', x=W/2 - 160, w=320, y=H - 200)]
