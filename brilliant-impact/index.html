@@ -928,7 +928,7 @@ function textExtent(ctx, el){
 // Their pages and stickers: all drawn by src/brilliant-impact/make-art.py in their brand colours,
 // after their Canva designs. Nothing is taken from Canva.
 
-const GROUNDS = { lowpoly:'Low-poly purple', 'lowpoly-band':'Violet band', lavender:'Lavender', grain:'Gradient', 'grain-lines':'Gradient + lines', pastel:'Pastel', liberty:'Red, white and blue', paper:'Scrapbook paper', white:'White' };
+const GROUNDS = { lowpoly:'Low-poly purple', 'lowpoly-band':'Violet band', lavender:'Lavender', grain:'Gradient', 'grain-lines':'Gradient + lines', pastel:'Pastel', liberty:'Red, white and blue', paper:'Scrapbook paper', crumple:'Crumpled paper', orbs:'Colour orbs', rising:'Low-poly blue', white:'White' };
 const COLOR_GROUNDS = { white:'#ffffff' };
 const DARK_GROUNDS = ['grain', 'grain-lines'];
 const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.ground);
@@ -1218,13 +1218,14 @@ function softRect(ctx, x, y, w, h, color, alpha){
   g.fillStyle = hz; g.fillRect(0,0,w,h);
   ctx.drawImage(c, x, y);
 }
+const brushBand = sh => /^block/.test(sh.art || '') ? [-0.14, 1.14] : [0.12, 0.95];
 function drawShade(ctx, sh, b){
   if (!sh || sh.style === 'none' || sh.alpha <= 0) return;
   if (sh.style === 'brush') {
     const im = IMG.stickers[sh.art || 'brush-teal']; if (!im) return;
-    const px = b.h*0.25 + b.h*(sh.size || 0)*0.5;
+    const px = b.h*0.25 + b.h*(sh.size || 0)*0.5, [top, tall] = brushBand(sh);
     ctx.save(); ctx.globalAlpha = Math.min(1, sh.alpha);
-    ctx.drawImage(im, b.x - px, b.y + b.h*0.12, b.w + px*2, b.h*0.95);
+    ctx.drawImage(im, b.x - px, b.y + b.h*top, b.w + px*2, b.h*tall);
     ctx.restore(); return;
   }
   // a marker loop drawn around the words, sized to them
@@ -1391,7 +1392,7 @@ cv.addEventListener('dblclick', e => {
   const art = sh.art || (sh.style === 'ring' ? 'circle-blue' : 'brush-teal'), im = IMG.stickers[art]; if (!im) return;
   e.stopImmediatePropagation(); pushUndo();
   const b = textExtent(ctx, el); let r;
-  if (sh.style === 'brush') { const px = b.h*0.25 + b.h*(sh.size || 0)*0.5; r = { x:b.x - px, y:b.y + b.h*0.12, w:b.w + px*2, h:b.h*0.95 }; }
+  if (sh.style === 'brush') { const px = b.h*0.25 + b.h*(sh.size || 0)*0.5, [top, tall] = brushBand(sh); r = { x:b.x - px, y:b.y + b.h*top, w:b.w + px*2, h:b.h*tall }; }
   else { const px = b.h*0.55 + b.w*0.06, py = b.h*0.45; r = { x:b.x - px, y:b.y - py, w:b.w + px*2, h:b.h + py*2 }; }
   const mark = { id:'mark-' + Date.now().toString(36), type:'sticker', name:art, x:r.x, y:r.y, w:r.w, sy:r.h / (r.w * im.naturalHeight/im.naturalWidth), rot:0 };
   el.shade = NO_SHADE();
@@ -2423,10 +2424,10 @@ const STUDIO = {
     'Headlines: at most 8 words in all, true to the hook and caption; never add facts, numbers or claims that are not in them. Never use em dashes.',
   carouselRules: 'Design the carousel slide by slide. Give one option (it is used only as a fallback), then for each slide a template and a headline. ' +
     'Keep every slide in ONE look so the carousel reads as a set: either the purple low-poly set (Statement for the cover, Point and Point light for the middle slides, Closing slide last), ' +
-    'the lavender tips set (Tips cover, then Tips slide for each numbered tip), or the gradient set (Gradient headline for the cover, Gradient tip for the middle slides). Never mix sets. ' +
-    'Middle slides must use a template that holds the slide’s own text (Point, Point light, Tips slide or Gradient tip), so nothing the slide says is lost; the slide’s text is added for you. ' +
+    'the lavender tips set (Tips cover, then Tips slide for each numbered tip), the gradient set (Gradient headline for the cover, Gradient tip for the middle slides), or the crumpled paper set (Big idea on every slide). Never mix sets. ' +
+    'Middle slides must use a template that holds the slide’s own text (Point, Point light, Tips slide, Gradient tip or Big idea), so nothing the slide says is lost; the slide’s text is added for you. ' +
     'Use the Closing slide only when the last slide asks people to comment, share or take a next step. ' +
-    'Headlines: for Statement and Point templates, the slide’s title as "main words / accent", splitting only where the accent is a complete word or phrase that lands the point; never split a phrase in the middle. ' +
+    'Headlines: for Statement, Point and Big idea templates, the slide’s title as "main words / accent", splitting only where the accent is a complete word or phrase that lands the point; never split a phrase in the middle. ' +
     'For Tips slide the headline is ONE short label (One, Two, Three); for Gradient tip it is the tip itself with no slash. Never repeat the slide text in the headline.',
   optionLabel: o => ({ headline:'Statement', photo:'Photo + words', quote:'Quote', list:'Tips', note:'Soft quote', collage:'Collage', logo:'Photo only' })[o.template] || o.template,
   photoTemplates: ['photo', 'logo', 'collage'],
@@ -2472,8 +2473,8 @@ const STUDIO = {
     photo: 'one full photo with the statement headline over it; only when a photo truly shows the post',
     collage: 'four photos on scrapbook paper; only for several real moments of one story',
   },
-  aiGrounds: ['lowpoly', 'lowpoly-band', 'lavender', 'grain', 'grain-lines', 'pastel', 'liberty', 'paper'],
-  aiGroundsNote: 'lowpoly is their usual purple low-poly page and the default; lowpoly-band has a dark violet band across the top (closing slides); lavender is light and suits tips; grain and grain-lines are blue and purple gradients for quotes (white words); pastel is soft and suits encouragement; liberty is red, white and blue for patriotic days; paper is scrapbook paper.',
+  aiGrounds: ['lowpoly', 'lowpoly-band', 'lavender', 'grain', 'grain-lines', 'pastel', 'liberty', 'paper', 'crumple', 'orbs', 'rising'],
+  aiGroundsNote: 'lowpoly is their usual purple low-poly page and the default; lowpoly-band has a dark violet band across the top (closing slides); lavender is light and suits tips; grain and grain-lines are blue and purple gradients for quotes (white words); pastel is soft and suits encouragement; liberty is red, white and blue for patriotic days; paper is scrapbook paper; crumple is light grey crumpled paper; orbs is white with blurred colour at two corners; rising is white with blue facets along the foot.',
   aiRules: 'Give three different options using different layouts. Their graphics are mostly words on their own designed pages, so a photo is never required. ' +
     'Headlines: at most 8 words in all, written as "main words / accent" with the key word or phrase as the accent, true to the hook and caption; never add facts. Never use em dashes.',
   aiBrandNote: 'Brilliant Impact is a story-driven marketing partner for ministries (websites, video storytelling and marketing), run by Johnathan and Karissa. Faith is central and said plainly. Their graphics are bold and friendly: big grey capitals with one accent phrase in purple marker.',
@@ -6726,6 +6727,12 @@ function tplSpec(t, p, photos, head){
       if (s.photos && !photos.length) return null;
       const head = String(o.headline || '').trim();
       if (s.headline && !head) return null;
+      // a quote has to be in the caption word for word, and a list has to fill every line: without
+      // them the template would be left showing its own sample words
+      const same = x => String(x || '').toLowerCase().replace(/[“”"‘’']/g, '').replace(/\s+/g, ' ').trim();
+      const quote = same(o.quote);
+      if (s.quote && (quote.length < 12 || !same(p && p.post).includes(quote))) return null;
+      if (s.items && (o.items || []).filter(x => String(x || '').trim()).length < s.items + (s.body ? 1 : 0)) return null;
       const sp = tplSpec(t, p, photos, head);
       sp.label = 'AI: ' + t.name; sp.items = o.items || []; sp.quote = o.quote || '';
       return sp;
@@ -6771,16 +6778,19 @@ async function tplCarousel(post, plan, offered, kit){
     const set = tplById(i === 0 ? rec.first : rec.rest);
     if (set && !set.archivedAt) return set;
     const a = ai[i] && /^tpl:/.test(String(ai[i].template || '')) && tplById(ai[i].template.slice(4));
-    if (a) return a;
+    // a slide brings a title and text only, so a template that needs a quote or a list can't be one
+    const fits = t => !(t.data.slots || {}).quote && !(t.data.slots || {}).items;
+    if (a && fits(a)) return a;
     // templates marked with a carousel role (cover, point, closing) take their own place
-    const role = r => all.filter(x => x.data.role === r);
+    const role = r => all.filter(x => x.data.role === r && fits(x));
     if (role('cover').length) {
       const last = i === slides.length - 1 && /comment|share|tag|your turn|next step|let us know|tell us/i.test((slides[i].title || '') + ' ' + (slides[i].text || ''));
       const set = i === 0 ? role('cover') : last && role('closing').length ? role('closing') : role('point').length ? role('point') : role('cover');
       return set[(i ? i - 1 : 0) % set.length];
     }
-    if (i === 0) return withHead[0] || all[0];
-    return bare.length ? bare[(i - 1) % bare.length] : all[i % all.length];
+    const ok = all.filter(fits).length ? all.filter(fits) : all;
+    if (i === 0) return withHead.find(fits) || ok[0];
+    return bare.length ? bare[(i - 1) % bare.length] : ok[i % ok.length];
   };
   const built = [];
   for (let i = 0; i < slides.length; i++) {
@@ -8292,7 +8302,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611231853"></script>
+<script src="../clients.js?v=202611241036"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

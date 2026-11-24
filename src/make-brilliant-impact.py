@@ -70,7 +70,7 @@ s = s[:i] + ("let S = { template:'headline', size:'portrait', textPos:'tc', look
 # ================= the art layer: their pages instead of the oak floor =================
 rep("const RED = '#8f0000', QUOTE_INK = '#5c4b55';", "")
 rep_between("const GROUNDS = {", "IMG.tex = {};",
-"""const GROUNDS = { lowpoly:'Low-poly purple', 'lowpoly-band':'Violet band', lavender:'Lavender', grain:'Gradient', 'grain-lines':'Gradient + lines', pastel:'Pastel', liberty:'Red, white and blue', paper:'Scrapbook paper', white:'White' };
+"""const GROUNDS = { lowpoly:'Low-poly purple', 'lowpoly-band':'Violet band', lavender:'Lavender', grain:'Gradient', 'grain-lines':'Gradient + lines', pastel:'Pastel', liberty:'Red, white and blue', paper:'Scrapbook paper', crumple:'Crumpled paper', orbs:'Colour orbs', rising:'Low-poly blue', white:'White' };
 const COLOR_GROUNDS = { white:'#ffffff' };
 const DARK_GROUNDS = ['grain', 'grain-lines'];
 const isDarkGround = () => S.bg.kind !== 'photo' && DARK_GROUNDS.includes(S.bg.ground);
@@ -177,13 +177,14 @@ rep("// Stickers: five stars and a check mark. One click drops one on the page; 
 # A text shading style of its own: the brush sticker stretched behind the words, so it always
 # fits the accent however long it becomes.
 rep("""function drawShade(ctx, sh, b){
-  if (!sh || sh.style === 'none' || sh.alpha <= 0) return;""", """function drawShade(ctx, sh, b){
+  if (!sh || sh.style === 'none' || sh.alpha <= 0) return;""", """const brushBand = sh => /^block/.test(sh.art || '') ? [-0.14, 1.14] : [0.12, 0.95];
+function drawShade(ctx, sh, b){
   if (!sh || sh.style === 'none' || sh.alpha <= 0) return;
   if (sh.style === 'brush') {
     const im = IMG.stickers[sh.art || 'brush-teal']; if (!im) return;
-    const px = b.h*0.25 + b.h*(sh.size || 0)*0.5;
+    const px = b.h*0.25 + b.h*(sh.size || 0)*0.5, [top, tall] = brushBand(sh);
     ctx.save(); ctx.globalAlpha = Math.min(1, sh.alpha);
-    ctx.drawImage(im, b.x - px, b.y + b.h*0.12, b.w + px*2, b.h*0.95);
+    ctx.drawImage(im, b.x - px, b.y + b.h*top, b.w + px*2, b.h*tall);
     ctx.restore(); return;
   }
   // a marker loop drawn around the words, sized to them
@@ -237,7 +238,7 @@ cv.addEventListener('dblclick', e => {
   const art = sh.art || (sh.style === 'ring' ? 'circle-blue' : 'brush-teal'), im = IMG.stickers[art]; if (!im) return;
   e.stopImmediatePropagation(); pushUndo();
   const b = textExtent(ctx, el); let r;
-  if (sh.style === 'brush') { const px = b.h*0.25 + b.h*(sh.size || 0)*0.5; r = { x:b.x - px, y:b.y + b.h*0.12, w:b.w + px*2, h:b.h*0.95 }; }
+  if (sh.style === 'brush') { const px = b.h*0.25 + b.h*(sh.size || 0)*0.5, [top, tall] = brushBand(sh); r = { x:b.x - px, y:b.y + b.h*top, w:b.w + px*2, h:b.h*tall }; }
   else { const px = b.h*0.55 + b.w*0.06, py = b.h*0.45; r = { x:b.x - px, y:b.y - py, w:b.w + px*2, h:b.h + py*2 }; }
   const mark = { id:'mark-' + Date.now().toString(36), type:'sticker', name:art, x:r.x, y:r.y, w:r.w, sy:r.h / (r.w * im.naturalHeight/im.naturalWidth), rot:0 };
   el.shade = NO_SHADE();
