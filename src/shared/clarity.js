@@ -13,6 +13,9 @@
 //   9. a three-tip tour the first time someone opens the editor
 // Nothing here is drawn into downloads. The torn-page and photo-library parts only switch on in
 // studios that have them (Spring Forth's family); everything else works in every studio.
+// a click on the page around the graphic, not on anything in it
+const onEmptySpace = e => e.button === 0 && e.clientX < document.documentElement.clientWidth
+  && !!(e.target.matches && e.target.matches('.canvas-wrap, .stage, .stage-hint, .app, body, html'));
 (() => {
   const ACC = '#7c5cff';                 // selection purple, apart from every client's brand colours
   const has = name => { try { return typeof eval(name) !== 'undefined'; } catch { return false; } };
@@ -181,6 +184,16 @@
     }
   }, true);
   cv.addEventListener('pointerdown', () => { bgSel = !S.sel; renderInspector(); render(); });
+  // clicking the empty space around the graphic lets go of whatever is selected; panels, buttons
+  // and windows are not empty space, so using them keeps the selection
+  document.addEventListener('pointerdown', e => {
+    if (!onEmptySpace(e) || drag || !(S.sel || bgSel || hoverId != null)) return;
+    const f = document.activeElement;
+    if (f && f.matches('input, textarea, select, [contenteditable]')) f.blur();      // what's being typed is kept
+    S.sel = null; bgSel = false; hoverId = null;
+    if (typeof cropMode !== 'undefined') cropMode = null;
+    renderInspector(); render();
+  });
   cv.addEventListener('pointermove', e => {
     if (drag) return;
     const [x, y] = toDesign(e), el = hitEl(x, y), id = el ? el.id : 'bg';

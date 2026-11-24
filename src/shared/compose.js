@@ -311,6 +311,7 @@ var cropOf = null;                     // 'bg' or the id of a photo box being cr
     else { const el = byId(cropOf); if (el) { el.px = (el.px || 0) + mv[0]; el.py = (el.py || 0) + mv[1]; clampPic(el); } }
     render();
   }, true);
+  document.addEventListener('pointerdown', e => { if (cropOf && onEmptySpace(e)) setCrop(null); });
   function setCrop(v){
     cropOf = v;
     if (v === 'bg') S.sel = null;
