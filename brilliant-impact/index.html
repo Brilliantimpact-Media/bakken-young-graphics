@@ -196,6 +196,11 @@ canvas#c.dragging{cursor:grabbing}
 #styleSeg button,#brandSeg button,#genStyle button{padding-left:4px;padding-right:4px;font-size:12px;min-width:0}
 #styleSeg,#brandSeg{flex:1 1 auto;min-width:0}
 .row:has(> #styleSeg) label,.row:has(> #brandSeg) label{flex:0 0 44px}
+.holstickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.holstickers button{height:auto;min-height:76px;flex-direction:column;justify-content:flex-start;gap:4px;background:#fff;color:#4a4a4a}
+.holstickers button:hover{background:#f3edfb}
+.holstickers img{height:42px;width:auto}
+.holstickers span{font-size:9.5px;line-height:1.15;text-align:center}
 .cal-nav{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin-bottom:6px}
 .cal-nav select{width:100%}
 .cal-nav .btn[disabled]{opacity:.35;cursor:default}
@@ -1023,6 +1028,16 @@ function waveCeiling(x0, x1){ const v = waveEdge(x0, x1, 'ceiling'); return v <=
 // ---------- stickers ----------
 // The hand-drawn marks from their sticker sheet. They are placed by hand, never scattered.
 const TINTED = {};
+function backed(im, name){
+  const key = name + '|backed';
+  if (!TINTED[key]) {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'), white = tinted(im, name, '#ffffff');
+    for (let i = 0; i < 4; i++) x.drawImage(white, 0, 0);
+    x.drawImage(im, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; TINTED[key] = c;
+  }
+  return TINTED[key];
+}
 function tinted(im, name, hex){
   const key = name + hex;
   if (!TINTED[key]) {
@@ -1035,6 +1050,7 @@ function tinted(im, name, hex){
 function drawSticker(ctx, el){
   let im = IMG.stickers[el.name]; if (!im) return;
   if (el.tint) im = tinted(im, el.name, el.tint);
+  else if ((STICKERS.find(x => x.file === el.name + '.png') || {}).label) im = backed(im, el.name);
   ctx.save();
   const hh = el.w * (im.naturalHeight/im.naturalWidth) * (el.sy || 1);
   ctx.translate(el.x + el.w/2, el.y + hh/2); ctx.rotate(el.rot || 0); ctx.translate(-el.w/2, -hh/2);
@@ -1974,11 +1990,18 @@ function removeBgPhoto(){
 function renderStickerRow(){
   const box = $('#stickerRow'); if (!box) return;
   box.innerHTML = '';
-  for (const s of STICKERS.filter(x => x.file !== 'reveal-slider.png')) {
+  const isHoliday = x => (x.themes || []).includes('holiday');
+  for (const s of STICKERS.filter(x => !isHoliday(x))) {
     const name = s.file.replace('.png','');
     box.append(h('button',{title:name.replace(/-/g,' '),onclick:()=>addSticker(name)},
       h('img',{src:'art/stickers/' + s.file,alt:name})));
   }
+  const hol = STICKERS.filter(isHoliday); if (!hol.length) return;
+  box.append(h('div',{class:'subh',style:'grid-column:1/-1;margin:10px 0 2px'}, 'Holidays and seasons'));
+  const grid = h('div',{class:'holstickers',style:'grid-column:1/-1'});
+  for (const s of hol) { const name = s.file.replace('.png','');
+    grid.append(h('button',{title:s.label + ' (' + s.when + ')',onclick:()=>addSticker(name)}, h('img',{src:'art/stickers/' + s.file,alt:''}), h('span',{}, s.label))); }
+  box.append(grid);
 }
 function addSticker(name){
   pushUndo();
@@ -1990,8 +2013,14 @@ function addSticker(name){
                  [w*0.055, top], [w*0.945 - sw, top],
                  [w*0.055, (top + floor - sh)/2], [w*0.945 - sw, (top + floor - sh)/2]];
   const taken = S.els.filter(e => e.type === 'sticker').length;
-  const at = spots[taken % spots.length];
-  S.els.push({ id:'sticker-' + Date.now(), type:'sticker', name, x:at[0], y:at[1], w:sw,
+  let at = spots[taken % spots.length], size = sw;
+  if ((STICKERS.find(x => x.file === name + '.png') || {}).label) {
+    size = w*0.2; const hgt = size*(im ? im.naturalHeight/im.naturalWidth : 1), L = w*0.055, R = w*0.945 - size, low = hh*0.89 - hgt, mid = (hh - hgt)/2, T = hh*0.04;
+    const busy = S.els.filter(e => e.type !== 'fade' && e.type !== 'rule' && !(e.type === 'sticker' && /^footer|^fine-waves|^orbit|^mesh|^grid/.test(e.name || ''))).map(e => bbox(ctx, e.type === 'text' ? Object.assign({}, e) : e));
+    const hits = ([x, y]) => busy.reduce((n, b) => n + Math.max(0, Math.min(x + size, b.x + b.w) - Math.max(x, b.x)) * Math.max(0, Math.min(y + hgt, b.y + b.h) - Math.max(y, b.y)), 0);
+    at = [[R, low], [R, T], [L, low], [L, T], [R, mid], [(w - size)/2, low], [(w - size)/2, T], [L, mid]].map(p => [p, hits(p)]).sort((a, b) => a[1] - b[1])[0][0];
+  }
+  S.els.push({ id:'sticker-' + Date.now(), type:'sticker', name, x:at[0], y:at[1], w:size,
     rot:(Math.random()-0.5)*0.22 });
   S.sel = S.els[S.els.length-1].id;
   renderInspector(); render(); persist();
@@ -8524,7 +8553,7 @@ async function fontsReady(){
 })();
 })();
 </script>
-<script src="../clients.js?v=202611241106"></script>
+<script src="../clients.js?v=202611241128"></script>
 <script>
 // Client switcher — independent of the graphics app above.
 (() => {

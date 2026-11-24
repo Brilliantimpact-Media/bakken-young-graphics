@@ -250,6 +250,61 @@ cv.addEventListener('dblclick', e => {
 });
 """)
 
+# ================= holiday stickers =================
+# A section of their own under the doodles, in calendar order with their names
+# (src/brilliant-impact/make-holiday-stickers.py).
+rep("""  for (const s of STICKERS.filter(x => x.file !== 'reveal-slider.png')) {
+    const name = s.file.replace('.png','');
+    box.append(h('button',{title:name.replace(/-/g,' '),onclick:()=>addSticker(name)},
+      h('img',{src:'art/stickers/' + s.file,alt:name})));
+  }
+}""", """  const isHoliday = x => (x.themes || []).includes('holiday');
+  for (const s of STICKERS.filter(x => !isHoliday(x))) {
+    const name = s.file.replace('.png','');
+    box.append(h('button',{title:name.replace(/-/g,' '),onclick:()=>addSticker(name)},
+      h('img',{src:'art/stickers/' + s.file,alt:name})));
+  }
+  const hol = STICKERS.filter(isHoliday); if (!hol.length) return;
+  box.append(h('div',{class:'subh',style:'grid-column:1/-1;margin:10px 0 2px'}, 'Holidays and seasons'));
+  const grid = h('div',{class:'holstickers',style:'grid-column:1/-1'});
+  for (const s of hol) { const name = s.file.replace('.png','');
+    grid.append(h('button',{title:s.label + ' (' + s.when + ')',onclick:()=>addSticker(name)}, h('img',{src:'art/stickers/' + s.file,alt:''}), h('span',{}, s.label))); }
+  box.append(grid);
+}""")
+s = s.replace('</style>', """.holstickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.holstickers button{height:auto;min-height:76px;flex-direction:column;justify-content:flex-start;gap:4px;background:#fff;color:#4a4a4a}
+.holstickers button:hover{background:#f3edfb}
+.holstickers img{height:42px;width:auto}
+.holstickers span{font-size:9.5px;line-height:1.15;text-align:center}
+</style>""", 1)
+# their fills are part see-through (so a recoloured one keeps its drawing); in its own colours a
+# holiday sticker is backed with white, so it looks the same on every page
+rep("""  if (el.tint) im = tinted(im, el.name, el.tint);""", """  if (el.tint) im = tinted(im, el.name, el.tint);
+  else if ((STICKERS.find(x => x.file === el.name + '.png') || {}).label) im = backed(im, el.name);""")
+rep("""const TINTED = {};""", """const TINTED = {};
+function backed(im, name){
+  const key = name + '|backed';
+  if (!TINTED[key]) {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'), white = tinted(im, name, '#ffffff');
+    for (let i = 0; i < 4; i++) x.drawImage(white, 0, 0);
+    x.drawImage(im, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; TINTED[key] = c;
+  }
+  return TINTED[key];
+}""")
+# a new sticker lands in the first free spot: clear of the words, the logo and other stickers
+rep("""  const taken = S.els.filter(e => e.type === 'sticker').length;
+  const at = spots[taken % spots.length];
+  S.els.push({ id:'sticker-' + Date.now(), type:'sticker', name, x:at[0], y:at[1], w:sw,""", """  const taken = S.els.filter(e => e.type === 'sticker').length;
+  let at = spots[taken % spots.length], size = sw;
+  if ((STICKERS.find(x => x.file === name + '.png') || {}).label) {
+    size = w*0.2; const hgt = size*(im ? im.naturalHeight/im.naturalWidth : 1), L = w*0.055, R = w*0.945 - size, low = hh*0.89 - hgt, mid = (hh - hgt)/2, T = hh*0.04;
+    const busy = S.els.filter(e => e.type !== 'fade' && e.type !== 'rule' && !(e.type === 'sticker' && /^footer|^fine-waves|^orbit|^mesh|^grid/.test(e.name || ''))).map(e => bbox(ctx, e.type === 'text' ? Object.assign({}, e) : e));
+    const hits = ([x, y]) => busy.reduce((n, b) => n + Math.max(0, Math.min(x + size, b.x + b.w) - Math.max(x, b.x)) * Math.max(0, Math.min(y + hgt, b.y + b.h) - Math.max(y, b.y)), 0);
+    at = [[R, low], [R, T], [L, low], [L, T], [R, mid], [(w - size)/2, low], [(w - size)/2, T], [L, mid]].map(p => [p, hits(p)]).sort((a, b) => a[1] - b[1])[0][0];
+  }
+  S.els.push({ id:'sticker-' + Date.now(), type:'sticker', name, x:at[0], y:at[1], w:size,""")
+
 # ================= fonts / boot =================
 i = s.index("  try { await Promise.all([document.fonts.load('400 40px \"Anton\"'),"); j = s.index("catch {}", i) + len("catch {}")
 s = s[:i] + ("  try { await Promise.all(['300 40px','400 40px','600 40px','700 40px','900 40px'].map(f => document.fonts.load(`${f} \"Titillium Web\"`))\n"
