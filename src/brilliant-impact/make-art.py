@@ -322,6 +322,79 @@ def torn_frame(name):
     shadow = Image.new('RGBA', (w, h)); shadow.putalpha(im.getchannel('A').point(lambda a: a * 0.35)); shadow = shadow.filter(ImageFilter.GaussianBlur(8))
     Image.alpha_composite(shadow, im).save(art('stickers', name + '.png')); STICKERS.append({ 'file': name + '.png', 'themes': ['scrapbook', 'frame'] })
 
+# ---------- from their whiteboard (November 2026): crumpled paper, orbs, blue facets, felt marker ----------
+def crumple(name, seed):
+    """Their grey crumpled paper: big soft facets, each shaded across its width, with paper grain."""
+    rng = random.Random(seed); step = 330; pts = []
+    for y in range(-step, H + step * 2, step):
+        for x in range(-step, W + step * 2, step): pts.append((x + rng.uniform(-0.45, 0.45) * step, y + rng.uniform(-0.45, 0.45) * step))
+    pts = np.array(pts); out = np.full((H, W), 236.0); yy, xx = np.mgrid[0:H, 0:W]
+    for t in Delaunay(pts).simplices:
+        q = pts[t]; m = Image.new('1', (W, H)); ImageDraw.Draw(m).polygon([tuple(v) for v in q], fill=1); m = np.asarray(m)
+        if not m.any(): continue
+        ang = rng.uniform(0, 2 * math.pi); d = ((xx - q[:, 0].mean()) * math.cos(ang) + (yy - q[:, 1].mean()) * math.sin(ang)) / step
+        out[m] = (236 + rng.uniform(-9, 9) + np.clip(d, -1, 1) * 11)[m]
+    im = Image.fromarray(np.clip(out, 205, 252).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.4)).convert('RGB')
+    grain(im, 4, seed).save(art('pages', name + '.jpg'), quality=90)
+
+def orbs(name, seed):
+    """Blurred colour orbs at the edges of a white page, one of them in fine vertical stripes."""
+    im = Image.new('RGB', (W, H), (255, 255, 255))
+    for c, x, y, rx, ry, b in [((127, 84, 194), 0.96, 0.05, 300, 260, 70), ((5, 149, 206), 0.80, 0.13, 190, 150, 60), ((226, 72, 225), 1.0, 0.24, 120, 130, 60),
+                               ((120, 235, 250), 0.98, 0.72, 190, 170, 70), ((5, 149, 206), 1.04, 0.80, 170, 130, 60), ((127, 84, 194), 1.02, 0.88, 110, 70, 50)]:
+        lay = Image.new('L', (W, H)); ImageDraw.Draw(lay).ellipse([x * W - rx, y * H - ry, x * W + rx, y * H + ry], fill=205)
+        im = Image.composite(Image.new('RGB', (W, H), c), im, lay.filter(ImageFilter.GaussianBlur(b)))
+    stripes = Image.new('L', (W, H)); d = ImageDraw.Draw(stripes)
+    for x in range(0, W, 14): d.line([(x, 0), (x, H)], fill=120, width=4)
+    zone = Image.new('L', (W, H)); ImageDraw.Draw(zone).ellipse([W * 0.62, -H * 0.06, W * 1.2, H * 0.26], fill=255)
+    zone = zone.filter(ImageFilter.GaussianBlur(40))
+    mask = Image.fromarray((np.asarray(stripes).astype(float) * np.asarray(zone) / 255).astype(np.uint8))
+    im = Image.composite(Image.new('RGB', (W, H), (255, 255, 255)), im, mask)
+    grain(im, 3, seed).save(art('pages', name + '.jpg'), quality=90)
+
+def rising(cx, cy, j):
+    # their blue variant: white above, facets deepening to brand blue and violet along the foot
+    t = max(0, min(1, (cy - 0.71) / 0.28 + j * 0.08))
+    stops = [(0, (252, 254, 255)), (0.25, (222, 241, 251)), (0.5, (140, 208, 238)), (0.75, (5, 149, 206)), (1, (74, 70, 176))]
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        if t <= b: return mix(ca, cb, (t - a) / (b - a))
+    return stops[-1][1]
+
+def felt(name, strokes, w, h, colour, width, themes, alpha=255):
+    """Felt-tip marker: smooth strokes with round ends, the way their whiteboard marks are drawn."""
+    s = 3; im = Image.new('RGBA', (w * s, h * s)); d = ImageDraw.Draw(im); r = width * s / 2
+    for pts in strokes:
+        dense = []
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            n = max(2, int(math.hypot(x1 - x0, y1 - y0) / min(2, width / 5)))
+            dense += [(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n + 1)]
+        for x, y in dense: d.ellipse([x * s - r, y * s - r, x * s + r, y * s + r], fill=colour + (alpha,))
+    save(im.resize((w, h), Image.LANCZOS), name, themes)
+
+def block(name, colour, seed=3):
+    """A solid marker block to put one word on: overlapping felt passes, slanted, uneven at the ends."""
+    rng = random.Random(seed); s = 3; w, h = 800, 210; im = Image.new('RGBA', (w * s, h * s)); d = ImageDraw.Draw(im); r = 25 * s
+    for k in range(5):
+        y = (38 + k * 33) * s; x0, x1 = (40 + rng.uniform(-14, 18)) * s, (w - 40 + rng.uniform(-18, 14)) * s; rise = 9 * s
+        for t in np.linspace(0, 1, 700):
+            x = x0 + (x1 - x0) * t; yy = y + rise * (0.5 - t) + 2 * s * math.sin(t * 5 + k)
+            d.ellipse([x - r, yy - r, x + r, yy + r], fill=colour + (255,))
+    save(im.resize((w, h), Image.LANCZOS), name, ['accent'])
+
+def mesh(name, colour):
+    """A wire-mesh ribbon, from the line drawings in their graphic pool."""
+    s = 2; w, h = 700, 420; im = Image.new('RGBA', (w * s, h * s)); d = ImageDraw.Draw(im)
+    f = lambda u, v: ((40 + u * 620) * s, (210 + 95 * math.sin(u * 5.4 + v * 1.5) * (0.35 + 0.65 * u) + (v - 0.5) * 210 * math.cos(u * 2.6)) * s)
+    for v in np.linspace(0, 1, 22): d.line([f(u, v) for u in np.linspace(0, 1, 90)], fill=colour + (150,), width=2 * s)
+    for u in np.linspace(0, 1, 34): d.line([f(u, v) for v in np.linspace(0, 1, 24)], fill=colour + (90,), width=s)
+    save(im.resize((w, h), Image.LANCZOS), name, ['lines'])
+
+def grid_patch(name, colour):
+    im = Image.new('RGBA', (330, 330)); d = ImageDraw.Draw(im)
+    for k in range(0, 321, 32):
+        d.line([(k + 4, 4), (k + 4, 324)], fill=colour + (150,), width=2); d.line([(4, k + 4), (324, k + 4)], fill=colour + (150,), width=2)
+    save(im, name, ['lines'])
+
 # ---------- logo pieces ----------
 def logos():
     out = OUT/'brand'; out.mkdir(parents=True, exist_ok=True)
@@ -349,7 +422,8 @@ if __name__ == '__main__':
     im = Image.open(art('pages', 'grain.jpg')); lines_overlay(im, 3).save(art('pages', 'grain-lines.jpg'), quality=90)
     blobs('pastel', [((250, 214, 150), 0.25, 0.15, 260), ((170, 160, 245), 0.85, 0.2, 320), ((235, 160, 230), 0.5, 0.5, 360), ((180, 170, 240), 0.1, 0.65, 300), ((240, 120, 140), 0.85, 0.92, 280), ((255, 225, 235), 0.45, 0.85, 260)], (238, 214, 240), 9, noise=10, blur=130)
     watercolor('liberty', 2); paper('paper', 6)
-    json.dump({ 'w': W, 'h': H, 'pages': ['lowpoly', 'lowpoly-band', 'lavender', 'grain', 'grain-lines', 'pastel', 'liberty', 'paper'] }, open(art('pages', 'index.json'), 'w'))
+    crumple('crumple', 8); orbs('orbs', 4); lowpoly('rising', rising, 13, step=165)
+    json.dump({ 'w': W, 'h': H, 'pages': ['lowpoly', 'lowpoly-band', 'lavender', 'grain', 'grain-lines', 'pastel', 'liberty', 'paper', 'crumple', 'orbs', 'rising'] }, open(art('pages', 'index.json'), 'w'))
 
     highlight('brush-teal', 1); highlight('brush-teal-short', 2, w=520, h=150); highlight('brush-teal-double', 3, w=760, h=230, passes=3); highlight('brush-magenta', 4, colour=MAGENTA)
     arrow('arrow-blue', 2); arrow('arrow-purple', 5, colour=PURPLE); zigzag('zigzag-teal', 3)
@@ -359,5 +433,12 @@ if __name__ == '__main__':
     sparkles('sparkles', [(70, 80, 70), (190, 40, 30), (200, 150, 40)], 260, 210, ['quote', 'sparkle'])
     orbit('orbit'); quote_marks('quote-marks'); social('social-icons'); fine_waves('fine-waves'); fine_waves('fine-waves-blue', BLUE)
     megaphone('megaphone'); notebook('notebook'); bulb_doodle('bulb-doodle'); footer_line('footer-line'); torn_frame('torn-frame')
+    block('block-purple', PURPLE); block('block-blue', BLUE)
+    felt('arrow-felt', [[(20, 120), (120, 60), (95, 125), (215, 60), (190, 120), (330, 50)], [(262, 34), (332, 48), (302, 112)]], 360, 160, TEAL, 24, ['arrow'])
+    felt('check-felt', [[(24, 92), (66, 136), (150, 28)]], 176, 164, PURPLE, 24, ['accent'])
+    felt('scribble-ball', [[(150 + (88 + 24 * math.sin(a * 1.7)) * math.cos(a * 1.31), 110 + (62 + 18 * math.cos(a * 2.3)) * math.sin(a * 1.13)) for a in np.linspace(0, 62, 1300)]], 300, 220, BLUE, 3, ['doodle'])
+    felt('scribble-magenta', [[(24 + t * 262 + 26 * math.sin(t * 55), 100 + 74 * math.cos(t * 55) * (0.75 + 0.25 * math.sin(t * 9))) for t in np.linspace(0, 1, 900)]], 320, 200, MAGENTA, 5, ['doodle'])
+    felt('question-felt', [[(96 + 66 * math.cos(a), 96 + 66 * math.sin(a)) for a in np.linspace(-2.9, 0.9, 60)] + [(104, 182), (98, 226)], [(98, 286), (99, 287)]], 200, 320, (1, 200, 222), 32, ['doodle'])
+    mesh('mesh-purple', PURPLE); grid_patch('grid-magenta', MAGENTA)
     json.dump(STICKERS, open(art('stickers', 'index.json'), 'w'))
-    print(len(STICKERS), 'stickers, 8 pages')
+    print(len(STICKERS), 'stickers, 11 pages')

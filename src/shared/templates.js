@@ -235,6 +235,12 @@ function tplSpec(t, p, photos, head){
       if (s.photos && !photos.length) return null;
       const head = String(o.headline || '').trim();
       if (s.headline && !head) return null;
+      // a quote has to be in the caption word for word, and a list has to fill every line: without
+      // them the template would be left showing its own sample words
+      const same = x => String(x || '').toLowerCase().replace(/[“”"‘’']/g, '').replace(/\s+/g, ' ').trim();
+      const quote = same(o.quote);
+      if (s.quote && (quote.length < 12 || !same(p && p.post).includes(quote))) return null;
+      if (s.items && (o.items || []).filter(x => String(x || '').trim()).length < s.items + (s.body ? 1 : 0)) return null;
       const sp = tplSpec(t, p, photos, head);
       sp.label = 'AI: ' + t.name; sp.items = o.items || []; sp.quote = o.quote || '';
       return sp;
@@ -280,16 +286,19 @@ async function tplCarousel(post, plan, offered, kit){
     const set = tplById(i === 0 ? rec.first : rec.rest);
     if (set && !set.archivedAt) return set;
     const a = ai[i] && /^tpl:/.test(String(ai[i].template || '')) && tplById(ai[i].template.slice(4));
-    if (a) return a;
+    // a slide brings a title and text only, so a template that needs a quote or a list can't be one
+    const fits = t => !(t.data.slots || {}).quote && !(t.data.slots || {}).items;
+    if (a && fits(a)) return a;
     // templates marked with a carousel role (cover, point, closing) take their own place
-    const role = r => all.filter(x => x.data.role === r);
+    const role = r => all.filter(x => x.data.role === r && fits(x));
     if (role('cover').length) {
       const last = i === slides.length - 1 && /comment|share|tag|your turn|next step|let us know|tell us/i.test((slides[i].title || '') + ' ' + (slides[i].text || ''));
       const set = i === 0 ? role('cover') : last && role('closing').length ? role('closing') : role('point').length ? role('point') : role('cover');
       return set[(i ? i - 1 : 0) % set.length];
     }
-    if (i === 0) return withHead[0] || all[0];
-    return bare.length ? bare[(i - 1) % bare.length] : all[i % all.length];
+    const ok = all.filter(fits).length ? all.filter(fits) : all;
+    if (i === 0) return withHead.find(fits) || ok[0];
+    return bare.length ? bare[(i - 1) % bare.length] : ok[i % ok.length];
   };
   const built = [];
   for (let i = 0; i < slides.length; i++) {

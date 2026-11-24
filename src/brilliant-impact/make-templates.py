@@ -159,6 +159,39 @@ add('bi-scrapbook', 'Scrapbook photo',
     'One photo in a torn paper frame on scrapbook paper, with a megaphone, marker hatching and a notebook. For announcements, a website or project they want to show off, and behind the scenes. Needs one real photo; the headline is a short line in purple marker.',
     state('paper', els, template='photo'), photos=1)
 
+# ---------- three from their whiteboard (November 2026) ----------
+def block(art='block-purple'): return { 'style':'brush', 'art':art, 'color':PURPLE, 'alpha':1, 'size':0.1 }
+
+# 13. "Turning ideas into action": crumpled paper, heavy capitals, the key word on a marker block
+els = [txt('deco-1', 'brilliantimpact.com', 90, 70, 420, 30, font='sans', weight=700, lh=1.0), txt('deco-2', '@BrilliantImpact', 570, 70, 420, 30, font='sans', weight=700, align='right', lh=1.0),
+       txt('headline', 'Turn your ideas into', 90, 250, 900, 158, weight=900, upper=True, lh=0.94, fit={ 'mode':'box', 'max':158, 'min':60, 'maxH':0.29 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.15 }),
+       txt('sub', 'action', 128, 640, 820, 150, weight=900, color='#ffffff', upper=True, lh=1.0, shade=block(), fit={ 'mode':'line', 'max':150, 'min':56 }, stack={ 'id':'st', 'i':1, 'gap':0.035, 'anchor':'top', 'at':0.15 }),
+       txt('body', 'Clear words help the right people see what your ministry makes possible.', 90, 860, 800, 52, font='sans', weight=400, lh=1.3, fit={ 'mode':'box', 'max':52, 'min':34, 'maxH':0.16 }, stack={ 'id':'st', 'i':2, 'gap':0.05, 'anchor':'top', 'at':0.15 }),
+       sticker('arrow', 'arrow-felt', 830, 1120, 190)] + footer()
+add('bi-big-idea', 'Big idea',
+    'Heavy grey capitals on crumpled paper with the key word in white on a solid purple marker block, and a supporting sentence under it. For calls to action, practical advice and bold reminders, as a single graphic or on every slide of a carousel. '
+    'Write the headline as "main words / key word"; the key word is one word, two at most, for example "Turn your ideas into / action".', state('crumple', els))
+
+# 14. The thoughtful question: a white page with blurred colour, line art and a marker loop
+els = [sticker('mesh', 'mesh-purple', 280, 70, 400, 0.06), sticker('mark', 'question-felt', 100, 76, 122, -0.1), sticker('grid', 'grid-magenta', 880, 1030, 130),
+       txt('headline', 'What do your donors', 100, 440, 880, 124, weight=300, lh=1.02, fit={ 'mode':'box', 'max':124, 'min':52, 'maxH':0.25 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.28 }),
+       txt('sub', 'remember?', 150, 700, 780, 104, font='hand', weight=400, color=PURPLE, lh=1.0, shade={ 'style':'ring', 'art':'circle-purple', 'color':MAGENTA, 'alpha':1, 'size':0 }, fit={ 'mode':'line', 'max':104, 'min':48 }, stack={ 'id':'st', 'i':1, 'gap':0.06, 'anchor':'top', 'at':0.28 }),
+       txt('body', 'A number, or the face of one person whose life changed?', 100, 920, 720, 50, font='sans', weight=400, lh=1.3, fit={ 'mode':'box', 'max':50, 'min':34, 'maxH':0.13 }, stack={ 'id':'st', 'i':2, 'gap':0.085, 'anchor':'top', 'at':0.28 })] + footer()
+add('bi-question', 'Big question',
+    'One question to the reader in light grey type on a white page with blurred brand colour at two corners and line art, its key word in purple marker inside a drawn loop. For engagement posts, conversation starters and thoughtful questions; the headline must be a question. '
+    'Write it as "main words / key word?" with a key word of one or two short words, for example "What do your donors / remember?".', state('orbs', els))
+
+# 15. Three takeaways: the only page that holds a three point list, ticked in marker
+els = [txt('headline', 'Three signs your story is', 90, 110, 900, 112, upper=True, lh=0.96, fit={ 'mode':'box', 'max':112, 'min':54, 'maxH':0.2 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.08 }),
+       txt('sub', 'working', 110, 350, 860, 100, font='hand', weight=400, color=PURPLE, upper=True, lh=1.05, shade=brush(), fit={ 'mode':'line', 'max':100, 'min':48 }, stack={ 'id':'st', 'i':1, 'gap':0.008, 'anchor':'top', 'at':0.08 })]
+for k, t in enumerate(['Donors can retell it in one sentence', 'The people you serve are at the center of it', 'It ends with a clear ask']):
+    y = 530 + k*165
+    els += [sticker('tick-%d' % (k+1), 'check-felt', 96, y - 8, 92), txt('item-%d' % (k+1), t, 226, y, 760, 54, font='sans', weight=700, lh=1.2, fit={ 'mode':'box', 'max':54, 'min':36, 'maxH':0.105 })]
+els += footer('lockup-white'); els[-1]['tint'] = '#ffffff'
+add('bi-three', 'Three takeaways',
+    'A headline with its accent in purple marker over exactly three short points, each ticked in marker, on a white page rising to blue low-poly facets. For tips, signs, steps and reasons that fit on one graphic. '
+    'Write the headline as "main words / accent" and give exactly three points in items, at most 9 words each, true to the caption.', state('rising', els), fallback=False)
+
 old = {}
 try: old = { t['id']: t['data'].get('thumb') for t in json.load(open(OUT))['templates'] }
 except Exception: pass
