@@ -364,7 +364,7 @@ let EMBED_API = null;
     const fromAI = plan ? (plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean) : [];
     const own = STUDIO.specsFor(postLike(post), offered);
     // anything already made this quarter (same layout and photo) goes to the back
-    const all = preferFresh(fromAI.length ? fromAI.concat(own) : own.slice(i % Math.min(3, own.length || 1)).concat(own), post.iso, post.id);
+    const all = varietyOnly(preferFresh(fromAI.length ? fromAI.concat(own) : own.slice(i % Math.min(3, own.length || 1)).concat(own), post.iso, post.id), post, fromAI.length > 0);
     if (!all.length) throw new Error('No layout fits this post yet');
     const first = Object.assign({}, all[0]);
     if (!first.frame && order.length) first.frame = order[i % order.length];
@@ -480,7 +480,7 @@ let EMBED_API = null;
           if (CTX.iso !== post.iso) { CTX.iso = post.iso; CTX.offered = new Set(); }
           // the art director's options first, then the studio's own to make three
           const fromAI = plan ? varietySpread((plan.options || []).map(o => STUDIO.specFromAI(o, postLike(post))).filter(Boolean)) : [];
-          const all = preferFresh(fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered)), post.iso, post.id);
+          const all = varietyOnly(preferFresh(fromAI.concat(STUDIO.specsFor(postLike(post), CTX.offered)), post.iso, post.id), post, fromAI.length > 0);
           const specs = all.slice(0, 3);
           assignFrames(specs);
           // "all": one option in each look, to compare them on the same post
