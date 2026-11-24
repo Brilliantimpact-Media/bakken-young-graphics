@@ -2755,7 +2755,7 @@
        "type": "sticker",
        "name": "zigzag-teal",
        "x": -40,
-       "y": 1010,
+       "y": 1120,
        "w": 170,
        "rot": 0
       },
@@ -2834,7 +2834,7 @@
         "mode": "box",
         "max": 58,
         "min": 36,
-        "maxH": 0.28
+        "maxH": 0.22
        },
        "stack": {
         "id": "st",
@@ -2914,17 +2914,17 @@
        "id": "spark-1",
        "type": "sticker",
        "name": "sparkles",
-       "x": 770,
-       "y": 980,
-       "w": 230,
+       "x": 780,
+       "y": 1050,
+       "w": 220,
        "rot": 0
       },
       {
        "id": "spark-2",
        "type": "sticker",
        "name": "sparkle",
-       "x": 120,
-       "y": 200,
+       "x": 100,
+       "y": 110,
        "w": 100,
        "rot": 0
       },
@@ -2956,14 +2956,14 @@
         "mode": "box",
         "max": 92,
         "min": 44,
-        "maxH": 0.24
+        "maxH": 0.2
        },
        "stack": {
         "id": "st",
         "i": 0,
         "gap": 0,
         "anchor": "top",
-        "at": 0.27
+        "at": 0.22
        }
       },
       {
@@ -2994,14 +2994,14 @@
         "mode": "box",
         "max": 92,
         "min": 44,
-        "maxH": 0.16
+        "maxH": 0.13
        },
        "stack": {
         "id": "st",
         "i": 1,
         "gap": 0.004,
         "anchor": "top",
-        "at": 0.27
+        "at": 0.22
        }
       },
       {
@@ -3031,15 +3031,15 @@
        "fit": {
         "mode": "box",
         "max": 52,
-        "min": 36,
-        "maxH": 0.24
+        "min": 34,
+        "maxH": 0.18
        },
        "stack": {
         "id": "st",
         "i": 2,
         "gap": 0.04,
         "anchor": "top",
-        "at": 0.27
+        "at": 0.22
        }
       },
       {
@@ -3188,7 +3188,7 @@
         "i": 0,
         "gap": 0,
         "anchor": "top",
-        "at": 0.345
+        "at": 0.32
        }
       },
       {
@@ -3227,7 +3227,7 @@
         "i": 1,
         "gap": 0.012,
         "anchor": "top",
-        "at": 0.345
+        "at": 0.32
        }
       },
       {

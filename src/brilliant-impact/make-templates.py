@@ -197,19 +197,19 @@ add('bi-three', 'Three takeaways',
 
 # ---------- slides and words-only pages that let every look be used (November 2026) ----------
 # 16. The lavender set's other slide: the title in blue marker, then the slide's text
-els = [sticker('zig-l', 'zigzag-teal', -40, 1010, 170), sticker('zig-r', 'zigzag-teal', 880, 190, 220),
+els = [sticker('zig-l', 'zigzag-teal', -40, 1120, 170), sticker('zig-r', 'zigzag-teal', 880, 190, 220),
        txt('headline', 'Say it simply', 130, 330, 820, 112, font='hand', weight=400, color=BLUE, upper=True, lh=1.04, fit={ 'mode':'box', 'max':112, 'min':52, 'maxH':0.3 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.25 }),
-       txt('body', 'If a new donor cannot explain your work in a sentence, simplify it.', 130, 640, 790, 58, font='sans', weight=400, lh=1.32, fit={ 'mode':'box', 'max':58, 'min':36, 'maxH':0.28 }, stack={ 'id':'st', 'i':1, 'gap':0.04, 'anchor':'top', 'at':0.25 }),
+       txt('body', 'If a new donor cannot explain your work in a sentence, simplify it.', 130, 640, 790, 58, font='sans', weight=400, lh=1.32, fit={ 'mode':'box', 'max':58, 'min':36, 'maxH':0.22 }, stack={ 'id':'st', 'i':1, 'gap':0.04, 'anchor':'top', 'at':0.25 }),
        logo('lockup', x=W/2 - 160, w=320, y=H - 200)]
 add('bi-tips-point', 'Tips point',
     'A middle or last slide of a carousel on their lavender page: the point as a short title in blue marker capitals, then a supporting sentence. Goes with Tips cover when the slides are not numbered. The headline is the title with no slash; the slide’s own text is the supporting sentence.',
     state('lavender', els), fallback=False, role='point')
 
 # 17. The pastel set's slide: the title in dark serif with its last words in purple italics, then the text
-els = [sticker('spark-1', 'sparkles', 770, 980, 230), sticker('spark-2', 'sparkle', 120, 200, 100),
-       txt('headline', 'Show one person,', 110, 400, 860, 92, font='serif', weight=500, color=INK, align='center', lh=1.14, fit={ 'mode':'box', 'max':92, 'min':44, 'maxH':0.24 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.27 }),
-       txt('sub', 'not a total', 110, 560, 860, 92, font='serif', weight=500, italic=True, color=PURPLE, align='center', lh=1.14, fit={ 'mode':'box', 'max':92, 'min':44, 'maxH':0.16 }, stack={ 'id':'st', 'i':1, 'gap':0.004, 'anchor':'top', 'at':0.27 }),
-       txt('body', 'A single story from the people you serve says more than a summary.', 150, 760, 780, 52, font='sans', weight=400, color=INK, align='center', lh=1.34, fit={ 'mode':'box', 'max':52, 'min':36, 'maxH':0.24 }, stack={ 'id':'st', 'i':2, 'gap':0.04, 'anchor':'top', 'at':0.27 }),
+els = [sticker('spark-1', 'sparkles', 780, 1050, 220), sticker('spark-2', 'sparkle', 100, 110, 100),
+       txt('headline', 'Show one person,', 110, 400, 860, 92, font='serif', weight=500, color=INK, align='center', lh=1.14, fit={ 'mode':'box', 'max':92, 'min':44, 'maxH':0.2 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.22 }),
+       txt('sub', 'not a total', 110, 560, 860, 92, font='serif', weight=500, italic=True, color=PURPLE, align='center', lh=1.14, fit={ 'mode':'box', 'max':92, 'min':44, 'maxH':0.13 }, stack={ 'id':'st', 'i':1, 'gap':0.004, 'anchor':'top', 'at':0.22 }),
+       txt('body', 'A single story from the people you serve says more than a summary.', 150, 760, 780, 52, font='sans', weight=400, color=INK, align='center', lh=1.34, fit={ 'mode':'box', 'max':52, 'min':34, 'maxH':0.18 }, stack={ 'id':'st', 'i':2, 'gap':0.04, 'anchor':'top', 'at':0.22 }),
        logo('mark', x=W/2 - 24, w=48, y=H - 140)]
 add('bi-pastel-point', 'Pastel point',
     'A middle or last slide of a carousel on their soft pastel gradient: a title in dark serif, its last words in purple italics, and a supporting sentence under it. Goes with Pastel encouragement as the cover. Write the headline as "first words / italic words"; the slide’s own text is the supporting sentence.',
@@ -218,8 +218,8 @@ add('bi-pastel-point', 'Pastel point',
 # 18. Their scrapbook page with words in the torn frame, for a post with no photo
 els = [sticker('frame', 'torn-frame', 110, 290, 880, -0.02), sticker('mega', 'megaphone', 40, 90, 330, -0.12), sticker('sound', 'soundwave', 330, 110, 330, -0.2),
        sticker('hatch', 'hatch-grey', 30, 1010, 200), sticker('book', 'notebook', 770, 880, 240, 0.08),
-       txt('headline', 'One word', 230, 440, 640, 120, upper=True, align='center', lh=0.98, fit={ 'mode':'box', 'max':120, 'min':50, 'maxH':0.2 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.345 }),
-       txt('sub', 'check in', 230, 600, 640, 96, font='hand', weight=400, color=PURPLE, upper=True, align='center', lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':96, 'min':42, 'maxH':0.13 }, stack={ 'id':'st', 'i':1, 'gap':0.012, 'anchor':'top', 'at':0.345 }),
+       txt('headline', 'One word', 230, 440, 640, 120, upper=True, align='center', lh=0.98, fit={ 'mode':'box', 'max':120, 'min':50, 'maxH':0.2 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.32 }),
+       txt('sub', 'check in', 230, 600, 640, 96, font='hand', weight=400, color=PURPLE, upper=True, align='center', lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':96, 'min':42, 'maxH':0.13 }, stack={ 'id':'st', 'i':1, 'gap':0.012, 'anchor':'top', 'at':0.32 }),
        txt('body', 'How would you describe this season of ministry?', 260, 1000, 480, 44, font='sans', weight=400, lh=1.28, fit={ 'mode':'box', 'max':44, 'min':30, 'maxH':0.15 })] + footer()
 add('bi-scrapbook-words', 'Scrapbook words',
     'Their scrapbook page with words instead of a photo: a short headline in grey capitals inside the torn paper frame, its accent in purple marker, with the megaphone and notebook doodles and one short supporting sentence. For announcements, invitations, check ins and behind the scenes. Write the headline as "main words / accent", at most 6 words.',
