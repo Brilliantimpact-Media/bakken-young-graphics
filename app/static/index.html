@@ -2893,11 +2893,14 @@ function updateGraphicBar(p){
     return el('button', { 'aria-pressed': String(i === sl), disabled: !!WS.busy, title: s.title || 'Slide ' + (i + 1), onclick: () => { if (WS.busy) return; ST.open.slide = i; updateGraphicBar(p); studioDo('open'); } },
       el('span', { class:'sq' }, g && g.graphic ? el('img', { src: g.graphic.url, alt:'' }) : String(i + 1)), 'Slide ' + (i + 1)); }));
 }
+// the templates on every post that's open here, so a studio can turn through its looks
+const nearbyTemplates = () => Object.values(ST.months).filter(m => m.slug === ST.slug).flatMap(m => (m.data && m.data.posts) || []).filter(p => p.status !== 'rejected' && anyGraphic(p)).map(p => ({ postId: p.id, iso: p.iso,
+  ids: (p.format === 'carousel' ? (p.slideGraphics || []).map(g => g && g.graphic && g.design) : [p.design]).map(d => (((d && d.state && d.state.bg) || {}).tpl || {}).id).filter(Boolean) })).filter(x => x.ids.length);
 function studioDo(type){
   const p = ST.open && findPost(ST.open.id); if (!p || !WS.frame || !WS.ready) return;
   if (p.status !== 'approved') { toast('Approve the post first'); return; }
   WS.busy = type; WS.note = ''; updateGraphicBar(p);
-  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), slide: slideOn(p), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), nearby: nearbyTemplates(), slide: slideOn(p), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
 }
 function attachSaved(msg){
   const p = findPost(msg.postId); if (!p) return;
@@ -3078,8 +3081,8 @@ function onGenMessage(msg){
       // the slides as they are now: one that was removed meanwhile, or got an image, is left alone
       const idx = p.slides.map((sl, i) => only.includes(sl.id) && !(((p.slideGraphics || [])[i] || {}).graphic) ? i : -1).filter(i => i >= 0);
       if (!idx.length) return genDone();
-      GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'slides', post: clone(p), only: idx, style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
-    } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+      GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'slides', post: clone(p), nearby: nearbyTemplates(), only: idx, style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], nearby: nearbyTemplates(), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (GEN.relogo.has(GEN.cur)) {
     if (msg.type === 'opened') GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'save', post: clone(findPost(GEN.cur)), slide: msg.slide }, location.origin);
@@ -3178,7 +3181,7 @@ function onBatchMessage(msg){
     if (!msg.canGenerate) { BATCH.msg.textContent = 'This client’s studio can’t build graphics on its own yet. Open each post to design it by hand.'; finishBatch(); return; }
     BATCH.started = true; clearTimeout(BATCH.readyT);
     BATCH.msg.textContent = 'Building\u2026';
-    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set, style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set, nearby: nearbyTemplates(), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (msg.type === 'progress') { const r = row(msg.postId); if (r) { r.className = 'st'; r.textContent = 'Building…'; } BATCH.msg.textContent = 'Post ' + (msg.index + 1) + ' of ' + msg.total; }
   if (msg.type === 'saved') {

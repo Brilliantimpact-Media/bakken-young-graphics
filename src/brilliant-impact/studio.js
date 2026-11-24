@@ -15,6 +15,15 @@ const STUDIO = {
   slideTextSub: true,
   // a template's lines sit together until someone drags one; then each is its own text box
   looseStacks: true,
+  // Each page is a look. Generation turns through them, so posts near each other on the calendar
+  // are never on the same one (src/shared/variety.js).
+  templateLook: t => { const bg = (t.data.state || {}).bg || {}; return bg.kind === 'photo' ? 'photo' : ({ 'lowpoly-band':'lowpoly', 'grain-lines':'grain' })[bg.ground] || bg.ground; },
+  templateFits(t, p){
+    const words = [p.title, p.hook, p.description, p.post].join(' ');
+    if (this.templateLook(t) === 'liberty') return /independence day|memorial day|veterans? day|fourth of july|july 4|patriot|presidents.? day|flag day|constitution/i.test(words);
+    if (t.id === 'bi-question') return p.bucket === 'Engagement' || /\?/.test((p.hook || '') + (p.title || ''));
+    return true;
+  },
   templateRules: 'Give three different options using three different templates, each true to the post. Their graphics are mostly words on their own designed pages, so a photo is never required. ' +
     'Follow each template’s own description of when to use it. Write headlines the way their graphics do: a short punchy line with its key word or phrase after a slash as the accent, for example "Ready to fix the / gap?" or "Website feels / off". ' +
     'Use a quote template only for a real quote that appears in the caption, copied exactly into quote, with the speaker’s name as the headline. ' +
@@ -28,6 +37,22 @@ const STUDIO = {
     'Use the Closing slide only when the last slide asks people to comment, share or take a next step. ' +
     'Headlines: for Statement, Point and Big idea templates, the slide’s title as "main words / accent", splitting only where the accent is a complete word or phrase that lands the point; never split a phrase in the middle. ' +
     'For Tips slide the headline is ONE short label (One, Two, Three); for Gradient tip it is the tip itself with no slash. Never repeat the slide text in the headline.',
+  carouselRulesFor(looks){
+    const SETS = {
+      lowpoly: 'the purple low-poly set: Statement for the cover, then Point and Point, light for the middle slides, with the Closing slide last only when the last slide asks people to comment or share',
+      lavender: 'the lavender set: Tips cover for the cover, then Tips slide for each numbered tip, or Tips point for slides that aren’t numbered tips; use Tips point for a last slide that is an invitation',
+      grain: 'the gradient set: Gradient headline for the cover, then Gradient tip for every other slide',
+      pastel: 'the pastel set: Pastel encouragement for the cover, then Pastel point for every other slide',
+      crumple: 'the crumpled paper set: Big idea for every slide',
+    };
+    return 'Design the carousel slide by slide. Give one option (it is used only as a fallback), then for each slide a template and a headline. ' +
+      'Keep every slide in ONE set so the carousel reads as a piece. The sets open to this carousel (the others are on posts nearby, so they are resting): ' +
+      looks.map(k => SETS[k] || 'the templates on the ' + k + ' page').join('; or ') + '. ' + (looks.length > 1 ? 'Choose the set whose feel best suits this post, and never mix sets. ' : '') +
+      'Every slide after the cover must use a template that holds the slide’s own text, so nothing the slide says is lost; the slide’s text is added for you. ' +
+      'Headlines: the slide’s title as "main words / accent" where the template has a second line, splitting only where the accent is a complete word or phrase that lands the point; never split a phrase in the middle. ' +
+      'For Tips cover write "topic / who or what it is for", with a topic of at most 3 words. For Tips slide the headline is ONE short label (One, Two, Three); for Gradient tip and Tips point it is the title itself with no slash. ' +
+      'Never repeat the slide text in the headline. Never use em dashes.';
+  },
   optionLabel: o => ({ headline:'Statement', photo:'Photo + words', quote:'Quote', list:'Tips', note:'Soft quote', collage:'Collage', logo:'Photo only' })[o.template] || o.template,
   photoTemplates: ['photo', 'logo', 'collage'],
   // from their Canva posts and website: why stories matter for ministries, the signs a brand or

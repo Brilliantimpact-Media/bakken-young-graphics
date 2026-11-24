@@ -32,6 +32,9 @@ export function designKey(design) {
   return tpl + '|' + [...ids].sort().join(',');
 }
 
+// The saved template a graphic was made from, so generation can turn through a client's looks
+export const templateOf = design => ((((design || {}).state || {}).bg || {}).tpl || {}).id || '';
+
 // Every graphic on the client's calendar (the current one on each post or slide; turned-down
 // posts don't count), as gallery items
 export function calendarItems(rows) {
@@ -44,10 +47,10 @@ export function calendarItems(rows) {
       if (p.format === 'carousel' && (p.slideGraphics || []).some(g => g && g.graphic)) {
         p.slideGraphics.forEach((g, i) => {
           if (!g || !g.graphic || !g.graphic.url) return;
-          out.push(Object.assign({}, base, { id: 'post:' + p.id + ':' + i, slide: i, url: g.graphic.url, at: g.graphic.savedAt || '', key: designKey(g.design) }));
+          out.push(Object.assign({}, base, { id: 'post:' + p.id + ':' + i, slide: i, url: g.graphic.url, at: g.graphic.savedAt || '', key: designKey(g.design), tpl: templateOf(g.design) }));
         });
       } else if (p.graphic && p.graphic.url) {
-        out.push(Object.assign({}, base, { id: 'post:' + p.id, url: p.graphic.url, at: p.graphic.savedAt || '', key: designKey(p.design), source: p.graphic.source || '' }));
+        out.push(Object.assign({}, base, { id: 'post:' + p.id, url: p.graphic.url, at: p.graphic.savedAt || '', key: designKey(p.design), tpl: templateOf(p.design), source: p.graphic.source || '' }));
       }
     }
   }

@@ -39,6 +39,7 @@ python3 src/build.py              # writes every studio's index.html
 - `month.js` — the whole-month batch, the zip with captions, and Save to Drive
 - `clear.js`, `zoom.js` — Clear, and scroll/pinch zoom for photos
 - `gallery.js` — in the app: Save to gallery, the leave-without-saving window, and the quarter's repeat check (same layout and photo)
+- `variety.js` — turns through a studio's looks so posts near each other never share one (a studio opts in with `STUDIO.templateLook`)
 - `calendar.css`, `inject.py` — the panels' styles, and the step that adds it all
 
 Each studio has a small adapter, `src/<client>/studio.js`, defining a `STUDIO` object: its

@@ -943,7 +943,7 @@ function drawLogo(ctx, el){
 }
 function drawText(ctx, el){
   const lines = wrapLines(ctx, el);
-  if (el.shade && el.shade.style !== 'none') drawShade(ctx, el.shade, textExtent(ctx, el));
+  if (el.shade && el.shade.style !== 'none' && String(el.text || '').trim()) drawShade(ctx, el.shade, textExtent(ctx, el));
   ctx.save();
   if (el.tilt) { const tb = textExtent(ctx, el), cx = tb.x + tb.w/2, cy = tb.y + tb.h/2; ctx.translate(cx, cy); ctx.rotate(el.tilt); ctx.translate(-cx, -cy); }
   if (el.pill) drawPill(ctx, el);

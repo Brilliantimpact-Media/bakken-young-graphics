@@ -43,13 +43,16 @@ def slots(els, photos=0):
              'items':sum(1 for i in ids if i.startswith('item-')) }
 
 T = []
-def add(id, name, description, st, photos=0, fallback=True, role=None):
+def add(id, name, description, st, photos=0, fallback=True, role=None, slide_only=False, numbered=False):
     # fallback: False keeps a template out of the options offered when AI art direction is off,
     # for templates whose words only the art director can supply (a quote, a closing slide)
     d = { 'state':st, 'slots':slots(st['els'], photos), 'size':'portrait' }
     if not fallback: d['fallback'] = False
     # role: where it goes in a carousel when no one picks (cover first, points, a closing slide)
     if role: d['role'] = role
+    # slide_only: never offered for a single graphic; numbered: its headline is a label (One, Two)
+    if slide_only: d['slideOnly'] = True
+    if numbered: d['numbered'] = True
     T.append({ 'id':id, 'name':name, 'description':description, 'data':d })
 
 # 1. Their carousel cover: big grey capitals, the accent in purple marker on the teal brush
@@ -57,8 +60,8 @@ els = [sticker('arrow', 'arrow-blue', -70, 470, 230),
        txt('headline', 'Ready to fix the', 150, 300, 850, 150, upper=True, lh=0.96, fit={ 'mode':'box', 'max':150, 'min':60, 'maxH':0.36 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.2 }),
        txt('sub', 'gap?', 150, 600, 850, 128, font='hand', weight=400, color=PURPLE, upper=True, lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':128, 'min':48, 'maxH':0.17 }, stack={ 'id':'st', 'i':1, 'gap':0.012, 'anchor':'top', 'at':0.2 })] + footer()
 add('bi-statement', 'Statement',
-    'Their signature look and the usual first choice: big grey capitals on their purple low-poly page with a blue brush arrow, and the key word or phrase in purple marker on a teal brush stroke. '
-    'For bold statements, questions and hooks, and the cover slide of a carousel. Write the headline as "main words / accent", for example "Website feels / off".', state('lowpoly', els), role='cover')
+    'Big grey capitals on their purple low-poly page with a blue brush arrow, and the key word or phrase in purple marker on a teal brush stroke. '
+    'For bold statements and hooks, and the cover slide of a carousel. Write the headline as "main words / accent", for example "Website feels / off".', state('lowpoly', els), role='cover')
 
 # 2. A point slide in their light weight under the violet band: a line of context first, then the
 #    statement and its accent (their "People say we had no idea you did all this" slide)
@@ -105,7 +108,7 @@ els = [txt('headline', 'Marketing is', 90, 470, 900, 112, font='serif', weight=5
        logo('mark-white', x=W/2 - 24, w=48, y=H - 140)]
 add('bi-gradient', 'Gradient headline',
     'A short, thoughtful line in white serif on their blue and purple gradient, its key word on a magenta brush stroke. For one strong idea, a question to the reader, or a value they hold. Write the headline as "first words / key word".',
-    state('grain', els))
+    state('grain', els), role='cover')
 
 # 6. Their numbered tips on the gradient: the tip in serif, the explanation small beneath it
 els = [txt('headline', 'Share it to your personal profile', 90, 420, 900, 92, font='serif', weight=500, color='#ffffff', lh=1.12, fit={ 'mode':'box', 'max':92, 'min':40, 'maxH':0.28 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.3 }),
@@ -113,7 +116,7 @@ els = [txt('headline', 'Share it to your personal profile', 90, 420, 900, 92, fo
        logo('mark-white', x=W/2 - 24, w=48, y=H - 140)]
 add('bi-tip', 'Gradient tip',
     'One tip or point in white serif on their gradient, with a short explanation in small type under it, right aligned. For the middle slides of a tips carousel, or a single practical tip. The headline is the tip itself, with no slash; the explanation is the supporting sentence.',
-    state('grain', els))
+    state('grain', els), role='point')
 
 # 7. Their pastel quote card: dark serif, the last words in purple italics, sparkles and an orbit
 els = [sticker('orbit', 'orbit', 40, 300, 1000, 0), sticker('spark-1', 'sparkles', 760, 880, 250), sticker('spark-2', 'sparkle', 110, 230, 100),
@@ -122,7 +125,7 @@ els = [sticker('orbit', 'orbit', 40, 300, 1000, 0), sticker('spark-1', 'sparkles
        logo('mark', x=W/2 - 24, w=48, y=H - 140)]
 add('bi-pastel', 'Pastel encouragement',
     'A short encouraging line or prayer in dark serif on a soft pastel gradient with sparkles, its last words in purple italics. For faith, encouragement and gentle reflection posts. Write the headline as "first words / italic words".',
-    state('pastel', els))
+    state('pastel', els), role='cover')
 
 # 8. Their tips carousel cover: the topic in blue marker, a line of grey type, fine waves
 els = [sticker('waves-l', 'fine-waves', -60, 1110, 560), sticker('waves-r', 'fine-waves-blue', 560, 1090, 580),
@@ -131,7 +134,7 @@ els = [sticker('waves-l', 'fine-waves', -60, 1110, 560), sticker('waves-r', 'fin
        logo('lockup', x=W/2 - 190, w=380, y=H - 250)]
 add('bi-tips-cover', 'Tips cover',
     'The cover of a tips carousel on their light lavender page: the topic in blue marker, then a line of grey type saying who the tips are for. Write the headline as "topic / who it is for", for example "Time blocking / tips for business owners".',
-    state('lavender', els))
+    state('lavender', els), role='cover')
 
 # 9. A tips slide: a word circled in marker, then the tip in plain type, with teal arrows
 els = [sticker('zig-l', 'zigzag-teal', -40, 640, 170), sticker('zig-r', 'zigzag-teal', 880, 660, 220),
@@ -140,7 +143,7 @@ els = [sticker('zig-l', 'zigzag-teal', -40, 640, 170), sticker('zig-r', 'zigzag-
        logo('lockup', x=W/2 - 160, w=320, y=H - 200)]
 add('bi-tips-slide', 'Tips slide',
     'A middle slide of a tips carousel on their lavender page: a one word label circled in blue marker as the headline (One, Two, Three, or Step 1), then the tip itself in plain type. Never put a phrase or sentence in the headline: it must be one short word or number. The slide’s own text is the tip.',
-    state('lavender', els), fallback=False)
+    state('lavender', els), fallback=False, role='point', slide_only=True, numbered=True)
 
 # 10. Their patriotic quotes: a soft serif quote on the red, white and blue wash, the name in bold capitals
 els = [txt('quote', '“It is impossible to rightly govern the world without God and the Bible.”', 100, 330, 880, 56, font='serif', weight=400, color=GREY, align='center', lh=1.34, fit={ 'mode':'box', 'max':62, 'min':28, 'maxH':0.36 }),
@@ -170,7 +173,7 @@ els = [txt('deco-1', 'brilliantimpact.com', 90, 70, 420, 30, font='sans', weight
        sticker('arrow', 'arrow-felt', 830, 1120, 190)] + footer()
 add('bi-big-idea', 'Big idea',
     'Heavy grey capitals on crumpled paper with the key word in white on a solid purple marker block, and a supporting sentence under it. For calls to action, practical advice and bold reminders, as a single graphic or on every slide of a carousel. '
-    'Write the headline as "main words / key word"; the key word is one word, two at most, for example "Turn your ideas into / action".', state('crumple', els))
+    'Write the headline as "main words / key word"; the key word is one word, two at most, for example "Turn your ideas into / action".', state('crumple', els), role=['cover', 'point'])
 
 # 14. The thoughtful question: a white page with blurred colour, line art and a marker loop
 els = [sticker('mesh', 'mesh-purple', 280, 70, 400, 0.06), sticker('mark', 'question-felt', 100, 76, 122, -0.1), sticker('grid', 'grid-magenta', 880, 1030, 130),
@@ -191,6 +194,36 @@ els += footer('lockup-white'); els[-1]['tint'] = '#ffffff'
 add('bi-three', 'Three takeaways',
     'A headline with its accent in purple marker over exactly three short points, each ticked in marker, on a white page rising to blue low-poly facets. For tips, signs, steps and reasons that fit on one graphic. '
     'Write the headline as "main words / accent" and give exactly three points in items, at most 9 words each, true to the caption.', state('rising', els), fallback=False)
+
+# ---------- slides and words-only pages that let every look be used (November 2026) ----------
+# 16. The lavender set's other slide: the title in blue marker, then the slide's text
+els = [sticker('zig-l', 'zigzag-teal', -40, 1010, 170), sticker('zig-r', 'zigzag-teal', 880, 190, 220),
+       txt('headline', 'Say it simply', 130, 330, 820, 112, font='hand', weight=400, color=BLUE, upper=True, lh=1.04, fit={ 'mode':'box', 'max':112, 'min':52, 'maxH':0.3 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.25 }),
+       txt('body', 'If a new donor cannot explain your work in a sentence, simplify it.', 130, 640, 790, 58, font='sans', weight=400, lh=1.32, fit={ 'mode':'box', 'max':58, 'min':36, 'maxH':0.28 }, stack={ 'id':'st', 'i':1, 'gap':0.04, 'anchor':'top', 'at':0.25 }),
+       logo('lockup', x=W/2 - 160, w=320, y=H - 200)]
+add('bi-tips-point', 'Tips point',
+    'A middle or last slide of a carousel on their lavender page: the point as a short title in blue marker capitals, then a supporting sentence. Goes with Tips cover when the slides are not numbered. The headline is the title with no slash; the slide’s own text is the supporting sentence.',
+    state('lavender', els), fallback=False, role='point')
+
+# 17. The pastel set's slide: the title in dark serif with its last words in purple italics, then the text
+els = [sticker('spark-1', 'sparkles', 770, 980, 230), sticker('spark-2', 'sparkle', 120, 200, 100),
+       txt('headline', 'Show one person,', 110, 400, 860, 92, font='serif', weight=500, color=INK, align='center', lh=1.14, fit={ 'mode':'box', 'max':92, 'min':44, 'maxH':0.24 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.27 }),
+       txt('sub', 'not a total', 110, 560, 860, 92, font='serif', weight=500, italic=True, color=PURPLE, align='center', lh=1.14, fit={ 'mode':'box', 'max':92, 'min':44, 'maxH':0.16 }, stack={ 'id':'st', 'i':1, 'gap':0.004, 'anchor':'top', 'at':0.27 }),
+       txt('body', 'A single story from the people you serve says more than a summary.', 150, 760, 780, 52, font='sans', weight=400, color=INK, align='center', lh=1.34, fit={ 'mode':'box', 'max':52, 'min':36, 'maxH':0.24 }, stack={ 'id':'st', 'i':2, 'gap':0.04, 'anchor':'top', 'at':0.27 }),
+       logo('mark', x=W/2 - 24, w=48, y=H - 140)]
+add('bi-pastel-point', 'Pastel point',
+    'A middle or last slide of a carousel on their soft pastel gradient: a title in dark serif, its last words in purple italics, and a supporting sentence under it. Goes with Pastel encouragement as the cover. Write the headline as "first words / italic words"; the slide’s own text is the supporting sentence.',
+    state('pastel', els), fallback=False, role='point')
+
+# 18. Their scrapbook page with words in the torn frame, for a post with no photo
+els = [sticker('frame', 'torn-frame', 110, 290, 880, -0.02), sticker('mega', 'megaphone', 40, 90, 330, -0.12), sticker('sound', 'soundwave', 330, 110, 330, -0.2),
+       sticker('hatch', 'hatch-grey', 30, 1010, 200), sticker('book', 'notebook', 770, 880, 240, 0.08),
+       txt('headline', 'One word', 230, 440, 640, 120, upper=True, align='center', lh=0.98, fit={ 'mode':'box', 'max':120, 'min':50, 'maxH':0.2 }, stack={ 'id':'st', 'i':0, 'gap':0, 'anchor':'top', 'at':0.345 }),
+       txt('sub', 'check in', 230, 600, 640, 96, font='hand', weight=400, color=PURPLE, upper=True, align='center', lh=1.05, shade=brush(), fit={ 'mode':'box', 'max':96, 'min':42, 'maxH':0.13 }, stack={ 'id':'st', 'i':1, 'gap':0.012, 'anchor':'top', 'at':0.345 }),
+       txt('body', 'How would you describe this season of ministry?', 260, 1000, 480, 44, font='sans', weight=400, lh=1.28, fit={ 'mode':'box', 'max':44, 'min':30, 'maxH':0.15 })] + footer()
+add('bi-scrapbook-words', 'Scrapbook words',
+    'Their scrapbook page with words instead of a photo: a short headline in grey capitals inside the torn paper frame, its accent in purple marker, with the megaphone and notebook doodles and one short supporting sentence. For announcements, invitations, check ins and behind the scenes. Write the headline as "main words / accent", at most 6 words.',
+    state('paper', els), fallback=False)
 
 old = {}
 try: old = { t['id']: t['data'].get('thumb') for t in json.load(open(OUT))['templates'] }

@@ -282,15 +282,18 @@ async function tplCarousel(post, plan, offered, kit){
   const rec = (TPL.design && TPL.design.carousel) || {};
   const withHead = all.filter(t => (t.data.slots || {}).headline), bare = all.filter(t => !(t.data.slots || {}).headline);
   const ai = plan && plan.slides && plan.slides.length ? plan.slides : [];
+  const vary = varietyCarousel(post, ai);
   const pick = i => {
     const set = tplById(i === 0 ? rec.first : rec.rest);
     if (set && !set.archivedAt) return set;
+    // a studio that turns through its looks: this carousel's look, and its slides
+    if (vary) return vary(i, slides[i], slides.length);
     const a = ai[i] && /^tpl:/.test(String(ai[i].template || '')) && tplById(ai[i].template.slice(4));
     // a slide brings a title and text only, so a template that needs a quote or a list can't be one
     const fits = t => !(t.data.slots || {}).quote && !(t.data.slots || {}).items;
     if (a && fits(a)) return a;
     // templates marked with a carousel role (cover, point, closing) take their own place
-    const role = r => all.filter(x => x.data.role === r && fits(x));
+    const role = r => all.filter(x => tplHas(x, r) && fits(x));
     if (role('cover').length) {
       const last = i === slides.length - 1 && /comment|share|tag|your turn|next step|let us know|tell us/i.test((slides[i].title || '') + ' ' + (slides[i].text || ''));
       const set = i === 0 ? role('cover') : last && role('closing').length ? role('closing') : role('point').length ? role('point') : role('cover');
@@ -306,7 +309,9 @@ async function tplCarousel(post, plan, offered, kit){
     const groups = new Set([...offered].map(kit.groupOf));
     const ph = want && want.stage !== 'before' && want.stage !== 'during' && !offered.has(want.id) && !groups.has(want.group || want.id) ? want : kit.freshPhoto(post, i, offered);
     if (ph) offered.add(ph.id);
-    const p = kit.postLike(post, i), head = (ai[i] && ai[i].headline) || slides[i].title || '';
+    const p = kit.postLike(post, i), 
+      // a numbered label (One, Two) only belongs on a numbered slide
+      wrote = ai[i] && tplById(String(ai[i].template || '').slice(4)), head = (ai[i] && !(wrote && wrote.data.numbered && !t.data.numbered) && ai[i].headline) || slides[i].title || '';
     const sp = tplSpec(t, p, ph ? [ph] : [], head);
     // the slide's own text goes in a template's body; a studio whose templates carry a second line
     // (and no body) fills that from it instead
