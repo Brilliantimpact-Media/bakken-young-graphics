@@ -99,6 +99,15 @@ window.BI_CLIENTS = [
       formats: ['static', 'carousel'],
       platforms: ['Facebook', 'Instagram', 'LinkedIn'],
       driveEndpoint: null
-    }
+    },
+    // a window to choose the template opens wherever a graphic is made. A carousel chooses one of
+    // these looks (the pages its templates are on, as in STUDIO.templateLook) so its slides match.
+    looks: [
+      { id: 'lowpoly', label: 'Purple low-poly', pages: ['lowpoly', 'lowpoly-band'] },
+      { id: 'grain', label: 'Gradient', pages: ['grain', 'grain-lines'] },
+      { id: 'lavender', label: 'Lavender tips', pages: ['lavender'] },
+      { id: 'pastel', label: 'Pastel', pages: ['pastel'] },
+      { id: 'crumple', label: 'Crumpled paper', pages: ['crumple'] }
+    ]
   }
 ];

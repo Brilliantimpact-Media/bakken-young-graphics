@@ -285,7 +285,7 @@ async function tplCarousel(post, plan, offered, kit){
   const vary = varietyCarousel(post, ai);
   const pick = i => {
     const set = tplById(i === 0 ? rec.first : rec.rest);
-    if (set && !set.archivedAt) return set;
+    if (set && !set.archivedAt && !(vary && varietyPicked())) return set;
     // a studio that turns through its looks: this carousel's look, and its slides
     if (vary) return vary(i, slides[i], slides.length);
     const a = ai[i] && /^tpl:/.test(String(ai[i].template || '')) && tplById(ai[i].template.slice(4));

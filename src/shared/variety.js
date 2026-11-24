@@ -4,7 +4,7 @@
 // the looks on the posts nearest to it by date are worked out, and only the looks that have rested
 // longest are offered: to the art director, and to the studio's own options when AI is off.
 // A carousel stays in one look from its cover to its last slide.
-const VARIETY = { nearby: [], made: new Map() };
+const VARIETY = { nearby: [], made: new Map(), pick: null, rolled: new Map() };
 const VARIETY_DAYS = 60;          // a look not seen for this long counts as never used
 const varietyOn = () => !!STUDIO.templateLook && tplPreferred() && tplActive().length > 1;
 const tplLook = t => STUDIO.templateLook(t) || t.id;
@@ -14,7 +14,12 @@ const tplIdOf = design => ((((design || {}).state || {}).bg || {}).tpl || {}).id
 // The dashboard sends what's on the posts it has open; the gallery knows the other months.
 function varietyContext(msg){
   if (Array.isArray(msg.nearby)) { VARIETY.nearby = msg.nearby; VARIETY.made.clear(); }
+  // what the team chose in the dashboard's window: { tpl }, { look } (a carousel's), { random: true },
+  // or nothing for the best match. It holds for this request only.
+  VARIETY.pick = msg.pick || null; VARIETY.rolled.clear();
 }
+// a template or look chosen by name, rather than one found for the post
+const varietyPicked = () => !!VARIETY.pick && !!(VARIETY.pick.tpl || VARIETY.pick.look || VARIETY.pick.random);
 function varietyMade(post, built){
   const ids = (built || []).map(b => tplIdOf(b)).filter(Boolean);
   if (post && post.id && ids.length) VARIETY.made.set(post.id, { postId: post.id, iso: post.iso, ids });
@@ -50,24 +55,62 @@ function varietyGaps(post, keyOf){
 const varietyMix = s => { let n = 7; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; };
 
 const varietyQuote = p => /[“"][^”"]{30,320}[”"]/.test(String(p.post || ''));
-// Could this template carry this post? ai: whether the art director is there to write its words
-function varietyFits(t, post, ai){
+// Could this template carry this post at all? ai: whether the art director is there to write its words
+function varietyCan(t, post, ai){
   const s = (t.data && t.data.slots) || {}, photos = (typeof LIB !== 'undefined' ? LIB : []).length;
   if (s.photos > photos) return false;
-  if (STUDIO.templateFits && !STUDIO.templateFits(t, post)) return false;
   if (post.format === 'carousel') return !!s.headline && !s.quote && !s.items;
   if (t.data.slideOnly || tplHas(t, 'closing')) return false;
   if (s.quote && !varietyQuote(post)) return false;
   if (post.noHead) return !s.headline;
   return ai || t.data.fallback !== false;
 }
+// and does it suit the post? (the studio's own say, which a template chosen by name overrides)
+const varietyFits = (t, post, ai) => varietyCan(t, post, ai) && (!STUDIO.templateFits || STUDIO.templateFits(t, post));
+// a carousel needs a look with a cover and a slide that holds each point's own text
+const varietySet = l => l.some(t => tplHas(t, 'cover')) && l.some(t => tplHas(t, 'point'));
+// What the team chose, as an offer of its own. Random is rolled once per post, so every step of
+// building it agrees, and never lands on the look the post already has.
+function varietyPickOffer(post, ai){
+  const pick = VARIETY.pick, car = post.format === 'carousel';
+  const can = tplActive().filter(t => varietyCan(t, post, ai));
+  if (!pick.random) {
+    const list = car ? can.filter(t => tplLook(t) === pick.look) : can.filter(t => t.id === pick.tpl);
+    return (car ? varietySet(list) : list.length) ? { looks: [tplLook(list[0])], templates: list, chosen: true } : null;
+  }
+  const by = new Map(), any = l => l[Math.floor(Math.random() * l.length)];
+  can.filter(t => varietyFits(t, post, true)).forEach(t => { const k = tplLook(t); if (!by.has(k)) by.set(k, []); by.get(k).push(t); });
+  if (car) for (const [k, l] of by) if (!varietySet(l)) by.delete(k);
+  if (!by.size) return null;
+  // a look it isn't wearing, then (for a single post) one of that look's templates
+  const id = post.id || '', had = VARIETY.rolled.get(id + (ai ? '|ai' : '|')) || VARIETY.rolled.get(id + '|ai');
+  let list = had && by.get(had.look), one = list && (car ? true : list.find(t => t.id === had.tpl));
+  if (!one) {
+    const now = [post.design].concat((post.slideGraphics || []).map(g => g && g.design)).map(d => tplById(tplIdOf(d))).filter(Boolean).map(tplLook);
+    const keys = [...by.keys()], fresh = keys.filter(k => !now.includes(k)), look = any(fresh.length ? fresh : keys);
+    list = by.get(look); one = any(list);
+    VARIETY.rolled.set(id + (ai ? '|ai' : '|'), { look, tpl: one.id });
+  }
+  return { looks: [tplLook(list[0])], templates: car ? list : [one], chosen: true };
+}
+// Only what was chosen may be built: options in any other template are dropped. With none left it
+// says so, instead of quietly using something else.
+function varietyOnly(specs, post, ai){
+  if (!varietyOn() || !varietyPicked()) return specs;
+  const offer = varietyPickOffer(post, ai), ids = offer ? offer.templates.map(t => t.id) : [];
+  const list = specs.filter(s => s.tpl && ids.includes(s.tpl));
+  if (list.length) return list;
+  const t = VARIETY.pick.tpl && tplById(VARIETY.pick.tpl), need = (t && t.data.slots) || {};
+  throw new Error(!t ? 'None of the templates can carry this post. Choose another, or Best match.'
+    : '“' + t.name + '” couldn’t be filled from this post' + (need.quote ? ' (it needs a quote that is word for word in the caption)' : need.items ? ' (it needs ' + need.items + ' points from the caption)' : need.photos ? ' (it needs a photo)' : '') + '. Try again, or choose another template.');
+}
 // The templates to offer this post, rested looks only, most rested first; null leaves it as it was.
 function tplOffer(post, ai){
   if (!varietyOn()) return null;
+  if (varietyPicked()) return varietyPickOffer(post, ai);
   const all = tplActive().filter(t => varietyFits(t, post, ai)), by = new Map();
   all.forEach(t => { const k = tplLook(t); if (!by.has(k)) by.set(k, []); by.get(k).push(t); });
-  // a carousel needs a look with a cover and a slide that holds each point's own text
-  if (post.format === 'carousel') for (const [k, l] of by) if (!l.some(t => tplHas(t, 'cover')) || !l.some(t => tplHas(t, 'point'))) by.delete(k);
+  if (post.format === 'carousel') for (const [k, l] of by) if (!varietySet(l)) by.delete(k);
   if (by.size < 2) return null;
   const look = varietyGaps(post, tplLook), tpl = varietyGaps(post, t => t.id);
   const order = [...by.keys()].sort((a, b) => (look(b) === look(a) ? varietyMix(post.id + a) - varietyMix(post.id + b) : look(b) - look(a)));
@@ -84,6 +127,7 @@ function tplOffer(post, ai){
 function varietyRules(post, offer, rules){
   if (!offer) return rules || '';
   if (post.format === 'carousel') return STUDIO.carouselRulesFor ? STUDIO.carouselRulesFor(offer.looks) : rules || '';
+  if (offer.chosen) return (rules || '') + ' The team chose the template “' + offer.templates[0].name + '” for this post, so every option uses it; this replaces the instruction to use different templates. Make the options three different headlines, the strongest first, each keeping to what that template takes.';
   return (rules || '') + ' Only looks the nearby posts have not used are listed, so the feed keeps changing. Each option must be on a different kind of page where the list allows it, and the first option is the one that will be used: choose it for how well its page suits this post, not because it is the safest.';
 }
 // The art director's options with a different look first each time, in its own order otherwise
@@ -97,6 +141,7 @@ function varietySpread(specs){
 // and that look's cover and point slides for any that don't.
 function varietyCarousel(post, ai){
   const offer = tplOffer(post, true);
+  if (!offer && varietyPicked() && varietyOn()) throw new Error('That look can’t carry this carousel. Choose another, or Best match.');
   if (!offer) return null;
   const aiT = i => ai[i] && /^tpl:/.test(String(ai[i].template || '')) ? tplById(ai[i].template.slice(4)) : null;
   const cover = aiT(0), k = cover && offer.looks.includes(tplLook(cover)) ? tplLook(cover) : offer.looks[0];

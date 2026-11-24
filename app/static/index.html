@@ -575,6 +575,17 @@ details.sec.small .in{padding:12px 14px}
 .stylecard .fan img:nth-child(1){transform:translateX(-26%) rotate(-7deg)}
 .stylecard .fan img:nth-child(2){transform:translateX(26%) rotate(7deg)}
 .stylecard .fan img:nth-child(3){z-index:1}
+.tplquick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:4px}
+.tplquick .stylecard{flex-direction:row;align-items:center;gap:12px;padding:14px}
+.tplquick .stylecard .i{width:26px;height:26px;flex:none;color:var(--gfx)}
+.tplquick .stylecard span{display:block}
+.tplcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.tplcards .stylecard{font-size:13px}
+.tplcards .stylecard[disabled]{opacity:.42;cursor:not-allowed;box-shadow:none;border-color:var(--line)}
+.tplcards.looks{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.tplcards .strip{display:flex;gap:6px;justify-content:center}
+.tplcards .strip img{flex:0 0 calc(50% - 3px);min-width:0}
+@media (max-width:560px){ .tplquick{grid-template-columns:1fr} }
 .stylecard b{font-size:15px}
 .stylecard .blurb{font-size:12.5px;line-height:1.35;color:var(--muted)}
 @media (max-width:640px){.stylecards{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -833,8 +844,8 @@ const statusNow = p => { p.statusAt = new Date().toISOString(); };
 function approveAndBuild(p){
   const was = p.status; setStatus(p, 'approved');
   if (was !== 'approved' && hasStyles()) { render(); return setMode('graphic', 'generate'); }
-  if (was !== 'approved') autoGraphic(p);
   renderWorkspace(); render();
+  if (was !== 'approved') createGraphic(p);
 }
 function setStatus(p, status, why){
   p.status = status; p.approved = status === 'approved'; statusNow(p);
@@ -1709,7 +1720,7 @@ function approveAll(){
     [el('span', { class:'grow' }), only, both]);
   only.onclick = () => { approve(); dlg.close(); toast(todo.length + ' posts approved.' + (hasStudio() ? ' Generate Graphics is ready.' : '')); };
   // with a choice of styles the month's window waits for one, rather than starting straight away
-  if (both) both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(!hasStyles()); };
+  if (both) both.onclick = async () => { approve(); dlg.close(); await saveAll(); openGraphics(!hasStyles() && !hasTemplates()); };
 }
 async function reviewLink(){
   if (!client().review) return;
@@ -1922,7 +1933,7 @@ function graphicTools(p){
     el('div', { class:'row2' },
       canAI && has ? el('button', { class:'btn sm', disabled: busy || p.status !== 'approved', title: p.status === 'approved' ? '' : 'AI graphics unlock once the content is approved',
         onclick: () => setMode('graphic', 'generate') }, icon('sparkle'), 'Regenerate with AI') : null,
-      canAI && !has && p.status === 'approved' ? el('button', { class:'btn sm gfx', disabled: busy || GEN.busy(p.id), onclick: () => hasStyles() ? setMode('graphic', 'generate') : autoGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
+      canAI && !has && p.status === 'approved' ? el('button', { class:'btn sm gfx', disabled: busy || GEN.busy(p.id), onclick: () => hasStyles() ? setMode('graphic', 'generate') : createGraphic(p, true) }, icon('sparkle'), 'Create graphic') : null,
       has ? el('button', { class:'btn sm no', disabled: busy, title:'Deletes only the graphic. The post, caption and approval stay.', onclick: () => removeGraphic(p) }, icon('trash'), 'Delete graphic') : null,
       has ? el('button', { class:'btn sm', disabled: busy, onclick: () => downloadPost(p) }, icon('down'), 'Download') : null,
       undoable(p) ? el('button', { class:'btn sm', disabled: busy || GEN.busy(p.id), title:'Undo: ' + undoLabel(undoable(p)), onclick: () => undoGraphic(p.id) }, icon('undo'), 'Undo') : null),
@@ -2615,13 +2626,15 @@ async function generateGraphic(){
   // picking a style is the go-ahead, so replacing a generated graphic needs no second question
   const style = await chooseStyle(anyGraphic(p) && !activeUpload(p) ? 'Click a style and new options build in that look. Undo brings the current graphic back.' : null, p);
   if (style === null) return;
+  const pick = hasTemplates() ? await chooseTemplate(p, anyGraphic(p) && !activeUpload(p) ? 'Click one and new options build. Undo brings the current graphic back.' : null) : undefined;
+  if (pick === null) return;
   if (anyGraphic(p)) {
-    if (style === undefined || activeUpload(p)) if (!(await ask(activeUpload(p) ? 'Replace your uploaded design?' : 'Build new options?', activeUpload(p) ? 'AI builds new options. Undo brings the upload back.' : 'Undo brings the current graphic back.', 'Build new options'))) return;
+    if ((style === undefined && !hasTemplates()) || activeUpload(p)) if (!(await ask(activeUpload(p) ? 'Replace your uploaded design?' : 'Build new options?', activeUpload(p) ? 'AI builds new options. Undo brings the upload back.' : 'Undo brings the current graphic back.', 'Build new options'))) return;
     WS.busy = 'save'; updateGraphicBar(p);
     try { await flushStudio(); await snapshotGraphic(findPost(p.id) || p, 'Replaced by AI options'); touch(findPost(p.id) || p); }
     catch (err) { WS.busy = ''; updateGraphicBar(p); toast('Couldn’t put the current graphic aside, so nothing was changed: ' + err.message); return; }
   }
-  studioDo('generate');
+  studioDo('generate', pick);
 }
 async function askNote(p, status){
   if (status === 'revision') return askRevision(p);
@@ -2838,7 +2851,7 @@ function graphicSide(p){
       el('p', {}, cover ? 'This post has a graphic, but its content is ' + STATUS[p.status].label.toLowerCase() + '. Approve it again to edit or regenerate the graphic.'
         : 'Approve the post’s content first. That way no time goes into graphics for posts that change or get rejected.'),
       cover ? el('img', { src: cover, alt:'', style:'width:200px;border-radius:10px;display:block;margin-bottom:12px' }) : null,
-      el('button', { class:'btn ok', onclick: () => { setStatus(p, 'approved'); render(); if (hasStyles()) return setMode('graphic', 'generate'); renderWorkspace(true); } }, icon('check'), 'Approve content'),
+      el('button', { class:'btn ok', onclick: () => { setStatus(p, 'approved'); render(); if (hasStyles() || hasTemplates()) return setMode('graphic', 'generate'); renderWorkspace(true); } }, icon('check'), 'Approve content'),
       el('div', { class:'concept' }, el('div', { class:'lbl' }, 'The concept'),
         el('div', { class:'hd' }, p.noHead ? 'Photo only, no headline' : (p.hook || p.title || 'No headline yet')),
         p.format === 'carousel' && p.slides.length ? el('ol', { style:'margin:0;padding-left:18px' }, ...p.slides.map(s => el('li', {}, el('b', {}, s.title || 'Untitled slide'), s.text ? ' ' + s.text : ''))) : null,
@@ -2896,11 +2909,11 @@ function updateGraphicBar(p){
 // the templates on every post that's open here, so a studio can turn through its looks
 const nearbyTemplates = () => Object.values(ST.months).filter(m => m.slug === ST.slug).flatMap(m => (m.data && m.data.posts) || []).filter(p => p.status !== 'rejected' && anyGraphic(p)).map(p => ({ postId: p.id, iso: p.iso,
   ids: (p.format === 'carousel' ? (p.slideGraphics || []).map(g => g && g.graphic && g.design) : [p.design]).map(d => (((d && d.state && d.state.bg) || {}).tpl || {}).id).filter(Boolean) })).filter(x => x.ids.length);
-function studioDo(type){
+function studioDo(type, pick){
   const p = ST.open && findPost(ST.open.id); if (!p || !WS.frame || !WS.ready) return;
   if (p.status !== 'approved') { toast('Approve the post first'); return; }
   WS.busy = type; WS.note = ''; updateGraphicBar(p);
-  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), nearby: nearbyTemplates(), slide: slideOn(p), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+  WS.frame.contentWindow.postMessage({ from:'dashboard', type, post: clone(p), nearby: nearbyTemplates(), slide: slideOn(p), style: curStyle(), pick, ai: !!(ST.ping && ST.ping.ai) }, location.origin);
 }
 function attachSaved(msg){
   const p = findPost(msg.postId); if (!p) return;
@@ -2965,7 +2978,7 @@ function onStudioMessage(e){
 // GEN.only: for a carousel that already has graphics, the slides (by id) still to build; they're
 // made to match the slides that are there.
 // GEN.relogo: posts whose graphics are re-saved with their business's logo (the Business changed)
-const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, only:{}, relogo:new Set(), steps:[], busy: id => GEN.cur === id || GEN.queue.includes(id) };
+const GEN = { frame:null, queue:[], cur:null, startedAt:'', mine:false, only:{}, picks:{}, relogo:new Set(), steps:[], busy: id => GEN.cur === id || GEN.queue.includes(id) };
 const canBuild = () => !!(client().autoGraphics && ST.ping && ST.ping.ai);
 // Clients with more than one look choose it wherever a graphic gets generated. The choice is
 // remembered per client on this device, and every generate button reads the same one.
@@ -3026,6 +3039,84 @@ function chooseStyle(sub, p){
     const close = dlg.close; dlg.close = () => { close(); finish(null); };
   });
 }
+// A client with saved templates and looks (clients.js) chooses one wherever a graphic is made: a
+// template for a single post, a whole look for a carousel, at random, or the best match, which is
+// the AI's own choice with the calendar's rotation.
+const hasTemplates = () => !!(client().looks || []).length && canBuild() && !hasStyles();
+const TPLS = {};
+async function templatesFor(){
+  const c = client(), slug = ST.slug;
+  let starters = [], rows = [], photos = 0;
+  try { const r = await fetch('/' + slug + '/templates.json', { cache:'no-store' }); if (r.ok) starters = (await r.json()).templates || []; } catch {}
+  try { rows = (await api('tpl.list', { client: c.name, archived: true })).templates || []; } catch {}
+  try { const r = await fetch('/' + slug + '/library/manifest.json', { cache:'no-store' }); if (r.ok) photos = ((await r.json()).images || []).length; } catch {}
+  // a template the team changed or archived stands in for the starter with its id
+  const own = new Map(rows.map(t => [t.id, t]));
+  const list = starters.map(t => own.get(t.id) || t).concat(rows.filter(t => !starters.some(s => s.id === t.id))).filter(t => !t.archivedAt && t.data && t.data.state);
+  return TPLS[slug] = { list, photos };
+}
+const tplRoles = t => [].concat(t.data.role || []);
+const tplLookOf = t => { const bg = t.data.state.bg || {}; return bg.kind === 'photo' ? null : (client().looks || []).find(l => l.pages.includes(bg.ground)) || null; };
+// why a post can't use a template ('' when it can), the same limits the studio keeps
+function tplWhyNot(t, p, photos){
+  const s = t.data.slots || {};
+  if (s.photos > photos) return 'Needs a photo in the library';
+  if (t.data.slideOnly || tplRoles(t).includes('closing')) return 'For carousel slides';
+  if (s.quote && !/[“"][^”"]{30,320}[”"]/.test(String(p.post || ''))) return 'Needs a quote in the caption';
+  if (p.noHead && s.headline) return 'This post has no words on its graphic';
+  return '';
+}
+// Random and Best match. `all`: for a whole month, where Best match starts out chosen.
+function quickPicks(pick, all){
+  const box = el('div', { class:'tplquick' });
+  const opts = [['random', 'spark', 'Surprise me', all ? 'A random template for each post' : 'A random one, never the look it has now', { random: true }],
+    ['best', 'check', 'Best match', all ? 'AI fits each post and keeps the calendar varied' : 'AI picks what fits, and keeps the calendar varied', undefined]];
+  const draw = on => box.replaceChildren(...opts.map(([id, ic, label, text, v]) => el('button', { class:'stylecard', type:'button', 'aria-pressed': String(id === on),
+    onclick: () => { if (all) draw(id); pick(v); } }, icon(ic === 'spark' ? 'sparkle' : ic), el('div', {}, el('b', {}, label), el('span', { class:'blurb' }, text)))));
+  draw(all ? 'best' : '');
+  return box;
+}
+// Resolves to { tpl }, { look }, { random: true }, undefined for the best match, or null if closed.
+function chooseTemplate(p, sub){
+  return new Promise(res => {
+    let done = false; const finish = v => { if (done) return; done = true; res(v); };
+    const car = p.format === 'carousel', grid = el('div', { class:'tplcards' + (car ? ' looks' : ''), 'aria-busy':'true' }, el('p', { class:'hint', style:'grid-column:1/-1' }, 'Loading the templates…'));
+    const now = new Set([p.design].concat((p.slideGraphics || []).map(g => g && g.design)).map(d => ((((d || {}).state || {}).bg || {}).tpl || {}).id).filter(Boolean));
+    const pick = v => { close(); finish(v); };
+    const pic = t => t.data.thumb ? el('img', { src: t.data.thumb, alt:'' }) : el('span', { class:'hint' }, 'No preview');
+    const dlg = dialog(car ? 'Choose a look for this carousel' : 'Choose a template', sub || 'Click one and the graphic builds in it.', [quickPicks(pick),
+      el('h4', { style:'margin:14px 0 8px' }, car ? 'Or choose the look' : 'Or choose a template'), grid], [], 'wide');
+    const close = dlg.close; dlg.close = () => { close(); finish(null); };
+    // the post editor is drawn again as it saves; the window stays where that can't take it away
+    document.body.append($('#layer').lastElementChild);
+    templatesFor().then(({ list, photos }) => {
+      if (done) return;
+      grid.removeAttribute('aria-busy');
+      const cards = car
+        ? (client().looks || []).map(l => {
+            const set = list.filter(t => tplLookOf(t) === l && !(t.data.slots || {}).quote && !(t.data.slots || {}).items && !((t.data.slots || {}).photos > photos));
+            const cover = set.find(t => tplRoles(t).includes('cover')), points = set.filter(t => tplRoles(t).includes('point') && t !== cover);
+            if (!cover || !set.some(t => tplRoles(t).includes('point'))) return null;
+            return el('button', { class:'stylecard', type:'button', onclick: () => pick({ look: l.id }) }, el('span', { class:'strip' }, pic(cover), points[0] ? pic(points[0]) : null),
+              el('b', {}, l.label), set.some(t => now.has(t.id)) ? el('span', { class:'blurb' }, 'On it now') : null);
+          }).filter(Boolean)
+        : list.map(t => [t, tplWhyNot(t, p, photos)]).filter(([, why]) => why !== 'For carousel slides').sort((a, b) => !!a[1] - !!b[1])
+            .map(([t, why]) => el('button', { class:'stylecard', type:'button', disabled: !!why, title: why || t.description || '', onclick: () => pick({ tpl: t.id }) }, pic(t), el('b', {}, t.name),
+              why || now.has(t.id) ? el('span', { class:'blurb' }, why || 'On it now') : null));
+      grid.replaceChildren(...(cards.length ? cards : [el('p', { class:'hint', style:'grid-column:1/-1' }, 'The templates didn’t load. Surprise me and Best match still work.')]));
+    });
+  });
+}
+// Approving a post, or asking for its graphic: the window first, then the build. Slides added to a
+// carousel that already has graphics match those, so there is nothing to choose.
+async function createGraphic(p, asked){
+  if (!hasTemplates() || anyGraphic(p) || GEN.busy(p.id)) return autoGraphic(p, asked);
+  const id = p.id, pick = await chooseTemplate(p);
+  if (pick === null) { toast('No graphic made yet. Click Create graphic when you’re ready.'); return; }
+  const q = findPost(id); if (!q) return;
+  if (pick) GEN.picks[id] = pick; else delete GEN.picks[id];
+  autoGraphic(q, asked);
+}
 const emptySlides = p => p.format === 'carousel' ? p.slides.filter((sl, i) => !(((p.slideGraphics || [])[i] || {}).graphic)) : [];
 function autoGraphic(p, asked){
   const c = client();
@@ -3052,7 +3143,7 @@ function genNext(){
   GEN.cur = GEN.queue.shift();
   const p = findPost(GEN.cur);
   const relogo = GEN.relogo.has(GEN.cur);
-  if (!p || (!relogo && (p.status !== 'approved' || (anyGraphic(p) && !GEN.only[GEN.cur])))) { delete GEN.only[GEN.cur]; GEN.relogo.delete(GEN.cur); GEN.cur = null; return genNext(); }
+  if (!p || (!relogo && (p.status !== 'approved' || (anyGraphic(p) && !GEN.only[GEN.cur])))) { delete GEN.only[GEN.cur]; delete GEN.picks[GEN.cur]; GEN.relogo.delete(GEN.cur); GEN.cur = null; return genNext(); }
   GEN.startedAt = new Date().toISOString(); GEN.post = clone(p); GEN.mine = false;
   if (GEN.frame) GEN.frame.remove();
   GEN.frame = el('iframe', { class:'batchframe', src: '/' + ST.slug + '/?embed=1', title:'Graphic builder', 'aria-hidden':'true' });
@@ -3060,7 +3151,7 @@ function genNext(){
   clearTimeout(GEN.t); GEN.t = setTimeout(() => genDone('The graphic builder didn\u2019t answer. Try Create graphic again.'), 180000);
 }
 function genDone(err){
-  const id = GEN.cur; clearTimeout(GEN.t); delete GEN.only[id]; GEN.relogo.delete(id); GEN.steps = []; if (GEN.inEditor && GEN.inEditor.id === id) GEN.inEditor = null;
+  const id = GEN.cur; clearTimeout(GEN.t); delete GEN.only[id]; delete GEN.picks[id]; GEN.relogo.delete(id); GEN.steps = []; if (GEN.inEditor && GEN.inEditor.id === id) GEN.inEditor = null;
   if (err && id) { const p = findPost(id); if (p) { p.graphicError = err; touch(p); } toast(err); }
   GEN.cur = null; GEN.mine = false; const f = GEN.frame; GEN.frame = null; setTimeout(() => f && f.remove(), 500);
   if (ST.open && ST.open.id === id && WS.mode === 'content') renderWorkspace();
@@ -3082,7 +3173,7 @@ function onGenMessage(msg){
       const idx = p.slides.map((sl, i) => only.includes(sl.id) && !(((p.slideGraphics || [])[i] || {}).graphic) ? i : -1).filter(i => i >= 0);
       if (!idx.length) return genDone();
       GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'slides', post: clone(p), nearby: nearbyTemplates(), only: idx, style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
-    } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], nearby: nearbyTemplates(), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    } else GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: [GEN.post], nearby: nearbyTemplates(), style: curStyle(), pick: GEN.picks[GEN.cur], ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (GEN.relogo.has(GEN.cur)) {
     if (msg.type === 'opened') GEN.frame.contentWindow.postMessage({ from:'dashboard', type:'save', post: clone(findPost(GEN.cur)), slide: msg.slide }, location.origin);
@@ -3142,10 +3233,12 @@ function openGraphics(autoStart){
     go.disabled = !set.length || BATCH.running;
     return set;
   };
+  BATCH.pick = undefined;
   const go = el('button', { class:'btn gfx' }, icon('image'), 'Generate graphics');
   const msg = el('span', { class:'grow' });
   BATCH.dlg = dialog('Generate graphics for ' + MONTHS[ST.m], 'Built from each approved post: its topic, caption, description, category, format, creative direction and the client’s brand.', [
     (client().styles || []).length ? el('div', {}, el('h4', { style:'margin:0 0 8px' }, 'Style'), styleCards(id => store.set(styleKey(), id), curStyle(), 'A mix across the month, so you can compare them.')) : null,
+    hasTemplates() ? el('div', {}, el('h4', { style:'margin:0 0 8px' }, 'Templates'), quickPicks(v => { BATCH.pick = v; }, true)) : null,
     listBox,
     redoable.length ? el('label', { class:'hint', style:'display:flex;gap:6px;align-items:center' }, redo, 'Also regenerate the ' + redoable.length + ' that already have graphics (Undo on a post brings its current one back)') : null,
     uploaded.length ? el('p', { class:'hint' }, uploaded.length + ' approved post' + (uploaded.length === 1 ? ' has an uploaded design, so it\u2019s' : 's have uploaded designs, so they\u2019re') + ' skipped.') : null,
@@ -3181,7 +3274,7 @@ function onBatchMessage(msg){
     if (!msg.canGenerate) { BATCH.msg.textContent = 'This client’s studio can’t build graphics on its own yet. Open each post to design it by hand.'; finishBatch(); return; }
     BATCH.started = true; clearTimeout(BATCH.readyT);
     BATCH.msg.textContent = 'Building\u2026';
-    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set, nearby: nearbyTemplates(), style: curStyle(), ai: !!(ST.ping && ST.ping.ai) }, location.origin);
+    BATCH.frame.contentWindow.postMessage({ from:'dashboard', type:'batch', posts: BATCH.set, nearby: nearbyTemplates(), style: curStyle(), pick: BATCH.pick, ai: !!(ST.ping && ST.ping.ai) }, location.origin);
   }
   if (msg.type === 'progress') { const r = row(msg.postId); if (r) { r.className = 'st'; r.textContent = 'Building…'; } BATCH.msg.textContent = 'Post ' + (msg.index + 1) + ' of ' + msg.total; }
   if (msg.type === 'saved') {
