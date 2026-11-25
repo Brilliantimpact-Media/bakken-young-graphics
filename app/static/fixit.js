@@ -31,15 +31,21 @@
 .fx-thumb{position:relative;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--fx-line);background:var(--fx-in)}
 .fx-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .fx button.fx-x{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:24px}
-.fx details{border:1px solid var(--fx-line);border-radius:10px;padding:10px 14px}
-.fx summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--fx-mut)}
-.fx .fx-set{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.fx-head{display:flex;align-items:flex-start;gap:12px}
+.fx-head>div{flex:1;min-width:0}
+.fx button.fx-gear{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center;color:var(--fx-mut)}
+.fx button.fx-gear[aria-expanded="true"]{color:var(--fx-ink);border-color:#3ad7e8}
+.fx button.fx-gear .fx-i{width:20px;height:20px}
+.fx-panel{border:1px solid var(--fx-line);border-radius:10px;padding:14px;background:var(--fx-in)}
+.fx-panel[hidden]{display:none}
+.fx-panel h3{margin:0;font-size:15px;color:var(--fx-ink)}
+.fx .fx-set{display:flex;flex-direction:column;gap:12px;padding-top:10px}
 .fx .fx-row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
 .fx .fx-row .fx-grow{flex:1;font-size:13px;color:var(--fx-mut)}
 .fx button{font-family:inherit;font-weight:600;font-size:15px;line-height:1;padding:11px 18px;border-radius:10px;border:1px solid var(--fx-line);background:transparent;color:var(--fx-ink);cursor:pointer}
 .fx button.fx-go{border-color:transparent;color:#fff;background:linear-gradient(90deg,#7f54c2,#0a78ad)}
 .fx button:disabled{opacity:.55;cursor:default}
-.fx :is(button,textarea,input,select,summary):focus-visible{outline:3px solid #3ad7e8;outline-offset:2px}
+.fx :is(button,textarea,input,select):focus-visible{outline:3px solid #3ad7e8;outline-offset:2px}
 .fx-home{font:700 14px/1 "Nunito",sans-serif;display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:10px;border:1px solid var(--line,#e6e9f0);background:#fff;color:#141824;cursor:pointer}
 .fx-home:hover{border-color:#a44fd6}
 .fx-home:focus-visible{outline:3px solid #3ad7e8;outline-offset:2px}
@@ -109,8 +115,14 @@
     const msg = el('p', { class: 'fx-msg', role: 'status' });
     const send = el('button', { class: 'fx-go', type: 'submit' }, 'Send');
     const where = ['Where: ' + c.place, c.iso && new Date(c.iso + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), c.topic && 'Post: ' + c.topic, c.slide && 'Slide ' + c.slide].filter(Boolean).join(' · ');
-    const set = el('details', {}, el('summary', {}, 'Settings (ClickUp)'));
-    set.ontoggle = () => { if (set.open && !set.dataset.drawn) { set.dataset.drawn = '1'; settings(set); } };
+    // ClickUp settings, behind the gear at the top: most people never need them
+    const set = el('div', { class: 'fx-panel', id: 'fxSettings', hidden: true }, el('h3', {}, 'ClickUp settings'));
+    const gearIcon = () => { const t = document.createElement('template');
+      t.innerHTML = '<svg class="fx-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'; return t.content.firstChild; };
+    const gear = el('button', { type: 'button', class: 'fx-gear', title: 'ClickUp settings', 'aria-label': 'ClickUp settings', 'aria-expanded': 'false', 'aria-controls': 'fxSettings', onclick: () => {
+      set.hidden = !set.hidden; gear.setAttribute('aria-expanded', String(!set.hidden));
+      if (!set.hidden && !set.dataset.drawn) { set.dataset.drawn = '1'; settings(set); }
+    } }, gearIcon());
     // screenshots: chosen, pasted or dropped; they stay with the draft until it's sent
     const thumbs = el('div', { class: 'fx-thumbs' });
     const drawThumbs = () => thumbs.replaceChildren(...D.files.map((f, i) => { const u = URL.createObjectURL(f);
@@ -151,14 +163,15 @@
         D.note = note.value = ''; D.id = newId(); D.files = []; drawThumbs();
         msg.className = 'fx-msg ' + (j.sent ? 'fx-done' : 'fx-bad');
         msg.replaceChildren(...(j.sent ? ['Sent. It’s a task in ClickUp now. ', el('a', { href: j.url, target: '_blank', rel: 'noopener' }, 'Open the task'), j.note ? ' ' + j.note : '']
-          : ['Saved, but not in ClickUp yet. ' + j.reason.replace(/\.?$/, '. ') + 'It’s kept safe, and Settings below can send it once that’s sorted out.']));
-        if (!j.sent && set.open) settings(set);
+          : ['Saved, but not in ClickUp yet. ' + j.reason.replace(/\.?$/, '. ') + 'It’s kept safe, and the settings (the gear at the top) can send it once that’s sorted out.']));
+        if (!j.sent && !set.hidden) settings(set);
       } catch (err) { msg.className = 'fx-msg fx-bad'; msg.textContent = 'Not sent: ' + err.message + ' What you typed is still here.'; }
       busy = false; send.disabled = false; send.textContent = 'Send'; msg.scrollIntoView({ block: 'nearest' });
     } },
-      el('div', {}, el('h2', { id: 'fxTitle' }, 'Fix it: send a fix or request'), el('p', {}, 'It becomes a task in ClickUp’s Client Accounts list. The client, post and page are added for you.')),
+      el('div', { class: 'fx-head' }, el('div', {}, el('h2', { id: 'fxTitle' }, 'Fix it: send a fix or request'), el('p', {}, 'It becomes a task in ClickUp’s Client Accounts list. The client, post and page are added for you.')), gear),
+      set,
       el('label', {}, 'What needs fixing or adding?', note), el('div', { class: 'fx-shots' }, 'Screenshots (optional)', drop, thumbs), el('label', {}, 'About', about), el('label', {}, 'Your name', name),
-      el('p', { class: 'fx-ctx' }, where), msg, set,
+      el('p', { class: 'fx-ctx' }, where), msg,
       el('div', { class: 'fx-row' }, el('button', { type: 'button', onclick: () => d.close() }, 'Close'), send));
     const d = open = el('dialog', { class: 'fx', 'aria-labelledby': 'fxTitle' }, form);
     // typing here never reaches the page's own shortcuts (a studio deletes pieces, Escape closes a post)
