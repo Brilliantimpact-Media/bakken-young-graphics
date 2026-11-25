@@ -8,6 +8,8 @@
 // Every request is written to the `fixes` table before ClickUp is asked, so nothing typed is ever
 // lost: one ClickUp didn't take waits there until someone presses "Send them now".
 const now = () => new Date().toISOString();
+// the secret is CLICKUP_TOKEN; it was first saved in Cloudflare as ClickUp_Token, which works too
+const token = env => String(env.CLICKUP_TOKEN || env.ClickUp_Token || '').trim();
 const STUCK_MS = 2 * 60 * 1000;      // a send that never finished can be picked up again after this
 const line = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -34,7 +36,7 @@ async function clickup(env, path, body) {
   try {
     r = await fetch((env.CLICKUP_API || 'https://api.clickup.com/api/v2') + path, {
       method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(15000),
-      headers: { Authorization: String(env.CLICKUP_TOKEN).trim(), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+      headers: { Authorization: token(env), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   } catch { throw new Error('ClickUp couldn’t be reached'); }
   const j = await r.json().catch(() => null);
   if (r.status === 401) throw new Error('ClickUp didn’t accept the token. It may have been reset.');
@@ -65,7 +67,7 @@ async function attachFiles(env, id, taskId, count) {
       const fd = new FormData();
       fd.append('attachment', new Blob([await obj.arrayBuffer()], { type: (obj.httpMetadata || {}).contentType || 'image/png' }), (obj.customMetadata || {}).name || o.key.split('/').pop());
       const r = await fetch((env.CLICKUP_API || 'https://api.clickup.com/api/v2') + '/task/' + taskId + '/attachment', {
-        method: 'POST', body: fd, signal: AbortSignal.timeout(30000), headers: { Authorization: String(env.CLICKUP_TOKEN).trim() } });
+        method: 'POST', body: fd, signal: AbortSignal.timeout(30000), headers: { Authorization: token(env) } });
       if (!r.ok) failed++;
     } catch { failed++; }
   }
@@ -96,7 +98,7 @@ export async function saveFixitSettings(env, b, slugs) {
 export async function fixitAccount(env) {
   await ensureFixes(env);
   const out = { settings: await fixitSettings(env), connected: false, waiting: await waitingCount(env), owner: '', spaces: [], people: [], error: '' };
-  if (!env.CLICKUP_TOKEN) return out;
+  if (!token(env)) return out;
   try {
     const me = await clickup(env, '/user'), teams = (await clickup(env, '/team')).teams || [];
     out.connected = true; out.owner = line(me.user && me.user.username, 80);
@@ -114,7 +116,7 @@ export async function fixitAccount(env) {
 // One space's lists, asked for a space at a time so a big workspace never runs into Cloudflare's
 // limit on requests made from one request
 export async function spaceLists(env, space) {
-  const id = idOf(space); if (!id || !env.CLICKUP_TOKEN) return [];
+  const id = idOf(space); if (!id || !token(env)) return [];
   const [f, l] = await Promise.all([clickup(env, '/space/' + id + '/folder?archived=false'), clickup(env, '/space/' + id + '/list?archived=false')]);
   return [...(l.lists || []).map(x => ({ id: idOf(x.id), name: line(x.name, 80) })),
     ...(f.folders || []).flatMap(d => (d.lists || []).map(x => ({ id: idOf(x.id), name: line(d.name, 80) + ' / ' + line(x.name, 80) })))].filter(x => x.id);
@@ -152,7 +154,7 @@ async function deliver(env, id, opts) {
   const r = await env.DB.prepare('SELECT * FROM fixes WHERE id = ?').bind(id).first();
   if (!got.meta.changes) return r && r.state === 'sent' ? { sent: true, url: r.task_url } : { sent: false, reason: 'It’s already being sent' };
   try {
-    if (!env.CLICKUP_TOKEN) throw new Error('ClickUp isn’t connected yet');
+    if (!token(env)) throw new Error('ClickUp isn’t connected yet');
     const s = await fixitSettings(env), c = JSON.parse(r.context), slug = opts.slugs[r.client] || '';
     const list = (slug && s.lists[slug]) || s.lists.default;
     if (!list) throw new Error('No ClickUp list is chosen for ' + (r.client || 'this') + ' yet');
@@ -196,7 +198,7 @@ async function clientField(env, listId) {
   return v;
 }
 // What Settings shows about the Client field
-export async function clientFieldNote(env, listId) { return listId && env.CLICKUP_TOKEN ? (await clientField(env, listId)).note || '' : ''; }
+export async function clientFieldNote(env, listId) { return listId && token(env) ? (await clientField(env, listId)).note || '' : ''; }
 
 // The task: "<client> - <the first line>" as its name (Greenlit itself when it's about no client), then the request in full and where it
 // was sent from, with a link straight back to that post.
