@@ -40,7 +40,7 @@ mkdirSync(join(out, 'calendar'), { recursive: true });
 // the studio opened inside the calendar carries this build's stamp, so a browser never keeps
 // using an older copy of it after an update
 const stamp = Date.now().toString(36);
-writeFileSync(join(out, 'calendar', 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').split("/?embed=1'").join("/?embed=1&v=" + stamp + "'"));
+writeFileSync(join(out, 'calendar', 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').split("/?embed=1'").join("/?embed=1&v=" + stamp + "'").split('src="/fixit.js"').join('src="/fixit.js?v=' + stamp + '"'));
 let welcome = readFileSync(join(root, 'index.html'), 'utf8');
 const swap = (from, to) => { if (!welcome.includes(from)) throw new Error('welcome page changed: ' + from); welcome = welcome.split(from).join(to); };
 swap("a.href = c.slug + '/';", "a.href = 'calendar/?client=' + c.slug;");
@@ -53,8 +53,17 @@ swap('Which client are we making graphics for today?<small>Each client has its o
 // old links (bookmarks, earlier alert emails) went to /?client=…: send them on to the calendar
 swap('<script src="clients.js', '<script>if (/[?&]client=/.test(location.search)) location.replace(\'calendar/\' + location.search + location.hash);</script>\n<script src="clients.js');
 // For you: each person's own @mention notes from every client, apart from client activity
-swap('</body>', '<script src="foryou.js?v=' + stamp + '"></script>\n</body>');
+swap('</body>', '<script src="foryou.js?v=' + stamp + '"></script>\n<script src="/fixit.js?v=' + stamp + '"></script>\n</body>');
 writeFileSync(join(out, 'index.html'), welcome);
+
+// Fix it, in each studio opened on its own. Inside the calendar the post's own header has it, and
+// a client editing from a review link never gets it (they aren't on the team login).
+for (const d of ['bakken-young', 'mcmillan', 'springforth', 'integrity-flooring', 'brilliant-impact']) {
+  const f = join(out, d, 'index.html'); if (!existsSync(f)) continue;
+  const html = readFileSync(f, 'utf8'), at = html.lastIndexOf('</body>');
+  if (at < 0) throw new Error(d + ' studio has no </body>');
+  writeFileSync(f, html.slice(0, at) + `<script>if (!/^\\/review\\//.test(location.pathname) && !/[?&]embed=1/.test(location.search)) document.body.append(Object.assign(document.createElement('script'), { src: '/fixit.js?v=${stamp}' }));</script>\n` + html.slice(at));
+}
 
 // Every client gets the app's calendar, AI drafting, saving and review links.
 // Each studio's content categories, read from its adapter (src/<slug>/studio.js, STUDIO.buckets),

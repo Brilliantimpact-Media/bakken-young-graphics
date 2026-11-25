@@ -129,3 +129,20 @@ CREATE TABLE IF NOT EXISTS templates (
   archived_at TEXT,
   PRIMARY KEY (client, id)
 );
+
+-- Fix it: every fix or request the team typed, kept even when ClickUp can't be reached. `state` is
+-- waiting | sending | sent; `context` is where it was sent from (app/lib/fixit.js). The API also
+-- creates this table on first use.
+CREATE TABLE IF NOT EXISTS fixes (
+  id         TEXT PRIMARY KEY,
+  client     TEXT,
+  note       TEXT NOT NULL,
+  name       TEXT,
+  by_user    TEXT,
+  context    TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  state      TEXT NOT NULL,
+  claimed_at TEXT,
+  task_url   TEXT,
+  error      TEXT
+);

@@ -49,6 +49,11 @@ You need a Cloudflare account (free) and, for AI drafting, an Anthropic API key.
 4. **Deploy:** `npm run deploy` (the first time it asks to create the `graphic-generator` project).
    The site appears at `https://graphic-generator.pages.dev`.
 5. **Add the API key:** `npx wrangler pages secret put ANTHROPIC_API_KEY` and paste it.
+   For **Fix it** (the button that sends a fix or request to ClickUp), also
+   `npx wrangler pages secret put CLICKUP_TOKEN` with a ClickUp personal API token (ClickUp →
+   Settings → Apps), and deploy again. Tasks go to each client's list in the Client Tasks space, for
+   Alexia; Fix it → Settings in the app changes that. Until the token is there, requests are saved
+   and wait.
 6. **Turn on the team login** — Cloudflare dashboard → Zero Trust → Access → Applications → Add an
    application → Self-hosted:
    - Domain: `graphic-generator.pages.dev` (and the custom domain, if any)

@@ -16,6 +16,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { ensureTable, photoRows, uploadEntry, staticManifest, builtinChanges, withChanges, folderConfig } from '../../lib/library.js';
 import { ensureGallery, designKey, calendarItems, savedItem } from '../../lib/gallery.js';
 import { ensureTemplates, templateRows } from '../../lib/templates.js';
+import { sendFix, retryFixes, fixContext, fixitAccount, saveFixitSettings, spaceLists } from '../../lib/fixit.js';
 
 const MODEL = 'claude-opus-5-5';
 const SOFT_PHOTO = 100;     // a photo's sharpness score under this is soft (src/shared/sharpness.py)
@@ -735,6 +736,18 @@ const ACTIONS = {
     const emailed = await mailMention(env, to.filter(e => e.includes('@')), { byName, client: b.client, month: b.month, postId: b.postId, topic, iso, note });
     return { ok: true, sent: to.length, emailed };
   },
+
+  // ---------- Fix it: a fix or request becomes a ClickUp task (app/lib/fixit.js) ----------
+  'fixit.send': async (env, b, ctx) => {
+    const note = String(b.note || '').replace(/\r/g, '').trim().slice(0, 5000);
+    if (!note) return { ok: false, error: 'Say what needs fixing or adding first' };
+    if (!/^[\w-]{8,60}$/.test(b.id || '') || (b.client && !(b.client in CLIENT_SLUGS))) return { ok: false, error: 'bad request' };
+    return { ok: true, ...(await sendFix(env, { id: b.id, client: b.client || '', note, name: cleanName(b.name), user: ctx.user, context: fixContext(b.context) }, { slugs: CLIENT_SLUGS, origin: ctx.origin })) };
+  },
+  'fixit.account': async env => ({ ok: true, ...(await fixitAccount(env)) }),
+  'fixit.lists': async (env, b) => ({ ok: true, lists: await spaceLists(env, b.space) }),
+  'fixit.save': async (env, b) => ({ ok: true, settings: await saveFixitSettings(env, b, Object.values(CLIENT_SLUGS)) }),
+  'fixit.retry': async (env, b, ctx) => ({ ok: true, ...(await retryFixes(env, { slugs: CLIENT_SLUGS, origin: ctx.origin })) }),
 };
 
 // What one client did on their review links, newest first, for the bell in that client's calendar.

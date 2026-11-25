@@ -620,6 +620,7 @@ details.sec.small .in{padding:12px 14px}
         <button class="btn icon bell" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bellPanel" title="This client's activity"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="bellCount" hidden></span></button>
         <div class="npanel" id="bellPanel" role="region" aria-label="Client activity" hidden></div>
       </div>
+      <span id="fixSlot"></span>
       <button class="btn primary" id="genCal"><svg class="i"><use href="#i-sparkle"/></svg>Generate Content Calendar</button>
       <button class="btn ok" id="approveAllBtn" hidden><svg class="i"><use href="#i-check"/></svg>Approve all</button>
       <button class="btn gfx" id="genGfx" disabled><svg class="i"><use href="#i-image"/></svg>Generate Graphics</button>
@@ -699,6 +700,7 @@ details.sec.small .in{padding:12px 14px}
 </svg>
 
 <script src="/clients.js"></script>
+<script src="/fixit.js"></script>
 <script>
 'use strict';
 // ---------- basics ----------
@@ -1009,6 +1011,15 @@ async function boot(){
   $('#vCal').onclick = () => { ST.view = 'cal'; store.set('cal-view', 'cal'); render(); };
   $('#vList').onclick = () => { ST.view = 'list'; store.set('cal-view', 'list'); render(); };
   $('#genCal').onclick = openGenerate;
+  // Fix it (fixit.js): which client, post and editor the person is in goes with what they send
+  window.FIXIT_CONTEXT = () => {
+    const p = ST.open && findPost(ST.open.id), out = { client: client().name, month: curKey(), place: 'Content calendar' };
+    if (!p) return out;
+    const sl = WS.mode === 'graphic' ? slideOn(p) : p.format === 'carousel' ? WS.pv : null;
+    return Object.assign(out, { place: WS.mode === 'graphic' ? 'Graphic Editor' : 'Content Editor', month: p.iso.slice(0, 7), postId: p.id, iso: p.iso, topic: titleOf(p), status: STATUS[shown(p)].label },
+      Number.isInteger(sl) ? { slide: sl + 1 } : {});
+  };
+  if (window.FixIt) $('#fixSlot').replaceWith(FixIt.button('btn'));
   $('#genGfx').onclick = () => openGraphics();
   $('#approveAllBtn').onclick = approveAll;
   const more = $('#moreBtn'), menu = $('#moreMenu');
@@ -1853,6 +1864,7 @@ function wsHead(p){
     hasStudio() ? el('div', { class:'seg modes', role:'group', 'aria-label':'Editor' }, mode('content', 'Content Editor'), mode('graphic', 'Graphic Editor')) : null,
     el('span', { class:'pill lg s-' + st }, el('span', { class:'dot' }), STATUS[st].label),
     el('span', { class:'saving', id:'wsSaving' }, $('#saving').textContent),
+    window.FixIt ? FixIt.button('btn') : null,
     el('span', { class:'wsnav' },
       el('button', { class:'btn icon', title:'Delete this post', 'aria-label':'Delete this post', onclick: () => deletePost(p) }, icon('trash')),
       el('button', { class:'btn icon', title:'Previous post', 'aria-label':'Previous post', disabled: at <= 0, onclick: () => goToPost(posts[at - 1].id) }, icon('left')),

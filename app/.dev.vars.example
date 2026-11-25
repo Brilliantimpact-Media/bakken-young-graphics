@@ -3,3 +3,5 @@ AUTH_MODE=off
 ANTHROPIC_API_KEY=
 # AI_FAKE=1 returns sample posts instead of calling Claude (local testing without a key)
 AI_FAKE=
+# Fix it: a ClickUp personal API token (pk_...). Without one, requests are kept and wait.
+CLICKUP_TOKEN=
