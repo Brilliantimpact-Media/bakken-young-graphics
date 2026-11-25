@@ -1,9 +1,9 @@
 // Fix it: a fix or request typed anywhere in Greenlit becomes a ClickUp task.
 //
 // The ClickUp token is a secret on the Pages project (CLICKUP_TOKEN) and never reaches the browser.
-// Each client's tasks go to that client's own list in ClickUp's Client Tasks space, for Alexia (the
-// defaults below), until the team saves other choices in the window's settings (the settings table,
-// client '*', key 'fixit').
+// Every task goes to the Client Accounts list (Quick Start: Sales & CRM), named "<client> - <issue>",
+// with its Client field set to Greenlit and assigned to Alexia: the defaults below, until the team
+// saves other choices in the window's settings (the settings table, client '*', key 'fixit').
 //
 // Every request is written to the `fixes` table before ClickUp is asked, so nothing typed is ever
 // lost: one ClickUp didn't take waits there until someone presses "Send them now".
@@ -11,14 +11,9 @@ const now = () => new Date().toISOString();
 const STUCK_MS = 2 * 60 * 1000;      // a send that never finished can be picked up again after this
 const line = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
-const LISTS = {
-  'default': { id: '901706802351', label: 'Client Tasks / Brilliant Impact Internal' },
-  'springforth': { id: '901706151921', label: 'Client Tasks / Spring Forth Academy' },
-  'bakken-young': { id: '901706727019', label: 'Client Tasks / Bakken-Young' },
-  'mcmillan': { id: '901706311829', label: 'Client Tasks / McMillan' },
-  'integrity-flooring': { id: '901706252077', label: 'Client Tasks / Integrity Flooring' },
-  'brilliant-impact': { id: '901706802351', label: 'Client Tasks / Brilliant Impact Internal' },
-};
+const LISTS = { 'default': { id: '901715175416', label: 'Quick Start: Sales & CRM / Client Accounts' } };
+// the list's Client field gets this choice, found by name so nothing breaks if the field changes
+const CLIENT_FIELD = 'client', CLIENT_VALUE = 'Greenlit';
 // found by name in the ClickUp workspace, so it's right whoever's token is used
 const ASSIGNEE = 'Alexia Rucker';
 
@@ -77,6 +72,7 @@ export async function fixitAccount(env) {
       for (const s of (await clickup(env, '/team/' + t.id + '/space?archived=false')).spaces || []) out.spaces.push({ id: idOf(s.id), name: line(s.name, 80) });
     }
     if (out.settings.assignee === 'default') { const u = named(teams); out.settings.assignee = u ? { id: idOf(u.id), label: line(u.username, 80) } : 'owner'; }
+    out.fieldNote = await clientFieldNote(env, (out.settings.lists.default || {}).id);
     out.people = [...people].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   } catch (err) { out.error = err.message; }
   return out;
@@ -124,17 +120,19 @@ async function deliver(env, id, opts) {
   try {
     if (!env.CLICKUP_TOKEN) throw new Error('ClickUp isn’t connected yet');
     const s = await fixitSettings(env), c = JSON.parse(r.context), slug = opts.slugs[r.client] || '';
-    const own = slug && s.lists[slug], list = own || s.lists.default;
+    const list = (slug && s.lists[slug]) || s.lists.default;
     if (!list) throw new Error('No ClickUp list is chosen for ' + (r.client || 'this') + ' yet');
     let who = [];
     const u = s.assignee === 'default' ? named((await clickup(env, '/team')).teams) : null;
     if (u) who = [Number(u.id)];
     else if (s.assignee === 'default' || s.assignee === 'owner') { const me = await clickup(env, '/user'); if (me.user && idOf(me.user.id)) who = [Number(me.user.id)]; }
     else if (s.assignee !== 'none') who = [Number(s.assignee.id)];
-    const t = await clickup(env, '/list/' + list.id + '/task', { name: taskName(r, !!own), description: taskText(r, c, opts, slug), assignees: who, notify_all: true });
+    const field = await clientField(env, list.id);
+    const t = await clickup(env, '/list/' + list.id + '/task', { name: taskName(r), description: taskText(r, c, opts, slug), assignees: who, notify_all: true,
+      custom_fields: field.set ? [field.set] : undefined });
     const url = /^https:\/\//.test(t.url || '') ? t.url : 'https://app.clickup.com/t/' + t.id;
     await env.DB.prepare(`UPDATE fixes SET state = 'sent', task_url = ?, error = NULL WHERE id = ?`).bind(url, id).run();
-    return { sent: true, url, list: list.label };
+    return { sent: true, url, list: list.label, note: field.note };
   } catch (err) {
     const reason = line(err && err.message, 300);
     await env.DB.prepare(`UPDATE fixes SET state = 'waiting', error = ? WHERE id = ?`).bind(reason, id).run();
@@ -142,11 +140,33 @@ async function deliver(env, id, opts) {
   }
 }
 
-// The task: "Greenlit" and the first line as its name (and the client, on a list that isn't theirs), then the request in full and where it
+// The list's Client field, set to Greenlit. Looked up by name (kept for 10 minutes) and left alone,
+// with a note saying why, when the list has no such field or no Greenlit choice.
+const FIELDS = new Map();
+async function clientField(env, listId) {
+  const had = FIELDS.get(listId);
+  if (had && Date.now() - had.at < 600000) return had.v;
+  let v;
+  try {
+    const f = ((await clickup(env, '/list/' + listId + '/field')).fields || []).find(x => line(x.name, 80).toLowerCase() === CLIENT_FIELD);
+    const opts = (f && f.type_config && f.type_config.options) || [];
+    const o = opts.find(x => line(x.name || x.label, 80).toLowerCase() === CLIENT_VALUE.toLowerCase());
+    v = !f ? { note: 'This ClickUp list has no Client field, so it was left empty.' }
+      : /text/.test(f.type) ? { set: { id: f.id, value: CLIENT_VALUE } }
+      : !o ? { note: 'The Client field has no \u201c' + CLIENT_VALUE + '\u201d choice in ClickUp yet, so it was left empty.' }
+      : { set: { id: f.id, value: f.type === 'labels' ? [o.id] : o.id } };
+  } catch (err) { return { note: 'The Client field couldn\u2019t be set: ' + err.message }; }
+  FIELDS.set(listId, { at: Date.now(), v });
+  return v;
+}
+// What Settings shows about the Client field
+export async function clientFieldNote(env, listId) { return listId && env.CLICKUP_TOKEN ? (await clientField(env, listId)).note || '' : ''; }
+
+// The task: "<client> - <the first line>" as its name (Greenlit itself when it's about no client), then the request in full and where it
 // was sent from, with a link straight back to that post.
-function taskName(r, ownList) {
+function taskName(r) {
   const first = line(r.note.split('\n').find(x => x.trim()) || r.note, 500);
-  return 'Greenlit' + (r.client && !ownList ? ', ' + r.client : '') + ': ' + (first.length > 90 ? first.slice(0, 87).replace(/\s+\S*$/, '') + '…' : first);
+  return (r.client || 'Greenlit') + ' - ' + (first.length > 90 ? first.slice(0, 87).replace(/\s+\S*$/, '') + '…' : first);
 }
 function taskText(r, c, opts, slug) {
   const link = c.postId && slug ? opts.origin + '/calendar/?client=' + slug + '&month=' + c.month + '#post=' + c.postId

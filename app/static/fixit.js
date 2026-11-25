@@ -99,13 +99,13 @@
         const j = await api('fixit.send', { id: D.id, client: about.value, note: note.value, name: name.value.trim(), context });
         D.note = note.value = ''; D.id = newId();
         msg.className = 'fx-msg ' + (j.sent ? 'fx-done' : 'fx-bad');
-        msg.replaceChildren(...(j.sent ? ['Sent. It’s a task in ClickUp now. ', el('a', { href: j.url, target: '_blank', rel: 'noopener' }, 'Open the task')]
+        msg.replaceChildren(...(j.sent ? ['Sent. It’s a task in ClickUp now. ', el('a', { href: j.url, target: '_blank', rel: 'noopener' }, 'Open the task'), j.note ? ' ' + j.note : '']
           : ['Saved, but not in ClickUp yet. ' + j.reason.replace(/\.?$/, '. ') + 'It’s kept safe, and Settings below can send it once that’s sorted out.']));
         if (!j.sent && set.open) settings(set);
       } catch (err) { msg.className = 'fx-msg fx-bad'; msg.textContent = 'Not sent: ' + err.message + ' What you typed is still here.'; }
       busy = false; send.disabled = false; send.textContent = 'Send'; msg.scrollIntoView({ block: 'nearest' });
     } },
-      el('div', {}, el('h2', { id: 'fxTitle' }, 'Fix it: send a fix or request'), el('p', {}, 'It becomes a task for Brilliant Impact in ClickUp. The client, post and page are added for you.')),
+      el('div', {}, el('h2', { id: 'fxTitle' }, 'Fix it: send a fix or request'), el('p', {}, 'It becomes a task in ClickUp’s Client Accounts list. The client, post and page are added for you.')),
       el('label', {}, 'What needs fixing or adding?', note), el('label', {}, 'About', about), el('label', {}, 'Your name', name),
       el('p', { class: 'fx-ctx' }, where), msg, set,
       el('div', { class: 'fx-row' }, el('button', { type: 'button', onclick: () => d.close() }, 'Close'), send));
@@ -163,6 +163,7 @@
       try { a.settings = (await api('fixit.save', { lists, assignee })).settings; say('Settings saved for the whole team.'); } catch (err) { say(err.message, true); }
       save.disabled = false;
     } }, 'Save settings');
+    if (a.fieldNote) say(a.fieldNote, true);
     if (missed) say('Some ClickUp spaces couldn’t be loaded, so a list may be missing. Close this and try again.', true);
     box.replaceChildren(...kids, el('label', {}, 'Assign tasks to', person), ...picks.map(p => el('label', {}, 'ClickUp list: ' + p.label, p.sel)), out, el('div', { class: 'fx-row' }, save));
   }
