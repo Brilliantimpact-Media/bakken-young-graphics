@@ -16,7 +16,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { ensureTable, photoRows, uploadEntry, staticManifest, builtinChanges, withChanges, folderConfig } from '../../lib/library.js';
 import { ensureGallery, designKey, calendarItems, savedItem } from '../../lib/gallery.js';
 import { ensureTemplates, templateRows } from '../../lib/templates.js';
-import { sendFix, retryFixes, fixContext, fixitAccount, saveFixitSettings, spaceLists } from '../../lib/fixit.js';
+import { sendFix, retryFixes, fixContext, saveFixFile, FIX_FILES_MAX, fixitAccount, saveFixitSettings, spaceLists } from '../../lib/fixit.js';
 
 const MODEL = 'claude-opus-5-5';
 const SOFT_PHOTO = 100;     // a photo's sharpness score under this is soft (src/shared/sharpness.py)
@@ -742,7 +742,19 @@ const ACTIONS = {
     const note = String(b.note || '').replace(/\r/g, '').trim().slice(0, 5000);
     if (!note) return { ok: false, error: 'Say what needs fixing or adding first' };
     if (!/^[\w-]{8,60}$/.test(b.id || '') || (b.client && !(b.client in CLIENT_SLUGS))) return { ok: false, error: 'bad request' };
-    return { ok: true, ...(await sendFix(env, { id: b.id, client: b.client || '', note, name: cleanName(b.name), user: ctx.user, context: fixContext(b.context) }, { slugs: CLIENT_SLUGS, origin: ctx.origin })) };
+    const context = Object.assign(fixContext(b.context), { files: Math.max(0, Math.min(FIX_FILES_MAX, Number(b.files) | 0)) });
+    return { ok: true, ...(await sendFix(env, { id: b.id, client: b.client || '', note, name: cleanName(b.name), user: ctx.user, context }, { slugs: CLIENT_SLUGS, origin: ctx.origin })) };
+  },
+  // One screenshot for a request, sent before the request itself; it's attached to the ClickUp task
+  'fixit.file': async (env, b) => {
+    const ext = UPLOAD_TYPES[b.mime], n = Number(b.n);
+    if (!/^[\w-]{8,60}$/.test(b.id || '') || !Number.isInteger(n) || n < 0 || n >= FIX_FILES_MAX) return { ok: false, error: 'bad request' };
+    if (!ext || typeof b.data !== 'string') return { ok: false, error: 'Screenshots can be PNG, JPEG or WebP images' };
+    const bytes = b64ToBytes(b.data);
+    if (bytes.length > UPLOAD_MAX) return { ok: false, error: 'That screenshot is larger than 15 MB' };
+    if (!looksLike(bytes, ext)) return { ok: false, error: 'That file isn\u2019t the image it says it is' };
+    await saveFixFile(env, b.id, n, ext, b.mime, String(b.name || ''), bytes);
+    return { ok: true };
   },
   'fixit.account': async env => ({ ok: true, ...(await fixitAccount(env)) }),
   'fixit.lists': async (env, b) => ({ ok: true, lists: await spaceLists(env, b.space) }),

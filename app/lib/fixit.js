@@ -17,6 +17,9 @@ const CLIENT_FIELD = 'client', CLIENT_VALUE = 'Greenlit';
 // found by name in the ClickUp workspace, so it's right whoever's token is used
 const ASSIGNEE = 'Alexia Rucker';
 
+// screenshots per request; each is kept in R2 under fixes/<request id>/ until ClickUp has it
+export const FIX_FILES_MAX = 10;
+
 let READY = false;
 export async function ensureFixes(env) {
   if (READY) return;
@@ -38,6 +41,37 @@ async function clickup(env, path, body) {
   if (r.status === 429) throw new Error('ClickUp is getting too many requests. Try again in a minute.');
   if (!r.ok || !j) throw new Error('ClickUp said no: ' + line(j && j.err, 200) + ' (' + r.status + ')');
   return j;
+}
+
+// The page sends each screenshot before the request. Sending again replaces it (same number).
+export async function saveFixFile(env, id, n, ext, mime, name, bytes) {
+  await ensureFixes(env);
+  const was = await env.DB.prepare('SELECT state FROM fixes WHERE id = ?').bind(id).first();
+  if (was && was.state === 'sent') return;
+  const keep = line(name, 80).replace(/[^\w .()-]+/g, '') || 'screenshot-' + (n + 1) + '.' + ext;
+  await env.FILES.put('fixes/' + id + '/' + n + '.' + ext, bytes, { httpMetadata: { contentType: mime }, customMetadata: { name: keep } });
+}
+// After the task is made: each screenshot goes onto it, and is then deleted here. Returns how many
+// couldn't be attached.
+const fileNo = o => Number(o.key.split('/').pop().split('.')[0]);
+async function attachFiles(env, id, taskId, count) {
+  if (!count) return 0;
+  const listed = (await env.FILES.list({ prefix: 'fixes/' + id + '/', include: ['customMetadata'] })).objects;
+  const mine = listed.filter(o => fileNo(o) < count).sort((a, b) => fileNo(a) - fileNo(b));
+  let failed = count - mine.length;
+  for (const o of mine) {
+    try {
+      const obj = await env.FILES.get(o.key); if (!obj) { failed++; continue; }
+      const fd = new FormData();
+      fd.append('attachment', new Blob([await obj.arrayBuffer()], { type: (obj.httpMetadata || {}).contentType || 'image/png' }), (obj.customMetadata || {}).name || o.key.split('/').pop());
+      const r = await fetch((env.CLICKUP_API || 'https://api.clickup.com/api/v2') + '/task/' + taskId + '/attachment', {
+        method: 'POST', body: fd, signal: AbortSignal.timeout(30000), headers: { Authorization: String(env.CLICKUP_TOKEN).trim() } });
+      if (!r.ok) failed++;
+    } catch { failed++; }
+  }
+  // what's left (attached now, or taken out of the request before it was sent) isn't needed any more
+  if (listed.length) await env.FILES.delete(listed.map(o => o.key));
+  return failed;
 }
 
 // ---------- settings ----------
@@ -132,7 +166,9 @@ async function deliver(env, id, opts) {
       custom_fields: field.set ? [field.set] : undefined });
     const url = /^https:\/\//.test(t.url || '') ? t.url : 'https://app.clickup.com/t/' + t.id;
     await env.DB.prepare(`UPDATE fixes SET state = 'sent', task_url = ?, error = NULL WHERE id = ?`).bind(url, id).run();
-    return { sent: true, url, list: list.label, note: field.note };
+    const lost = await attachFiles(env, id, t.id, c.files || 0);
+    const note = [field.note, lost ? (lost === c.files ? 'The screenshots' : lost + ' of the screenshots') + ' couldn\u2019t be attached, so add ' + (lost === 1 ? 'it' : 'them') + ' in ClickUp.' : ''].filter(Boolean).join(' ');
+    return { sent: true, url, list: list.label, note };
   } catch (err) {
     const reason = line(err && err.message, 300);
     await env.DB.prepare(`UPDATE fixes SET state = 'waiting', error = ? WHERE id = ?`).bind(reason, id).run();
@@ -175,7 +211,7 @@ function taskText(r, c, opts, slug) {
   const day = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
   return [r.note, '', ...['From: ' + (r.name || r.by_user) + (r.name && String(r.by_user).includes('@') ? ' (' + r.by_user + ')' : ''),
     r.client && 'Client: ' + r.client, 'Where: ' + (c.place || 'Greenlit'),
-    c.iso && 'Post: ' + day(c.iso) + (c.topic ? ', ' + c.topic : ''), c.status && 'Status: ' + c.status, c.slide && 'Slide: ' + c.slide,
+    c.iso && 'Post: ' + day(c.iso) + (c.topic ? ', ' + c.topic : ''), c.status && 'Status: ' + c.status, c.slide && 'Slide: ' + c.slide, c.files && 'Screenshots: ' + c.files + ' attached',
     'Link: ' + link].filter(Boolean)].join('\n');
 }
 

@@ -22,6 +22,15 @@
 .fx .fx-msg.fx-bad{padding:10px 12px;border-radius:10px;background:rgba(200,120,0,.16)}
 .fx .fx-msg.fx-done{padding:10px 12px;border-radius:10px;background:rgba(30,150,90,.16)}
 .fx .fx-msg a{color:inherit;font-weight:700}
+.fx-shots{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
+.fx-drop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1.5px dashed var(--fx-line);border-radius:10px;background:var(--fx-in)}
+.fx-drop.over{border-color:#3ad7e8}
+.fx-drop span{font-size:13px;font-weight:400;color:var(--fx-mut)}
+.fx-thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.fx-thumbs:empty{display:none}
+.fx-thumb{position:relative;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--fx-line);background:var(--fx-in)}
+.fx-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.fx button.fx-x{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:24px}
 .fx details{border:1px solid var(--fx-line);border-radius:10px;padding:10px 14px}
 .fx summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--fx-mut)}
 .fx .fx-set{display:flex;flex-direction:column;gap:12px;padding-top:12px}
@@ -69,7 +78,22 @@
 
   // what was typed is kept while the page is open, until it's sent. `id` stays with it, so sending
   // again after a lost answer is still one task.
-  const D = { note: '', id: newId() };
+  const D = { note: '', id: newId(), files: [] };
+  const FILES_MAX = 10, OK_TYPES = ['image/png', 'image/jpeg', 'image/webp'], MAX_BYTES = 15 * 1024 * 1024;
+  const b64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+  // A screenshot ClickUp and the server both take: PNG, JPEG or WebP under 15 MB. Anything else the
+  // browser can show (a GIF, an iPhone photo in Safari) is redrawn as one; a huge one is made smaller.
+  async function usable(f) {
+    if (OK_TYPES.includes(f.type) && f.size <= MAX_BYTES) return f;
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
+    const cv = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    const big = f.size > MAX_BYTES, type = big ? 'image/jpeg' : 'image/png';
+    const out = await new Promise(res => cv.toBlob(res, type, 0.88));
+    if (!out || out.size > MAX_BYTES) throw new Error('too big');
+    return new File([out], (f.name || 'screenshot').replace(/\.\w+$/, '') + (big ? '.jpg' : '.png'), { type });
+  }
   let open = null;
 
   function openFix() {
@@ -87,6 +111,27 @@
     const where = ['Where: ' + c.place, c.iso && new Date(c.iso + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), c.topic && 'Post: ' + c.topic, c.slide && 'Slide ' + c.slide].filter(Boolean).join(' · ');
     const set = el('details', {}, el('summary', {}, 'Settings (ClickUp)'));
     set.ontoggle = () => { if (set.open && !set.dataset.drawn) { set.dataset.drawn = '1'; settings(set); } };
+    // screenshots: chosen, pasted or dropped; they stay with the draft until it's sent
+    const thumbs = el('div', { class: 'fx-thumbs' });
+    const drawThumbs = () => thumbs.replaceChildren(...D.files.map((f, i) => { const u = URL.createObjectURL(f);
+      return el('div', { class: 'fx-thumb' }, el('img', { src: u, alt: f.name || 'Screenshot ' + (i + 1), onload: () => URL.revokeObjectURL(u) }),
+        el('button', { type: 'button', class: 'fx-x', 'aria-label': 'Remove ' + (f.name || 'screenshot ' + (i + 1)), onclick: () => { D.files.splice(i, 1); drawThumbs(); } }, '\u00d7')); }));
+    async function addFiles(list) {
+      const imgs = [...list].filter(f => f && /^image\//.test(f.type));
+      if (!imgs.length) { if (list.length) { msg.className = 'fx-msg fx-bad'; msg.textContent = 'Only pictures can be attached here.'; } return; }
+      let bad = 0, over = 0;
+      for (const f of imgs) {
+        if (D.files.length >= FILES_MAX) { over++; continue; }
+        try { D.files.push(await usable(f)); } catch { bad++; }
+      }
+      drawThumbs();
+      msg.className = 'fx-msg' + (bad || over ? ' fx-bad' : '');
+      msg.textContent = [over && 'Up to ' + FILES_MAX + ' screenshots can go with one request.', bad && (bad === 1 ? 'One picture' : bad + ' pictures') + ' couldn\u2019t be read. Try a PNG or JPEG.'].filter(Boolean).join(' ');
+    }
+    const picker = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: () => { addFiles(picker.files); picker.value = ''; } });
+    const drop = el('div', { class: 'fx-drop' }, el('button', { type: 'button', onclick: () => picker.click() }, '+ Add screenshots'),
+      el('span', {}, 'or paste one (\u2318V) or drag them here'), picker);
+    drawThumbs();
     let busy = false;
     const form = el('form', { onsubmit: async e => {
       e.preventDefault(); if (busy) return;
@@ -96,8 +141,14 @@
       // a post belongs to its client: choosing another one sends it without the post
       const context = about.value === (c.client || '') ? c : { place: c.place };
       try {
-        const j = await api('fixit.send', { id: D.id, client: about.value, note: note.value, name: name.value.trim(), context });
-        D.note = note.value = ''; D.id = newId();
+        const files = D.files.slice();
+        for (let i = 0; i < files.length; i++) {
+          send.textContent = 'Sending screenshot ' + (i + 1) + ' of ' + files.length + '\u2026';
+          await api('fixit.file', { id: D.id, n: i, name: files[i].name || '', mime: files[i].type, data: await b64(files[i]) });
+        }
+        send.textContent = 'Sending\u2026';
+        const j = await api('fixit.send', { id: D.id, client: about.value, note: note.value, name: name.value.trim(), context, files: files.length });
+        D.note = note.value = ''; D.id = newId(); D.files = []; drawThumbs();
         msg.className = 'fx-msg ' + (j.sent ? 'fx-done' : 'fx-bad');
         msg.replaceChildren(...(j.sent ? ['Sent. It’s a task in ClickUp now. ', el('a', { href: j.url, target: '_blank', rel: 'noopener' }, 'Open the task'), j.note ? ' ' + j.note : '']
           : ['Saved, but not in ClickUp yet. ' + j.reason.replace(/\.?$/, '. ') + 'It’s kept safe, and Settings below can send it once that’s sorted out.']));
@@ -106,11 +157,16 @@
       busy = false; send.disabled = false; send.textContent = 'Send'; msg.scrollIntoView({ block: 'nearest' });
     } },
       el('div', {}, el('h2', { id: 'fxTitle' }, 'Fix it: send a fix or request'), el('p', {}, 'It becomes a task in ClickUp’s Client Accounts list. The client, post and page are added for you.')),
-      el('label', {}, 'What needs fixing or adding?', note), el('label', {}, 'About', about), el('label', {}, 'Your name', name),
+      el('label', {}, 'What needs fixing or adding?', note), el('div', { class: 'fx-shots' }, 'Screenshots (optional)', drop, thumbs), el('label', {}, 'About', about), el('label', {}, 'Your name', name),
       el('p', { class: 'fx-ctx' }, where), msg, set,
       el('div', { class: 'fx-row' }, el('button', { type: 'button', onclick: () => d.close() }, 'Close'), send));
     const d = open = el('dialog', { class: 'fx', 'aria-labelledby': 'fxTitle' }, form);
     // typing here never reaches the page's own shortcuts (a studio deletes pieces, Escape closes a post)
+    // a picture pasted anywhere in the window is attached; text pastes as usual
+    d.addEventListener('paste', e => { const f = [...(e.clipboardData && e.clipboardData.files || [])]; if (f.length) { e.preventDefault(); addFiles(f); } });
+    d.addEventListener('dragover', e => { if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); drop.classList.add('over'); } });
+    d.addEventListener('dragleave', e => { if (!d.contains(e.relatedTarget)) drop.classList.remove('over'); });
+    d.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); } });
     for (const t of ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut']) d.addEventListener(t, e => e.stopPropagation());
     d.addEventListener('close', () => { d.remove(); open = null; });
     document.body.append(d); d.showModal(); note.focus();
