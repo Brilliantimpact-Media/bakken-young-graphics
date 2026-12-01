@@ -229,6 +229,12 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pill .dot{margin:0;width:6px;height:6px;background:currentColor}
 .pill.lg{font-size:12px;padding:4px 11px}
 .tile .err{font-size:11px;color:var(--no);font-weight:700}
+.tile.asked{background:var(--surface-2);border-style:dashed;border-color:var(--warn)}
+.tile.asked .thumb,.tile.asked .ttag,.tile.asked .ttl,.tile.asked .pill{filter:grayscale(1);opacity:.5}
+.tile .askband{position:absolute;left:0;right:0;top:0;padding:6px 8px;background:var(--warn);color:#1e1400;font-size:11px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;line-height:1.25;z-index:1}
+.tile .askband.declined{background:var(--no);color:#fff}
+.tile .askband small{display:block;text-transform:none;letter-spacing:0;font-weight:600;opacity:.85}
+.tile.asked:not(:has(.thumb)) .body{padding-top:44px}
 
 /* list */
 .list{margin-top:14px;display:flex;flex-direction:column;gap:12px}
@@ -1376,8 +1382,9 @@ function tile(p){
 }
 function tileBtn(p, k, st, cover){
   const bc = bizColor(p);
-  return el('button', { class:'tile' + (bc ? ' biz' : ''), style: bc ? '--biz:' + bc : null, onclick: () => openPost(p.id),
-      'aria-label': 'Topic: ' + titleOf(p) + ', ' + (brandById(p.brand) ? brandById(p.brand).label + ', ' : '') + STATUS[st].label },
+  return el('button', { class:'tile' + (bc ? ' biz' : '') + (clientAsks(p) ? ' asked' : ''), style: bc ? '--biz:' + bc : null, onclick: () => openPost(p.id),
+      'aria-label': 'Topic: ' + titleOf(p) + ', ' + (brandById(p.brand) ? brandById(p.brand).label + ', ' : '') + STATUS[st].label + (clientAsks(p) ? ', client ' + (p.client.decision === 'declined' ? 'declined it' : 'requested changes') : '') },
+    askBand(p),
     cover ? el('img', { class:'thumb', src: cover, alt:'', loading:'lazy' }) : null,
     el('span', { class:'body' },
       el('span', { class:'meta' }, topicTag(p), fmtBadge(p)),
@@ -1387,10 +1394,23 @@ function tileBtn(p, k, st, cover){
       clientMark(p),
       p.graphicError ? el('span', { class:'err' }, 'Graphic failed. Open to retry') : null));
 }
+// The client's latest answer asks for changes (or declines), and they haven't approved since: the
+// day's tile is greyed with a band saying so, whatever the team has set the status to, so everyone can
+// see it still needs the client. It clears when the client approves on their review link.
+const clientAsks = p => !!(p.client && (p.client.decision === 'changes' || p.client.decision === 'declined'));
+function askBand(p){
+  if (!clientAsks(p)) return null;
+  const c = p.client, declined = c.decision === 'declined';
+  // changed here since they asked: it's waiting on them to look again
+  const since = [p.graphicSetAt, p.textAt, p.revisedAt].some(t => t && t > c.at);
+  return el('span', { class:'askband' + (declined ? ' declined' : ''), title: (c.name || 'Client') + ': ' + (c.note || '') },
+    declined ? 'Declined by client' : 'Changes requested',
+    el('small', {}, since ? 'Updated since. Needs ' + (c.name ? c.name.split(' ')[0] : 'the client') + '’s OK' : 'by ' + (c.name || 'the client')));
+}
 // a client asked for changes (and the post still needs them), or left other notes
 const asksChanges = p => p.status === 'revision' && p.client && p.client.decision === 'changes';
 function clientMark(p){
-  if (asksChanges(p)) return el('span', { class:'cfb', title: p.client.note || '' }, icon('chat'), (p.client.name || 'Client') + ' asked for changes');
+  if (clientAsks(p)) return null;                // the band over the tile says it
   if ((p.clientComments || []).some(c => c.decision === 'comment' && c.note)) return el('span', { class:'cfb quiet' }, icon('chat'), 'Client comment');
   return null;
 }
