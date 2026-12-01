@@ -49,7 +49,7 @@
 .fxm :is(button,input):focus-visible{outline:3px solid #3ad7e8;outline-offset:2px}
 .fxm .fxm-sp{flex:1}
 .fxm-stage{flex:1;min-height:0;display:grid;place-items:center;padding:14px;background:repeating-conic-gradient(rgba(127,127,127,.12) 0 25%,transparent 0 50%) 0 0/20px 20px;position:relative;overflow:hidden}
-.fxm-stage canvas{max-width:100%;max-height:100%;touch-action:none;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:crosshair;background:#fff}
+.fxm-stage canvas{display:block;touch-action:none;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:crosshair;background:#fff}
 .fxm-stage input{position:absolute;min-width:160px;font:600 16px system-ui,sans-serif;padding:6px 8px;border-radius:6px;border:2px solid #3ad7e8;background:#fff;color:#111}
 .fxm-tip{font-size:12px;color:var(--fx-mut);padding:0 14px 10px}
 .fx-head{display:flex;align-items:flex-start;gap:12px}
@@ -198,7 +198,7 @@
 
       const pick = (group, key, val) => { st[key] = val; group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val))); if (key === 'tool') cv.style.cursor = val === 'text' ? 'text' : 'crosshair'; };
       const tools = el('div', { class: 'fxm-grp', role: 'group', 'aria-label': 'Tool' }, TOOLS.map(([v, l]) => el('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === st.tool), onclick: () => pick(tools, 'tool', v) }, l)));
-      const colors = el('div', { class: 'fxm-grp', role: 'group', 'aria-label': 'Colour' }, COLORS.map(([v, l]) => el('button', { type: 'button', class: 'fxm-c', 'data-v': v, title: l, 'aria-label': l, 'aria-pressed': String(v === st.color), style: 'background:' + v, onclick: () => pick(colors, 'color', v) })));
+      const colors = el('div', { class: 'fxm-grp', role: 'group', 'aria-label': 'Color' }, COLORS.map(([v, l]) => el('button', { type: 'button', class: 'fxm-c', 'data-v': v, title: l, 'aria-label': l, 'aria-pressed': String(v === st.color), style: 'background:' + v, onclick: () => pick(colors, 'color', v) })));
       const sizes = el('div', { class: 'fxm-grp', role: 'group', 'aria-label': 'Thickness' }, SIZES.map(([v, l]) => el('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === st.size), onclick: () => pick(sizes, 'size', v) }, l)));
       const undoB = el('button', { type: 'button', class: 'fxm-plain', title: 'Undo the last mark (⌘Z)', onclick: () => { marks.pop(); paint(); } }, 'Undo');
       const clearB = el('button', { type: 'button', class: 'fxm-plain', title: 'Take every mark off', onclick: () => { marks.length = 0; paint(); } }, 'Clear marks');
@@ -229,7 +229,12 @@
       });
       m.addEventListener('cancel', e => { if (typing) { e.preventDefault(); return; } e.preventDefault(); finish(false); });
       m.addEventListener('close', () => { m.remove(); bmp.close && bmp.close(); });
-      document.body.append(m); m.showModal(); paint();
+      // the whole picture always shows: as big as fits the space, never bigger than it is
+      const fit = () => { const r = stage.getBoundingClientRect(), k = Math.min(1, (r.width - 28) / W, (r.height - 28) / H);
+        cv.style.width = Math.max(50, Math.floor(W * k)) + 'px'; cv.style.height = Math.max(50, Math.floor(H * k)) + 'px'; };
+      const ro = new ResizeObserver(fit);
+      m.addEventListener('close', () => ro.disconnect());
+      document.body.append(m); m.showModal(); ro.observe(stage); fit(); paint();
     });
   }
 
