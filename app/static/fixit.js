@@ -31,6 +31,27 @@
 .fx-thumb{position:relative;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--fx-line);background:var(--fx-in)}
 .fx-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .fx button.fx-x{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:24px}
+.fx button.fx-ed{position:absolute;left:4px;bottom:4px;padding:4px 8px;border-radius:7px;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:12px;line-height:1.2}
+.fxm{--fx-bg:var(--surface,var(--panel,#fff));--fx-in:var(--surface-2,var(--panel-2,#f7f9fa));--fx-ink:var(--ink,#16202a);--fx-mut:var(--muted,#5d6b73);--fx-line:var(--line,#dde3e6);
+  border:1px solid var(--fx-line);border-radius:16px;padding:0;width:calc(100vw - 32px);height:calc(100dvh - 32px);max-width:1400px;background:var(--fx-bg);color:var(--fx-ink);font-family:inherit;box-shadow:0 16px 40px rgba(0,0,0,.4);overflow:hidden}
+.fxm[open]{display:flex;flex-direction:column}
+.fxm::backdrop{background:rgba(8,12,14,.7)}
+.fxm-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--fx-line)}
+.fxm-bar b{font-size:15px;margin-right:6px}
+.fxm-grp{display:flex;gap:4px;align-items:center;padding:3px;border-radius:10px;background:var(--fx-in)}
+.fxm button{font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:8px 11px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--fx-ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.fxm button[aria-pressed="true"]{background:var(--fx-bg);border-color:var(--fx-line);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.fxm button.fxm-c{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.fxm button.fxm-c[aria-pressed="true"]{box-shadow:0 0 0 3px #3ad7e8}
+.fxm button.fxm-plain{border-color:var(--fx-line)}
+.fxm button.fxm-go{color:#fff;background:linear-gradient(90deg,#7f54c2,#0a78ad)}
+.fxm button:disabled{opacity:.45;cursor:default}
+.fxm :is(button,input):focus-visible{outline:3px solid #3ad7e8;outline-offset:2px}
+.fxm .fxm-sp{flex:1}
+.fxm-stage{flex:1;min-height:0;display:grid;place-items:center;padding:14px;background:repeating-conic-gradient(rgba(127,127,127,.12) 0 25%,transparent 0 50%) 0 0/20px 20px;position:relative;overflow:hidden}
+.fxm-stage canvas{max-width:100%;max-height:100%;touch-action:none;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:crosshair;background:#fff}
+.fxm-stage input{position:absolute;min-width:160px;font:600 16px system-ui,sans-serif;padding:6px 8px;border-radius:6px;border:2px solid #3ad7e8;background:#fff;color:#111}
+.fxm-tip{font-size:12px;color:var(--fx-mut);padding:0 14px 10px}
 .fx-head{display:flex;align-items:flex-start;gap:12px}
 .fx-head>div{flex:1;min-width:0}
 .fx button.fx-gear{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center;color:var(--fx-mut)}
@@ -102,6 +123,116 @@
   }
   let open = null;
 
+  // ---------- marking up a screenshot ----------
+  // Pen, circle, box, arrow and text, in a few strong colours and three thicknesses. The marks are
+  // kept apart from the picture until it's sent, so opening it again lets them be undone or added to.
+  const COLORS = [['#ff2d2d', 'Red'], ['#ffcc00', 'Yellow'], ['#1e88ff', 'Blue'], ['#22c55e', 'Green'], ['#ffffff', 'White'], ['#111111', 'Black']];
+  const TOOLS = [['pen', 'Draw'], ['circle', 'Circle'], ['box', 'Box'], ['arrow', 'Arrow'], ['text', 'Text']];
+  const SIZES = [['s', 'Thin', 0.6], ['m', 'Medium', 1], ['l', 'Thick', 1.7]];
+  function markup(file) {
+    return new Promise(async resolve => {
+      const base = file._orig || file;
+      let bmp; try { bmp = await createImageBitmap(base); } catch { resolve(null); return; }
+      const W = bmp.width, H = bmp.height, unit = Math.max(W, H) / 260;
+      const cv = el('canvas', { width: W, height: H, 'aria-label': 'Screenshot to mark up' }), g = cv.getContext('2d');
+      const marks = (file._marks || []).map(m => JSON.parse(JSON.stringify(m)));
+      const st = { tool: 'circle', color: COLORS[0][0], size: 'm' };
+      let live = null, typing = null;
+      const lw = s => unit * (SIZES.find(x => x[0] === s) || SIZES[1])[2];
+      function drawMark(m) {
+        g.save(); g.strokeStyle = g.fillStyle = m.color; g.lineWidth = lw(m.size); g.lineCap = g.lineJoin = 'round';
+        // a thin dark edge keeps light colours readable on light screenshots
+        const halo = () => { g.save(); g.strokeStyle = m.color === '#111111' ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.35)'; g.lineWidth = lw(m.size) + unit * 0.6; g.stroke(); g.restore(); g.stroke(); };
+        if (m.t === 'pen') { g.beginPath(); m.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); halo(); }
+        else if (m.t === 'box') { g.beginPath(); g.rect(Math.min(m.x0, m.x1), Math.min(m.y0, m.y1), Math.abs(m.x1 - m.x0), Math.abs(m.y1 - m.y0)); halo(); }
+        else if (m.t === 'circle') { g.beginPath(); g.ellipse((m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, Math.max(1, Math.abs(m.x1 - m.x0) / 2), Math.max(1, Math.abs(m.y1 - m.y0) / 2), 0, 0, Math.PI * 2); halo(); }
+        else if (m.t === 'arrow') {
+          const a = Math.atan2(m.y1 - m.y0, m.x1 - m.x0), hl = lw(m.size) * 4.5;
+          g.beginPath(); g.moveTo(m.x0, m.y0); g.lineTo(m.x1, m.y1);
+          g.moveTo(m.x1 - hl * Math.cos(a - 0.5), m.y1 - hl * Math.sin(a - 0.5)); g.lineTo(m.x1, m.y1); g.lineTo(m.x1 - hl * Math.cos(a + 0.5), m.y1 - hl * Math.sin(a + 0.5)); halo();
+        } else if (m.t === 'text') {
+          const fs = lw(m.size) * 7; g.font = '700 ' + fs + 'px system-ui, -apple-system, sans-serif'; g.textBaseline = 'top';
+          g.lineWidth = fs * 0.16; g.strokeStyle = m.color === '#111111' || m.color === '#ffcc00' ? '#ffffff' : '#000000';
+          String(m.text).split('\n').forEach((ln, i) => { g.strokeText(ln, m.x, m.y + i * fs * 1.2); g.fillText(ln, m.x, m.y + i * fs * 1.2); });
+        }
+        g.restore();
+      }
+      function paint() { g.clearRect(0, 0, W, H); g.drawImage(bmp, 0, 0); marks.forEach(drawMark); if (live) drawMark(live); undoB.disabled = clearB.disabled = !marks.length; }
+      const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+      function placeText(x, y) {
+        finishText();
+        const r = cv.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+        const inp = el('input', { type: 'text', placeholder: 'Type, then Enter', 'aria-label': 'Note on the screenshot' });
+        inp.style.left = Math.min(sr.width - 180, r.left - sr.left + x * r.width / W) + 'px'; inp.style.top = (r.top - sr.top + y * r.height / H) + 'px';
+        typing = { inp, x, y };
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finishText(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inp.value = ''; finishText(); } });
+        inp.addEventListener('blur', () => setTimeout(finishText, 0));
+        stage.append(inp); inp.focus();
+      }
+      function finishText() {
+        if (!typing) return; const t = typing; typing = null;
+        if (t.inp.value.trim()) marks.push({ t: 'text', x: t.x, y: t.y, text: t.inp.value.trim(), color: st.color, size: st.size });
+        t.inp.remove(); paint();
+      }
+      cv.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || st.tool === 'text') return;           // a note goes down on the click, below
+        e.preventDefault();
+        const [x, y] = at(e);
+        finishText();
+        cv.setPointerCapture(e.pointerId);
+        live = st.tool === 'pen' ? { t: 'pen', pts: [[x, y]], color: st.color, size: st.size } : { t: st.tool, x0: x, y0: y, x1: x, y1: y, color: st.color, size: st.size };
+        paint();
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!live) return; const [x, y] = at(e);
+        if (live.t === 'pen') live.pts.push([x, y]);
+        else if (e.shiftKey && (live.t === 'circle' || live.t === 'box')) { const d = Math.max(Math.abs(x - live.x0), Math.abs(y - live.y0)); live.x1 = live.x0 + Math.sign(x - live.x0 || 1) * d; live.y1 = live.y0 + Math.sign(y - live.y0 || 1) * d; }
+        else { live.x1 = x; live.y1 = y; }
+        paint();
+      });
+      const end = () => { if (!live) return; const m = live; live = null;
+        const tiny = m.t === 'pen' ? m.pts.length < 2 : Math.hypot(m.x1 - m.x0, m.y1 - m.y0) < unit * 1.5;
+        if (!tiny) marks.push(m); paint(); };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+      cv.addEventListener('click', e => { if (st.tool !== 'text') return; const [x, y] = at(e); placeText(x, y); });
+
+      const pick = (group, key, val) => { st[key] = val; group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val))); if (key === 'tool') cv.style.cursor = val === 'text' ? 'text' : 'crosshair'; };
+      const tools = el('div', { class: 'fxm-grp', role: 'group', 'aria-label': 'Tool' }, TOOLS.map(([v, l]) => el('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === st.tool), onclick: () => pick(tools, 'tool', v) }, l)));
+      const colors = el('div', { class: 'fxm-grp', role: 'group', 'aria-label': 'Colour' }, COLORS.map(([v, l]) => el('button', { type: 'button', class: 'fxm-c', 'data-v': v, title: l, 'aria-label': l, 'aria-pressed': String(v === st.color), style: 'background:' + v, onclick: () => pick(colors, 'color', v) })));
+      const sizes = el('div', { class: 'fxm-grp', role: 'group', 'aria-label': 'Thickness' }, SIZES.map(([v, l]) => el('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === st.size), onclick: () => pick(sizes, 'size', v) }, l)));
+      const undoB = el('button', { type: 'button', class: 'fxm-plain', title: 'Undo the last mark (⌘Z)', onclick: () => { marks.pop(); paint(); } }, 'Undo');
+      const clearB = el('button', { type: 'button', class: 'fxm-plain', title: 'Take every mark off', onclick: () => { marks.length = 0; paint(); } }, 'Clear marks');
+      let done = false;
+      const finish = async keep => {
+        if (done) return; done = true; finishText();
+        if (!keep) { m.close(); resolve(null); return; }
+        if (!marks.length) { m.close(); const plain = base; plain._orig = null; resolve(plain); return; }
+        live = null; paint();
+        let type = 'image/png', out = await new Promise(r => cv.toBlob(r, type));
+        if (!out || out.size > MAX_BYTES) { type = 'image/jpeg'; out = await new Promise(r => cv.toBlob(r, type, 0.88)); }
+        m.close();
+        if (!out) { resolve(null); return; }
+        const f = new File([out], (base.name || 'screenshot').replace(/\.\w+$/, '') + '-marked' + (type === 'image/png' ? '.png' : '.jpg'), { type });
+        f._orig = base; f._marks = marks; resolve(f);
+      };
+      const stage = el('div', { class: 'fxm-stage' }, cv);
+      const m = el('dialog', { class: 'fxm', 'aria-label': 'Mark up the screenshot' },
+        el('div', { class: 'fxm-bar' }, el('b', {}, 'Mark up'), tools, colors, sizes, undoB, clearB, el('span', { class: 'fxm-sp' }),
+          el('button', { type: 'button', class: 'fxm-plain', onclick: () => finish(false) }, 'Cancel'),
+          el('button', { type: 'button', class: 'fxm-go', onclick: () => finish(true) }, 'Done')),
+        stage,
+        el('p', { class: 'fxm-tip' }, 'Drag to draw. Hold Shift for a perfect circle or square. With Text, click where the note goes, type, then press Enter.'));
+      for (const t of ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut']) m.addEventListener(t, e => e.stopPropagation());
+      m.addEventListener('keydown', e => {
+        if (typing) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); marks.pop(); paint(); }
+      });
+      m.addEventListener('cancel', e => { if (typing) { e.preventDefault(); return; } e.preventDefault(); finish(false); });
+      m.addEventListener('close', () => { m.remove(); bmp.close && bmp.close(); });
+      document.body.append(m); m.showModal(); paint();
+    });
+  }
+
   function openFix() {
     if (open) return;
     const c = Object.assign({ place: 'Greenlit' }, window.FIXIT_CONTEXT ? window.FIXIT_CONTEXT() : {});
@@ -127,6 +258,8 @@
     const thumbs = el('div', { class: 'fx-thumbs' });
     const drawThumbs = () => thumbs.replaceChildren(...D.files.map((f, i) => { const u = URL.createObjectURL(f);
       return el('div', { class: 'fx-thumb' }, el('img', { src: u, alt: f.name || 'Screenshot ' + (i + 1), onload: () => URL.revokeObjectURL(u) }),
+        el('button', { type: 'button', class: 'fx-ed', title: 'Draw, circle or add notes on this screenshot', 'aria-label': 'Mark up ' + (f.name || 'screenshot ' + (i + 1)),
+          onclick: async () => { const out = await markup(f); if (out) { D.files[i] = out; drawThumbs(); } } }, '\u270e Mark up'),
         el('button', { type: 'button', class: 'fx-x', 'aria-label': 'Remove ' + (f.name || 'screenshot ' + (i + 1)), onclick: () => { D.files.splice(i, 1); drawThumbs(); } }, '\u00d7')); }));
     async function addFiles(list) {
       const imgs = [...list].filter(f => f && /^image\//.test(f.type));
