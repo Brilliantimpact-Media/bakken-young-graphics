@@ -433,7 +433,7 @@ const ACTIONS = {
         'Build posts around the meaningful ones (performances, banquets, fairs, celebrations, special activities, community events), ' +
         'for example an announcement a week or two before and a recap after. Do not make posts about routine closures or days off ' +
         'unless they matter to families. Never invent details an event does not list.\n\n' : 'There is no event calendar for this month, so do not mention specific events or dates beyond holidays everyone knows.\n\n') +
-      (b.notes ? 'Notes from the team for this month (use these; do not add others): ' + b.notes + '\n\n' : '') +
+      (b.notes ? 'Notes from the team for this month (use these; do not add others; each idea goes in the few posts it fits, not all of them): ' + b.notes + '\n\n' : '') +
       (already ? 'Already on the calendar this month (keep them; do not repeat their topics, hooks or openings):\n' + already + '\n\n' : '') +
       'Across the month, balance the categories, vary the topics and formats (pick the format that suits each idea), include ' +
       'enrollment and practical parent help where it fits the client, and fit the season. No generic filler. Use each date exactly as given.';
@@ -595,7 +595,7 @@ const ACTIONS = {
       'You may write about general, well-known things a note asks for, but never invent specific names, dates, numbers, prices or quotes; ' +
       'use [CONFIRM: what is needed] where a detail is missing. ' +
       (len ? 'If no note asks for a length, keep it to about ' + len[0] + ' to ' + len[1] + ' words. ' : '') +
-      'Never use em dashes. Return the caption exactly as it should be posted.' });
+      'Never use em dashes. ' + HUMAN_STYLE + ' Return the caption exactly as it should be posted.' });
     const schema = { type: 'object', properties: { caption: { type: 'string' } }, required: ['caption'], additionalProperties: false };
     const out = await callClaude(env, { system, content, schema, maxTokens: 3000, effort: 'low' });
     return { ok: true, post: out.caption };
@@ -1110,6 +1110,16 @@ function fakeEvents() {
   return [{ date: '2026-11-20', end: '', title: 'Sample event from the uploaded calendar', details: '', kind: 'event' }];
 }
 
+// How every caption should read: like a person on the client's team wrote it, not a model
+const HUMAN_STYLE = 'Write like a person, not an AI: use contractions the way people talk (you\u2019re, we\u2019re, don\u2019t, isn\u2019t, ' +
+  'won\u2019t, it\u2019s, that\u2019s, we\u2019ve), vary sentence length, and skip stock phrases (in today\u2019s world, look no further, ' +
+  'we\u2019re thrilled, more than just, elevate, seamless, testament to), groups of three, rhetorical questions in a row and ' +
+  'filler adjectives. Plain, specific, warm.';
+// Hashtags close every caption unless the client said not to use them
+const HASHTAG_RULE = '3 to 5 hashtags on their own last line: use the client\u2019s own set from the messaging guide, account ' +
+  'strategy or past posts when there is one (always their business tag, rotating the rest from post to post), add a seasonal ' +
+  'tag (for example #HappyHolidays) where the date fits, and leave hashtags out only if the guide or strategy says not to use them';
+
 // The client's voice: past posts and the messaging guide, the same for every request in a month
 async function voiceContext(env, b) {
   // the calendar sends every post the client wrote: the newest 36 show the voice, all of them set the length
@@ -1123,14 +1133,17 @@ async function voiceContext(env, b) {
     'Facts: never invent events, dates, names, statistics, prices or quotes. You may mention programs and traditions that appear ' +
     'in the guide or the past posts, and events that appear in the event calendar you are given. When a post needs a detail you ' +
     'do not have, write [CONFIRM: what is needed] in its place.\n\n' +
-    'Style: never use em dashes. Use commas, periods, colons or parentheses instead.\n\n' +
+    'Style: never use em dashes. Use commas, periods, colons or parentheses instead. ' + HUMAN_STYLE + '\n\n' +
+    'Ideas: an idea, theme or claim from the account strategy or the team\u2019s notes belongs in the few posts it suits ' +
+    '(two or three a month unless the team says how many), not in every post. Never build back-to-back posts on the same claim; ' +
+    'rotate through the client\u2019s other strengths and programs.\n\n' +
     'Each post has: a title (the topic, for the team calendar); a description (what it is about); a category, one of: ' +
     ((b.buckets || []).join(', ') || 'none set') + '; a format, one of: ' +
     (b.formats || ['static']).map(f => f + ' (' + (FORMAT_HINTS[f] || f) + ')').join(', ') + '; the platforms it goes to' +
     ((b.platforms || []).length ? ' (' + b.platforms.join(', ') + ', usually all of them)' : '') + '; the event it connects to, if any; ' +
     'a hook, the headline printed on the graphic, 3 to 10 words; the caption, written like the past posts, ' +
     (len ? 'about ' + len[0] + ' to ' + len[1] + ' words (the length of their own past posts; keep to it even where the messaging guide allows longer), '
-      : 'usually 60 to 150 words, ') + 'short paragraphs, ending with a clear call to action, hashtags only if the past posts use them; for a carousel, ' +
+      : 'usually 60 to 150 words, ') + 'short paragraphs, ending with a clear call to action, then ' + HASHTAG_RULE + '; for a carousel, ' +
     '3 to 6 slides, each with a short title (the words on that slide, under 10 words) and a line of supporting text, building ' +
     'from a hook slide to a closing invitation; creative notes for the graphic; and a photo idea, one short line describing an ' +
     'ordinary photo from their own library (for example: a child working on math at a desk; families at a project table).' +
