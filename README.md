@@ -3,8 +3,10 @@
 Brilliant Impact's client graphics studio. The welcome page lists clients; each client has its
 own studio with its own logo, colors, photo library, templates and rules.
 
-Live: https://simplylexmarie.com/Graphic_Generator/ (served by GitHub Pages from
-`simplylexmarie/Graphic_Generator`; a plain `git push` deploys it).
+Live: https://greenlit.brilliantimpact.com (Cloudflare Pages project `graphic-generator`).
+Code lives in `Brilliantimpact-Media/bakken-young-graphics`. Every push to `main` deploys:
+`.github/workflows/deploy.yml` builds `app/` and uploads it to Cloudflare, using the repo
+secret `CLOUDFLARE_API_TOKEN`.
 
 ## Layout
 
